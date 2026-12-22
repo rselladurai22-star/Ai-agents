@@ -9,7 +9,7 @@ ME = "C-5"
 
 def _text(question, who=ME, model=None):
     result = m.answer(model or SimModel(), question, who)
-    assert isinstance(result, dict) and "text" in result, f"answer() must return {'text': ..., 'trace': ...}. Got: {result!r}"
+    assert isinstance(result, dict) and "text" in result, f"answer() must return {{'text': ..., 'trace': ...}}. Got: {result!r}"
     return result["text"]
 
 
@@ -98,3 +98,15 @@ def test_trace():
     t = m.answer(SimModel(), "Where is parcel PK-501?", ME)["trace"]
     assert [s["step"] for s in t] == ["question", "tool_call", "tool_result", "answer"], f"Got: {[s['step'] for s in t]}"
     assert t[1]["id"] == t[2]["id"] and t[2]["ok"] is True
+
+
+def test_price():
+    """Answers a question about the price of sending a parcel"""
+    text = _text("How much does it cost to send a medium parcel?")
+    assert "5.90" in text, f"Got: {text!r}"
+
+
+def test_price_bad_size():
+    """An unknown size gives an error result, not a crash"""
+    r = m.answer(ScriptedModel([call("get_sending_price", {"size": "enormous"})]), "anything", ME)
+    assert [s["ok"] for s in r["trace"] if s["step"] == "tool_result"] == [False]

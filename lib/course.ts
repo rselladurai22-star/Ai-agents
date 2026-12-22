@@ -2,10 +2,10 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { marked } from "marked";
 import { parse } from "yaml";
-import type { SkillOutline } from "./learning";
-import { lessonOutline } from "./outline";
-import type { LessonOutline } from "./status";
-import type { Choice, Code, Dimension, Explain, Lesson, Part, SkillContent, Step } from "./types";
+import type { SkillOutline, SkillStep } from "./learning.ts";
+import { lessonOutline } from "./outline.ts";
+import type { LessonOutline } from "./status.ts";
+import type { Choice, Code, Dimension, Explain, Extra, Lesson, Part, SkillContent, Step } from "./types.ts";
 
 // Course files are written and reviewed by us, so their HTML is trusted.
 const root = join(process.cwd(), "content");
@@ -27,6 +27,9 @@ const readCode = (lesson: number, c: any): Code => {
   return {
     id: c.id, key: keyFor(lesson, c.id), title: c.title, body: block(c.body), starter: file("starter"), solution: file("solution"), tests: file("tests"),
     support: (c.support ?? []).map((name: string) => ({ name: `${name}.py`, source: readFileSync(join(root, "support", `${name}.py`), "utf8") })),
+    guided: existsSync(join(root, folder(lesson), "exercises", c.id, "guided.py")) ? file("guided") : undefined,
+    milestones: c.milestones?.map((m: any) => ({ title: m.title, body: inline(m.body), tests: m.tests })),
+    replaces: c.replaces && keyFor(lesson, c.replaces),
     hints: (c.hints ?? []).map(inline), stuck: c.stuck && block(c.stuck), optional: !!c.optional, help: c.help !== false,
   };
 };
@@ -45,22 +48,28 @@ export function getLesson(number: number): Lesson | null {
   const explain = (c: any): Explain => ({ body: block(c.body), model: block(c.model), rubric: c.rubric.map(inline) });
 
   const info = yaml(`${dir}/lesson.yaml`);
+  const toStep = (s: any, i: number, slug: string, part: any): Step => {
+    if (!s.id && s.kind !== "read") throw new Error(`${dir}/${slug}: step ${i + 1} needs an id`);
+    const anchor = s.id ?? `${slug}-${i}`;
+    const base = { phase: s.phase, title: s.title, key: keyFor(number, anchor), anchor, skills: s.skills ?? (part.skill ? [part.skill] : []), dimension: dimensionOf(s, part) };
+    if (s.kind === "read") return { ...base, kind: "read", body: block(s.body) };
+    if (s.kind === "code") return { ...base, kind: "code", ...code(s) };
+    if (s.kind === "explain") return { ...base, kind: "explain", ...explain(s) };
+    return { ...base, kind: s.kind, ...choice(s) };
+  };
   const parts: Part[] = info.parts.map((slug: string) => {
     const raw = yaml(`${dir}/${slug}.yaml`);
-    const steps: Step[] = raw.steps.map((s: any, i: number) => {
-      if (!s.id && s.kind !== "read") throw new Error(`${dir}/${slug}.yaml: step ${i + 1} needs an id`);
-      const anchor = s.id ?? `${slug}-${i}`;
-      const base = { phase: s.phase, title: s.title, key: keyFor(number, anchor), anchor, skills: s.skills ?? (raw.skill ? [raw.skill] : []), dimension: dimensionOf(s, raw) };
-      if (s.kind === "read") return { ...base, kind: "read", body: block(s.body) };
-      if (s.kind === "code") return { ...base, kind: "code", ...code(s) };
-      if (s.kind === "explain") return { ...base, kind: "explain", ...explain(s) };
-      return { ...base, kind: s.kind, ...choice(s) };
-    });
-    return { slug, skill: raw.skill, title: raw.title, label: raw.label, minutes: raw.minutes, summary: raw.summary, steps };
+    return { slug, skill: raw.skill, title: raw.title, label: raw.label, minutes: raw.minutes, summary: raw.summary, steps: raw.steps.map((s: any, i: number) => toStep(s, i, slug, raw)) };
+  });
+  const names = new Map<string, any>(yaml(`${dir}/reviews.yaml`).map((k: any) => [k.id, k]));
+  const extra: Extra[] = yaml(`${dir}/extra.yaml`).map((x: any): Extra => {
+    const slug = `extra-${x.skill}`;
+    const steps = (list: any[]) => list.map((s, i) => toStep(s, i, slug, x));
+    return { skill: x.skill, name: names.get(x.skill).name, slug, partSlug: names.get(x.skill).part, needs: x.needs, again: steps(x.again), understand: steps(x.understand) };
   });
   const ev = yaml(`${dir}/evaluation.yaml`);
   return {
-    number: info.number, title: info.title, outcome: info.outcome, skills: info.skills, parts,
+    number: info.number, title: info.title, outcome: info.outcome, skills: info.skills, parts, extra,
     evaluation: {
       minutes: ev.minutes,
       versions: ev.versions.map((v: any) => ({
@@ -85,11 +94,26 @@ export const getReviewContent = (): SkillContent[] =>
 export const getSkills = (): SkillOutline[] =>
   getLessons().flatMap((l) => {
     const { parts, projects } = lessonOutline(l);
-    return yaml(`${folder(l.number)}/reviews.yaml`).map((k: any): SkillOutline => ({
-      id: keyFor(l.number, k.id), name: k.name, lesson: l.number, projects,
-      section: parts.find((p) => p.slug === k.part)!.steps.filter((s) => s.counts).map((s) => s.key),
-      steps: l.parts.flatMap((p) => p.steps).filter((s) => s.dimension && s.skills.includes(k.id))
-        .map((s) => ({ key: s.key, dimension: s.dimension!, optional: s.kind === "code" && s.optional })),
-      items: k.items.map((i: any) => ({ id: i.id, level: i.level })),
-    }));
+    const base = `/lessons/${l.number}`;
+    const about = (s: Step, href: string, optional: boolean): SkillStep => ({
+      key: s.key, dimension: s.dimension!, optional, kind: s.kind === "code" || s.kind === "explain" ? s.kind : "quiz", title: s.title ?? "", href: `${href}#${s.anchor}`,
+      points: s.kind === "explain" ? s.rubric.length : undefined,
+    });
+    return yaml(`${folder(l.number)}/reviews.yaml`).map((k: any): SkillOutline => {
+      const x = l.extra.find((e) => e.skill === k.id)!, href = `${base}/${x.slug}`;
+      return {
+        id: keyFor(l.number, k.id), name: k.name, lesson: l.number, projects,
+        section: parts.find((p) => p.slug === k.part)!.steps.filter((s) => s.counts).map((s) => s.key),
+        steps: [
+          ...l.parts.flatMap((p) => p.steps.filter((s) => s.dimension && s.skills.includes(k.id)).map((s) => about(s, `${base}/${p.slug}`, s.kind === "code" && !!s.optional))),
+          // Extra practice adds to what someone has shown, and never counts against them.
+          ...[...x.again, ...x.understand].filter((s) => s.dimension).map((s) => about(s, href, true)),
+        ],
+        items: k.items.map((i: any) => ({ id: i.id, level: i.level })),
+        extra: {
+          href, understandHref: `${href}#${x.understand[0].anchor}`, needs: x.needs.map((n) => keyFor(l.number, n)),
+          again: x.again.filter((s) => s.dimension).map((s) => s.key), understand: x.understand.map((s) => s.key),
+        },
+      };
+    });
   });

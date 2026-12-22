@@ -9,6 +9,8 @@ _RECORDS = {
     "PK-777": {"parcel_id": "PK-777", "customer_id": "C-9", "status": "delivered", "last_scan": "front door", "recipient_phone": "0700 900 123"},
 }
 
+_PRICES = {"small": "3.20 pounds", "medium": "5.90 pounds", "large": "11.40 pounds"}
+
 _down = False
 
 
@@ -26,6 +28,13 @@ def find_parcel(parcel_id):
         raise ServiceUnavailable("connect timeout to parcels-db-01.internal:5432")
     record = _RECORDS.get(parcel_id)
     return dict(record) if record else None
+
+
+def sending_price(size):
+    """Return the price of sending a "small", "medium" or "large" parcel. KeyError otherwise."""
+    if _down:
+        raise ServiceUnavailable("connect timeout to prices-db-01.internal:5432")
+    return _PRICES[size]
 
 
 def set_outage(down):

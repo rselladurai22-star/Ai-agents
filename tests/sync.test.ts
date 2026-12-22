@@ -51,6 +51,17 @@ test("two devices end up with the same events, once each", async () => {
   assert.deepEqual((await sync(id, { cursor: a.cursor })).events.map((e: any) => e.id), ["e3"]);
 });
 
+test("requests for help and suggestions put off are saved", async () => {
+  const { id } = await newUser("margaret");
+  const list = [
+    { type: "guided", key: "1:s2-build" }, { type: "retry", key: "1:s2-build" }, { type: "stuck", key: "1:project-b", why: "steps" },
+    { type: "skip", key: "explain/1:tools" }, { type: "check", key: "1:project-b", ok: false, passed: ["test_greeting"] },
+  ].map((e, i) => ({ id: `h${i}`, at: i, day: "2027-03-01", ...e }));
+  await sync(id, { events: list as any });
+  assert.deepEqual((await sync(id, { cursor: 0 })).events, list);
+  await assert.rejects(sync(id, { events: [{ ...list[2], id: "x", why: "other" }] as any }), { status: 400 });
+});
+
 test("an event can't be rewritten", async () => {
   const { id } = await newUser("donald");
   await sync(id, { events: [event("e1", { ok: false })] });

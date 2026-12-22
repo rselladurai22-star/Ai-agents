@@ -17,6 +17,15 @@ TOOLS = [
             "required": ["parcel_id"],
         },
     },
+    {
+        "name": "get_sending_price",
+        "description": "Get the price of sending a parcel. Use it when a customer asks how much it costs to send one.",
+        "input_schema": {
+            "type": "object",
+            "properties": {"size": {"type": "string", "enum": ["small", "medium", "large"]}},
+            "required": ["size"],
+        },
+    },
 ]
 
 
@@ -40,10 +49,19 @@ def get_parcel(inputs, customer_id):
     return {k: record[k] for k in ("status", "last_scan")}, True
 
 
+def get_sending_price(inputs):
+    size = inputs.get("size")
+    if size not in ("small", "medium", "large"):
+        return {"error": "size must be small, medium or large."}, False
+    return {"price": parcels.sending_price(size)}, True
+
+
 def run_tool(block, customer_id):
     try:
         if block["name"] == "get_parcel":
             return get_parcel(block["input"], customer_id)
+        if block["name"] == "get_sending_price":
+            return get_sending_price(block["input"])
         return {"error": f"Unknown tool: {block['name']}"}, False
     except parcels.ServiceUnavailable:
         return {"error": "The parcel system is unavailable. Please try again later."}, False
@@ -69,5 +87,5 @@ def answer(model, question, customer_id):
 
 
 if __name__ == "__main__":
-    for q in ("Where is parcel PK-501?", "Where is parcel PK-999?", "Where is parcel PK-777?", "Hello!"):
+    for q in ("Where is parcel PK-501?", "How much is it to send a small one?", "Where is parcel PK-777?", "Hello!"):
         print(q, "->", answer(SimModel(), q, "C-5")["text"])

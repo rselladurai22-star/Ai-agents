@@ -1,7 +1,10 @@
 "use client";
 import type { RunResult, TestResult } from "./types";
 
-const LIMIT_MS = 10_000;
+/** Python itself did not work. That says nothing about the learner's code, so it is never recorded. */
+export class SetupError extends Error {}
+
+const LIMIT_MS = 10_000, START_LIMIT_MS = 90_000;
 let worker: Worker | null = null;
 let ready: Promise<void> | null = null;
 let queue: Promise<unknown> = Promise.resolve();
@@ -11,8 +14,9 @@ function start() {
   const w = new Worker("/py-worker.mjs", { type: "module" });
   worker = w;
   ready = new Promise((resolve, reject) => {
-    const fail = (why: string) => { stop(); reject(new Error(`Python could not start. Check your connection and try again. (${why})`)); };
-    w.addEventListener("message", ({ data }) => { if (data.ready) resolve(); if (data.failed) fail(data.failed); });
+    const fail = (why: string) => { stop(); clearTimeout(slow); reject(new SetupError(`Python could not start here. (${why})`)); };
+    const slow = setTimeout(() => fail("it took too long to load"), START_LIMIT_MS);
+    w.addEventListener("message", ({ data }) => { if (data.ready) { clearTimeout(slow); resolve(); } if (data.failed) fail(data.failed); });
     w.addEventListener("error", (e) => fail(e.message || "the worker did not load"));
   });
 }

@@ -45,6 +45,7 @@ export function ReviewSession({ skills, content }: { skills: SkillOutline[]; con
   );
 
   const skill = content.find((c) => c.id === question.skill)!;
+  const outline = skills.find((k) => k.id === question.skill)!;
   const item = skill.items.find((i) => i.id === question.item)!;
   const id = `${question.skill}/${question.item}`;
   const reminded = !!p.helpAsked[id];
@@ -89,7 +90,7 @@ export function ReviewSession({ skills, content }: { skills: SkillOutline[]; con
           <div className="panel">
             <p><b className={answered.ok ? "good" : "bad"}>{answered.ok ? "Correct." : "Not this time."}</b></p>
             {item.kind === "choice" && <Html html={item.why ?? ""} />}
-            {!answered.ok && <><Html html={skill.reminder} /><p><Link href={skill.href}>Go back to this section</Link></p></>}
+            {!answered.ok && <><Html html={skill.reminder} /><p><Link href={outline.extra.href}>See it explained another way</Link>, or <Link href={skill.href}>go back to the section</Link>.</p></>}
             {closed && <p>{closed.outcome === "passed" ? "That is this skill done." : closed.outcome === "helped" ? "You used a reminder, so the gap stays the same." : "One miss brings the whole skill back soon, with new questions."} It comes back {when(closed.next, today)}.</p>}
             <button className="primary" onClick={carryOn}>{due.length ? "Next question" : "Finish"}</button>
           </div>

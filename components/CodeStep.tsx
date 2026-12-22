@@ -1,14 +1,17 @@
 "use client";
 import { useState } from "react";
-import { getProgress, record as save, saveAttempt, saveDraft, useProgress } from "@/lib/progress";
-import { runCode, runTests } from "@/lib/runner";
+import Link from "next/link";
+import { canRetry, codeHelp } from "@/lib/adapt";
+import { getProgress, record as save, saveAttempt, saveDraft, useProgress, useToday } from "@/lib/progress";
+import { SetupError, runCode, runTests } from "@/lib/runner";
 import type { Code, RunResult, TestResult } from "@/lib/types";
 import { Attempts } from "./Attempts";
 import { Conversation } from "./Conversation";
 import { Editor } from "./Editor";
 import { Html } from "./Html";
+import { type Other, ProjectHelp } from "./ProjectHelp";
 
-type Output = { run?: RunResult; tests?: TestResult[]; problem?: string };
+type Output = { run?: RunResult; tests?: TestResult[]; problem?: string; setup?: boolean };
 const CHECKS_BEFORE_SOLUTION = 3;
 
 /**
@@ -16,12 +19,12 @@ const CHECKS_BEFORE_SOLUTION = 3;
  * review: the result goes to the review schedule. Each review starts afresh.
  */
 type Review = { due: string; done: boolean; onResult: (ok: boolean) => void };
-export function CodeStep({ code, exam, review }: { code: Code; exam?: boolean; review?: Review }) {
-  const progress = useProgress();
+export function CodeStep({ code, exam, review, other }: { code: Code; exam?: boolean; review?: Review; other?: Other }) {
+  const progress = useProgress(), today = useToday();
   const [busy, setBusy] = useState("");
   const [out, setOut] = useState<Output>({});
   const draftKey = exam ? `exam:${code.key}` : review ? `${code.key}@${review.due}` : code.key;
-  if (!progress) return <p className="note">Loading the editor…</p>;
+  if (!progress) return <p className="note" id={code.id}>Loading the editor…</p>;
 
   const source = progress.drafts[draftKey] ?? code.starter;
   const lesson = !exam && !review;
@@ -43,12 +46,13 @@ export function CodeStep({ code, exam, review }: { code: Code; exam?: boolean; r
         const tests = await runTests(text, code.tests);
         const passed = tests.every((t) => t.ok);
         saveAttempt("check", code.key, text, { passed, tests: tests.map((t) => ({ name: t.label, ok: t.ok, message: t.message })) });
-        if (lesson) save({ type: "check", key: code.key, ok: passed });
+        if (lesson) save({ type: "check", key: code.key, ok: passed, passed: code.milestones && tests.filter((t) => t.ok).map((t) => t.name) });
         else if (review && passed && !review.done) review.onResult(true);
         setOut({ tests });
       }
     } catch (e) {
       const problem = (e as Error).message;
+      if (e instanceof SetupError) { setOut({ problem, setup: true }); setBusy(""); return; }
       saveAttempt(kind, code.key, text, { error: problem });
       setOut({ problem });
     }
@@ -59,6 +63,17 @@ export function CodeStep({ code, exam, review }: { code: Code; exam?: boolean; r
     if (!confirm("Show the solution? It replaces your code, and this task will be recorded as completed with help.")) return;
     save({ type: "solution", key: code.key });
     saveDraft(draftKey, code.solution);
+  }
+  function startGuided() {
+    if (!confirm("Start from the partly written version? It replaces your code, which stays in Earlier attempts if you have run it. This task will be recorded as completed with help.")) return;
+    save({ type: "guided", key: code.key });
+    saveDraft(draftKey, code.guided!);
+    setOut({});
+  }
+  function startAgain() {
+    save({ type: "retry", key: code.key });
+    saveDraft(draftKey, null);
+    setOut({});
   }
   function reset() {
     if (!confirm("Go back to the starter code? Your changes to this task will be lost.")) return;
@@ -74,7 +89,11 @@ export function CodeStep({ code, exam, review }: { code: Code; exam?: boolean; r
     <div className="code-step" id={code.id}>
       <div className="brief">
         <h3>{code.title}</h3>
-        {record.done && <p className="status good">{record.ok ? "Passed without help" : "Passed with help"}</p>}
+        {record.done && !record.retry && <p className="status good">{record.ok ? "Passed without help" : "Passed with help"}</p>}
+        {lesson && record.done && !record.ok && !record.retry && (canRetry(progress, code.key, today)
+          ? <p><button onClick={startAgain}>Do it again without help</button></p>
+          : <p className="note">From tomorrow you can do it again without help, to show that you can do it alone.</p>)}
+        {record.retry && <p className="status">You are doing this again, alone.</p>}
         <Html html={code.body} />
         {lesson && code.hints.length > 0 && (
           <div className="help">
@@ -86,15 +105,23 @@ export function CodeStep({ code, exam, review }: { code: Code; exam?: boolean; r
             )}
           </div>
         )}
+        {lesson && code.guided && codeHelp(progress, code.key) && (
+          <div className="offer">
+            <p><b>Would a partly written version help?</b> The structure is there, and you fill in the {code.guided.split("___").length - 1} blanks that matter.</p>
+            <button onClick={startGuided}>Start from the partly written version</button>
+          </div>
+        )}
+        {lesson && record.guided && !record.done && <p className="note">Replace each <code>___</code> with your own code.</p>}
+        {lesson && code.milestones && (!record.done || record.retry) && <ProjectHelp code={code} milestones={code.milestones} record={record} other={other} today={today} />}
         {lesson && code.stuck && <details><summary>Not getting anywhere?</summary><Html html={code.stuck} /></details>}
-        {lesson && !record.done && (attempts >= CHECKS_BEFORE_SOLUTION
+        {lesson && (!record.done || record.retry) && (attempts >= CHECKS_BEFORE_SOLUTION
           ? <button className="quiet" onClick={showSolution}>Show the solution</button>
           : <p className="note">The solution becomes available after {CHECKS_BEFORE_SOLUTION} checks that don’t pass.</p>)}
-        {(record.done || review?.done) && <details open={review && !record.done && !out.tests}><summary>Compare with our solution</summary><pre tabIndex={0}>{code.solution}</pre></details>}
+        {((record.done && !record.retry) || review?.done) && <details open={review && !record.done && !out.tests}><summary>Compare with our solution</summary><pre tabIndex={0}>{code.solution}</pre></details>}
       </div>
 
       <div className="bench">
-        {lesson && <Attempts taskKey={code.key} onUse={(text) => saveDraft(draftKey, text)} />}
+        {lesson && !record.retry && <Attempts taskKey={code.key} onUse={(text) => saveDraft(draftKey, text)} />}
         {code.support.map((f) => <details key={f.name} className="file"><summary>{f.name} (read only)</summary><pre tabIndex={0}>{f.source}</pre></details>)}
         <Editor value={source} onChange={(v) => { if (v !== source) saveDraft(draftKey, v); }} onRun={() => go("run")} label={`Python code for ${code.title}. Press Escape, then Tab, to leave the editor.`} />
         <div className="actions">
@@ -106,6 +133,7 @@ export function CodeStep({ code, exam, review }: { code: Code; exam?: boolean; r
         <div aria-live="polite" className="output">
           {busy && <p className="note">Working… The first run also loads Python, which can take a few seconds.</p>}
           {out.problem && <p className="status bad">{out.problem}</p>}
+          {out.setup && <p>This is about your browser or connection, not your code, and it doesn’t count against you. Try again, or <Link href="/setup">check your setup</Link>.</p>}
           {out.run && <>
             <h4>Output</h4>
             <pre tabIndex={0}>{out.run.stdout || (out.run.error ? "" : "(Your code ran and printed nothing.)")}{out.run.error && <span className="bad">{out.run.error}</span>}</pre>

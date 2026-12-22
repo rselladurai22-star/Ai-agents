@@ -9,7 +9,7 @@ ME = "C-1"
 
 def _text(question, who=ME, model=None):
     result = m.answer(model or SimModel(), question, who)
-    assert isinstance(result, dict) and "text" in result, f"answer() must return {'text': ..., 'trace': ...}. Got: {result!r}"
+    assert isinstance(result, dict) and "text" in result, f"answer() must return {{'text': ..., 'trace': ...}}. Got: {result!r}"
     return result["text"]
 
 

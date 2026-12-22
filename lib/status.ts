@@ -1,11 +1,12 @@
-import { type Learning, builtAlone, passedEvaluation } from "./learning";
+import { type Learning, builtAlone, passedEvaluation } from "./learning.ts";
 
-export type PartOutline = { slug: string; title: string; label: string; minutes: number; summary: string; steps: { key: string; anchor: string; counts: boolean; quiz: boolean; label: string }[] };
+export type PartOutline = { slug: string; title: string; label: string; minutes: number; summary: string; steps: { key: string; anchor: string; counts: boolean; quiz: boolean; label: string; orKey?: string }[] };
 export type LessonOutline = { number: number; title: string; parts: PartOutline[]; projects: string[]; evalMinutes: number };
 
 export const partDone = (p: Pick<Learning, "steps">, part: PartOutline) => {
   const required = part.steps.filter((s) => s.counts);
-  return { done: required.filter((s) => p.steps[s.key]?.done).length, of: required.length };
+  // A project also counts as done when the one that can stand in for it is.
+  return { done: required.filter((s) => p.steps[s.key]?.done || (s.orKey && p.steps[s.orKey]?.done)).length, of: required.length };
 };
 /** The first part with work left in it. */
 export const nextPart = (p: Pick<Learning, "steps">, lesson: LessonOutline) => lesson.parts.find((x) => { const d = partDone(p, x); return d.done < d.of; });

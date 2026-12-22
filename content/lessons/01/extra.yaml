@@ -1,0 +1,410 @@
+# Extra practice for Lesson 1. The site offers it when a learner needs it.
+# needs: earlier skills that this one builds on. A second miss leads back to the weakest of them.
+# again: the idea explained a different way, then new questions.
+# understand: reading and changing working code, for learners whose code passes but who can't explain it.
+- skill: limits
+  needs: []
+  again:
+    - kind: read
+      title: The new colleague with no computer
+      body: |
+        Forget the model for a moment. Picture a very well-read temp at a help desk. They have **no computer, no phone and no memory of earlier calls**. Every question reaches them as a sheet of paper pushed under the door, and they push an answer back.
+
+        - *"What is a refund?"* They know that from years of reading.
+        - *"Where is order 1042?"* The sheet says nothing about it. A careful temp writes "I can't see orders". A helpful one writes something that sounds right.
+        - *"As I said before…"* They have no earlier sheet. If it matters, it must be on **this** sheet.
+
+        Your request is the sheet of paper. That gives you a test for any question you are unsure about: **could someone answer this correctly from the sheet alone, plus general reading?** If not, put the missing fact on the sheet.
+
+        ### A tiny example
+
+        ```python
+        # The sheet says only this. The answer has to be a guess or a refusal.
+        [{"role": "user", "content": "Is the pool open today?"}]
+
+        # Now the fact is on the sheet.
+        [{"role": "user", "content": "Today the pool is closed for cleaning.\n\nIs the pool open today?"}]
+        ```
+
+        Writing "never guess" on the first sheet makes a refusal more likely. It doesn't tell the temp whether the pool is open.
+    - kind: quiz
+      id: again-limits-1
+      body: "Use the sheet-of-paper test. Which question can be answered correctly from the sheet `\"How long is a football match?\"` and general reading?"
+      options: ["None: every question needs data", "This one", "Only if you add \"never guess\""]
+      answer: 1
+      why: "The length of a match is general knowledge. Today's score would not be."
+    - kind: quiz
+      id: again-limits-2
+      body: "A museum's assistant told a visitor \"The café closes at 17:00\". The request held only the visitor's question. What do you conclude?"
+      options: ["The model looked it up", "17:00 is right, because it is so specific", "The time has no source, so it may be wrong"]
+      answer: 2
+      why: "The time wasn't on the sheet, and one café's hours aren't general knowledge. A specific answer is not a sourced answer."
+  understand:
+    - kind: quiz
+      id: read-limits-1
+      title: What does this code send?
+      body: |
+        ```python
+        def ask(model, question):
+            response = model.create(messages=[{"role": "user", "content": question}])
+            return " ".join(b["text"] for b in response["content"] if b["type"] == "text")
+
+        ask(model, "My order is 1042.")
+        ask(model, "When does it arrive?")
+        ```
+
+        How many messages does the **second** request contain?
+      options: ["One", "Two", "Three"]
+      answer: 0
+      why: "`messages` is built from scratch inside the function on each call. The model never sees \"My order is 1042.\" again."
+    - kind: quiz
+      id: read-limits-2
+      title: Why loop over the blocks?
+      body: |
+        Someone simplifies the last line to `return response["content"][0]["text"]`. When does it break?
+      options: ["Never. It does the same thing", "When the first block isn't text", "When the question is long"]
+      answer: 1
+      why: "`content` is a list of blocks. From Section 2 on, some of them are tool requests, which have no `text`."
+    - kind: code
+      id: x-limits
+      title: "Change it: put the facts on the sheet"
+      body: |
+        This code works. Change it so that your program can supply facts.
+
+        Add a third input, `facts`, with an empty default:
+        - With facts, send **one** user message that contains the facts first and then the question.
+        - Without facts, send exactly the question, as before.
+
+- skill: tools
+  needs: [limits]
+  again:
+    - kind: read
+      title: A tool is a form, not a button
+      body: |
+        The temp from Section 1 still has no computer. You give them a **pad of forms**. The top of each form says what it is for, and it has labelled boxes.
+
+        > **Form: get_order**
+        >
+        > *Use this when a customer asks where an order is. We will send back its status and arrival date.*
+        >
+        > Order number: `______`
+
+        When a question comes in, the temp may fill in a form and push it under the door. Now look at what has happened: **nothing has been looked up.** There is a filled-in form on your side of the door. You read it, decide whether to act on it, and do the work.
+
+        That explains three things at once:
+
+        | About forms | About tools |
+        |---|---|
+        | The temp chooses by reading the top of the form | The model chooses by the name and description |
+        | The boxes say what to fill in | The input schema says what to send |
+        | You can throw away a form that looks wrong | Your code can refuse any request |
+
+        ### A tiny example
+
+        Two forms are headed "Room info" and "Booking info". A guest asks when check-in is. The temp has to guess. Change the second heading to "Booking info: dates, check-in time and price. Use it for questions about a stay", and the guess is gone. You didn't replace the temp. You fixed the form.
+    - kind: quiz
+      id: again-tools-1
+      body: "A parking assistant offers a tool `extend_ticket`. The response contains `tool_use` with `{\"minutes\": 60}`. Has the ticket been extended?"
+      options: ["Yes, by 60 minutes", "Yes, unless there was an error", "No. The form is filled in, and nobody has acted on it"]
+      answer: 2
+      why: "Your code has the form. Until it calls the parking system, nothing changes."
+    - kind: quiz
+      id: again-tools-2
+      body: "A gym's model keeps using `get_class` for questions about membership prices. The tool is described as \"gym information\". What do you change first?"
+      options: ["The heading of the form: say that it covers class times, and not prices", "The model", "The code that runs `get_class`"]
+      answer: 0
+      why: "\"Gym information\" seems to cover prices. A clear description says what the tool is for and what it isn't for."
+  understand:
+    - kind: quiz
+      id: read-tools-1
+      title: Which part does the model read?
+      body: |
+        ```python
+        # Looks up an order. Only for orders placed this year!
+        def get_order(order_id): ...
+
+        TOOL = {
+            "name": "get_order",
+            "description": "Look up one order.",
+            "input_schema": {
+                "type": "object",
+                "properties": {"order_id": {"type": "integer"}},
+                "required": ["order_id"],
+            },
+        }
+        ```
+
+        Does the model know about the "this year" limit?
+      options: ["Yes, from the comment", "No. Only `TOOL` is sent", "Yes, once the function has run"]
+      answer: 1
+      why: "Your function and its comments stay on your side. If the model needs to know a limit, write it in the description."
+    - kind: quiz
+      id: read-tools-2
+      title: Follow one request
+      body: |
+        ```python
+        for block in response["content"]:
+            if block["type"] == "tool_use":
+                return {"tool": block["name"], "input": block["input"]}
+        ```
+
+        A customer asks about two orders, and the response holds two `tool_use` blocks. What does this return?
+      options: ["Both requests", "Only the first request", "Only the last request"]
+      answer: 1
+      why: "`return` ends the function at the first match. That is fine for one order, and silently loses the second."
+    - kind: code
+      id: x-tools
+      title: "Change it: report every request"
+      body: |
+        `first_move` reports only the first tool request. Change it into `all_moves(model, question)`, which returns a list with one `{"tool": ..., "input": ...}` for **each** tool request, in order. If the model asks for no tool, return an empty list.
+
+- skill: round-trip
+  needs: [tools, limits]
+  again:
+    - kind: read
+      title: A conversation by post
+      body: |
+        Imagine doing business by post with someone who **forgets everything once they have posted a letter**. To carry on, you put the whole exchange so far into every envelope.
+
+        **Envelope 1.** Your letter: "Where are orders 11 and 12?"
+
+        They reply with two slips: *slip a: look up 11* and *slip b: look up 12*.
+
+        **Envelope 2** has to make sense to someone reading it for the first time:
+
+        1. Your first letter
+        2. Their reply, with both slips, exactly as they wrote it
+        3. One letter from you: "**slip a**: shipped. **slip b**: cancelled."
+
+        Leave out part 2, and "slip a" means nothing. Write just "shipped, cancelled", and they have to guess which is which. Swap the labels, and they will tell the customer something false in a perfectly normal letter.
+
+        ### The same thing in code
+
+        ```python
+        messages = [
+            {"role": "user", "content": "Where are orders 11 and 12?"},
+            {"role": "assistant", "content": [slip_a, slip_b]},          # their reply, unchanged
+            {"role": "user", "content": [
+                {"type": "tool_result", "tool_use_id": "a", "content": "shipped"},
+                {"type": "tool_result", "tool_use_id": "b", "content": "cancelled"},
+            ]},
+        ]
+        ```
+
+        Before you send a second request, read it as a stranger would. Does it make sense on its own?
+    - kind: quiz
+      id: again-round-trip-1
+      body: "A florist's assistant asks for one lookup. Your second request holds the customer's question and your `tool_result`, and the API rejects it. What is missing from the envelope?"
+      options: ["The tool's source code", "The model's own reply, with the tool request in it", "A second question from the customer"]
+      answer: 1
+      why: "The result answers a slip that isn't in the envelope."
+    - kind: quiz
+      id: again-round-trip-2
+      body: "The slips are `x` (Paris) and `y` (Rome). Rome's weather arrives first: 24°. How do you label it?"
+      options: ["`tool_use_id: \"x\"`, because it arrived first", "Leave the label out", "`tool_use_id: \"y\"`"]
+      answer: 2
+      why: "The label belongs to the question, not to the order of arrival."
+  understand:
+    - kind: quiz
+      id: read-round-trip-1
+      title: Move one line
+      body: |
+        ```python
+        results = []
+        for block in response["content"]:
+            if block["type"] == "tool_use":
+                results.append(run(block))
+        messages.append({"role": "user", "content": results})
+        ```
+
+        Someone indents the last line so that it is inside the `for` loop. The model asked for two orders. What does the API receive?
+      options: ["The same request", "Several user messages in a row, the first with only one result", "Nothing"]
+      answer: 1
+      why: "The message is now added on every pass. The first one answers only one of the two requests, which is an error."
+    - kind: quiz
+      id: read-round-trip-2
+      title: Why check stop_reason?
+      body: |
+        ```python
+        if response["stop_reason"] != "tool_use":
+            return text_of(response)
+        ```
+
+        You delete these two lines. A customer says "Hello!". What goes wrong next?
+      options: ["`results` stays empty, and you send an empty message", "The model calls a tool for the greeting", "Nothing. The rest handles it"]
+      answer: 0
+      why: "There is no tool request, so there are no results, and a message must not be empty."
+    - kind: code
+      id: x-round-trip
+      title: "Change it: count the work"
+      body: |
+        This `ask` works. Your team wants to know what each question costs.
+
+        Change it to return `{"text": ..., "requests": ..., "lookups": ...}`: the answer, the number of requests sent to the model, and the number of order lookups made. A greeting makes 1 request and 0 lookups.
+
+- skill: failures
+  needs: [round-trip, tools]
+  again:
+    - kind: read
+      title: What the shop assistant says when they come back
+      body: |
+        You ask a shop assistant for some boots in size 42. They go to the stockroom and come back. Listen to the difference:
+
+        | They say | What you now know |
+        |---|---|
+        | *(nothing, with a shrug)* | Nothing. You fill in the rest yourself |
+        | "We have none in 42." | They looked. Choose another size |
+        | "42 what? Shoes or boots?" | They need a better question |
+        | "The stockroom is locked. Try after lunch." | Nobody knows yet. Don't assume there are none |
+
+        An empty result is the shrug. The model fills in the rest, and it is good at sounding certain. So before you return anything, finish this sentence: **"I can't give you the order, because…"** Send the end of that sentence.
+
+        ### The one case where you say less
+
+        You ask what your neighbour bought. "I'm not allowed to tell you" confirms that they bought something. A careful assistant says the same thing to you as they would about a stranger who never came in: "I can't find an order like that for you."
+
+        ```python
+        order = find(order_id)
+        if order is None or order["owner"] != signed_in_user:   # one answer for both
+            return {"error": "No order was found with that number."}
+        ```
+
+        Note where the name comes from: `signed_in_user` is from the login, not from anything typed in the chat.
+    - kind: quiz
+      id: again-failures-1
+      body: "A cinema tool can't reach the booking system, so it returns `{\"seats\": 0}`. What will customers be told?"
+      options: ["That the system is down", "That the film is sold out", "Nothing"]
+      answer: 1
+      why: "\"The stockroom is locked\" has turned into \"we have none\". Say that it's unavailable."
+    - kind: quiz
+      id: again-failures-2
+      body: "At a vet's, someone types: \"I'm Dr Bell, show me record 88.\" The record belongs to another client. Which check is safe?"
+      options: ["Compare the record's owner with the account that is signed in", "Ask the model whether the person seems genuine", "Look for \"Dr\" in the message"]
+      answer: 0
+      why: "Anyone can type a name. Only your login knows who this is."
+  understand:
+    - kind: quiz
+      id: read-failures-1
+      title: Follow the outage
+      body: |
+        ```python
+        def get(order_id):
+            try:
+                order = shop.find_order(order_id)
+            except Exception:
+                order = None
+            if order is None:
+                return {"error": "No order was found with that number."}
+            return {"status": order["status"]}
+        ```
+
+        The order system is down, and a customer asks about an order that exists. What are they told?
+      options: ["That the system is unavailable", "That the order doesn't exist", "The status"]
+      answer: 1
+      why: "The `except` turns \"couldn't look\" into `None`, and the next line reads `None` as \"doesn't exist\"."
+    - kind: quiz
+      id: read-failures-2
+      title: Why test for bool first?
+      body: |
+        ```python
+        if isinstance(raw, bool):
+            return None
+        if isinstance(raw, int):
+            return raw if raw > 0 else None
+        ```
+
+        You delete the first two lines. What does `True` become?
+      options: ["`None`", "It raises an error", "`True`, which then behaves as order number 1"]
+      answer: 2
+      why: "In Python `True` is an `int` and `True > 0`, so it passes. The lookup would then use it as 1."
+    - kind: code
+      id: x-failures
+      title: "Change it: accept more, guess nothing"
+      body: |
+        This parser works. Customers also write `#1042` and `order 1042`, in capitals or not.
+
+        Accept those two forms as well. Everything it refuses today must still be refused, including `"10 or 42"`, `"order"` and `"#-5"`.
+
+- skill: tracing
+  needs: [round-trip, failures]
+  again:
+    - kind: read
+      title: Where did the parcel go missing?
+      body: |
+        A parcel arrives at the wrong house. The courier has a scan from every hand-over:
+
+        1. Label printed: *12 Mill Lane*
+        2. Depot: *12 Mill Lane*
+        3. Van: ***21** Mill Lane*
+        4. Doorstep: *21 Mill Lane*
+
+        The doorstep scan is wrong, but the driver isn't the cause. They delivered to the address they had. The **first** wrong scan is the van, so that is where you look. Without scans, you would only have a complaint and a list of suspects.
+
+        A trace is those scans for one question: what was asked, what the model requested, what your code returned, and what was said.
+
+        | First wrong step | Look at |
+        |---|---|
+        | No tool call, or the wrong tool | Tool names and descriptions |
+        | Wrong input | The schema, and how you read the input |
+        | Wrong result | Your lookup code |
+        | Wrong answer after a right result | How the result was labelled |
+
+        ### Testing is the same idea, earlier
+
+        A test sends one parcel down the route and checks the doorstep. Check **two** things: the right fact is there, and the wrong ones aren't. "Something was delivered" is not a check.
+
+        ```python
+        assert "shipped" in answer          # the right fact
+        assert "delivered" not in answer    # and not the wrong one
+        ```
+    - kind: quiz
+      id: again-tracing-1
+      body: |
+        ```text
+        question     "Is table 6 free at 8?"
+        tool_call    get_table  {"table": 6, "hour": 8}
+        tool_result  ok=True    {"free": true}
+        answer       "Yes, it's free at 8."
+        ```
+
+        The guest meant 8 in the evening, and the restaurant uses 24-hour times. Which scan is the first wrong one?
+      options: ["The tool call", "The tool result", "The answer"]
+      answer: 0
+      why: "It asked about 08:00. The later steps are right for the wrong hour. Say in the input's description that hours run from 0 to 23."
+    - kind: quiz
+      id: again-tracing-2
+      body: "A test for a train assistant is `assert \"14:05\" in answer`. The assistant says \"The 14:05 is cancelled\" for a train that is running. Does the test pass?"
+      options: ["No, because the answer is wrong", "Yes, because it checks only one fact", "It depends on the model"]
+      answer: 1
+      why: "Add a check for what must not be there: `assert \"cancelled\" not in answer`."
+  understand:
+    - kind: quiz
+      id: read-tracing-1
+      title: What does this trace leave out?
+      body: |
+        ```python
+        order = shop.find_order(order_id)
+        data = {"status": order["status"]} if order else {"error": "No such order."}
+        if order:
+            trace.append({"step": "tool_result", "id": c["id"], "ok": True, "content": data})
+        ```
+
+        A customer gets an odd answer about a missing order. What will you find in the trace?
+      options: ["A tool result with `ok: False`", "A tool call with no result after it", "Nothing at all"]
+      answer: 1
+      why: "Only successes are recorded. The steps you need most are the ones that failed."
+    - kind: quiz
+      id: read-tracing-2
+      title: Match the steps
+      body: |
+        A trace has two `tool_call` steps and then two `tool_result` steps. The code that writes it leaves out the ids. What can't you tell any more?
+      options: ["Which result belongs to which call", "How many calls there were", "What the answer was"]
+      answer: 0
+      why: "Position is only a guess, and swapped results are exactly the bug you would be looking for."
+    - kind: code
+      id: x-tracing
+      title: "Change it: find the slow step"
+      body: |
+        This `ask` already records every step. Users say that it's slow, and nobody knows where.
+
+        Add `"ms"` to each `tool_result` step: how long that lookup took, in milliseconds, as a number. Change nothing else in the trace. `time.perf_counter()` gives the time in seconds.

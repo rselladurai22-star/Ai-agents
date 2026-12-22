@@ -2,7 +2,7 @@
 
 A course website for software developers who want to build, debug and evaluate agentic AI systems.
 
-**Ready now:** Lesson 1, *Turn a language model into a tool-using application*, with spaced reviews that bring each skill back after 1, 3, 7, 14 and 30 days. The full plan is in [docs/PLAN.md](docs/PLAN.md).
+**Ready now:** Lesson 1, *Turn a language model into a tool-using application*, with spaced reviews that bring each skill back after 1, 3, 7, 14 and 30 days, and extra help that depends on what went wrong. The full plan is in [docs/PLAN.md](docs/PLAN.md).
 
 ## Run it
 
@@ -25,9 +25,11 @@ Then open http://localhost:3000. No API key is needed: the model in Lesson 1 is 
 | `content/course.yaml` | Stage and lesson titles |
 | `content/lessons/01/*.yaml` | Explanations, questions, briefs, hints and the evaluation |
 | `content/lessons/01/reviews.yaml` | Review questions for each skill, all in situations the lesson does not use |
-| `content/lessons/01/exercises/` | One folder per coding task: `starter.py`, `solution.py`, `tests.py` and sometimes `mutants.json` |
+| `content/lessons/01/extra.yaml` | For each skill: a second explanation, new questions, and working code to read and change. Offered only when needed |
+| `content/lessons/01/exercises/` | One folder per coding task: `starter.py`, `solution.py`, `tests.py`, sometimes `guided.py` (the solution with `___` blanks) and `mutants.json` |
 | `content/support/` | The simulated model, the pretend business systems and the test harness |
 | `lib/learning.ts` | The rules for reviews and skill status |
+| `lib/adapt.ts` | The rules that choose what to suggest when something goes wrong |
 | `lib/server/`, `app/api/` | The database, accounts and saving. The tables are in `lib/server/db.ts` |
 | `components/`, `lib/`, `app/` | The rest of the website |
 
@@ -53,19 +55,19 @@ Serve the site over https when it is not on your own computer, because passwords
 npm test
 ```
 
-Simulates learners over several weeks and checks that the right review comes back on the right day. It also tests accounts and storage.
+Simulates learners over several weeks and checks that the right review comes back on the right day, and that each kind of difficulty leads to the right help. It also tests accounts and storage.
 
 ```bash
 npm run check:content
 ```
 
-Runs every exercise with Python 3: solutions must pass, starters must fail, and each deliberate mistake in `mutants.json` must be caught.
+Runs every exercise with Python 3: solutions must pass, starters must fail, and each deliberate mistake in `mutants.json` must be caught. Partly written versions must have blanks, and a replacement project must ask for the same things as the original.
 
 ```bash
 npm run check:browser
 ```
 
-Works through the lesson in a real browser. One of the learners it plays completes all of Lesson 1, passes the evaluation, returns the next day for reviews, and gets everything back from the database after the browser's copy is erased. It needs Playwright, and the built site running (`npm run build`, then `npm start`).
+Works through the lesson in a real browser. One of the learners it plays completes all of Lesson 1, passes the evaluation, returns the next day for reviews, and gets everything back from the database after the browser's copy is erased. Another gets stuck in every way the plan describes. It needs Playwright, and the built site running (`npm run build`, then `npm start`).
 
 ## Known limits
 
@@ -73,4 +75,4 @@ Works through the lesson in a real browser. One of the learners it plays complet
 - Without an account, a learner is recognised by a cookie. If they clear it as well as the site's data, only the database still has their work, and they can't reach it.
 - Tests and solutions are sent to the browser, so a determined learner can read them. That is fine for self-study, but not for certificates.
 - Learners mark their own written explanations against a rubric.
-- The review schedule reacts to results, but lessons do not adapt yet. That is the next step in the plan.
+- Suggestions follow fixed rules (`lib/adapt.ts`). Their starting values, such as offering help after two failed checks, still need tuning with real learners.

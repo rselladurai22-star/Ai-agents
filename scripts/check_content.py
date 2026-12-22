@@ -3,6 +3,7 @@ every listed mistake (mutants.json) must be caught by the tests."""
 import collections
 import json
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -10,7 +11,7 @@ root = pathlib.Path(__file__).resolve().parent.parent / "content"
 sys.path.insert(0, str(root / "support"))
 import harness  # noqa: E402
 
-problems = count = mutants = 0
+problems = count = mutants = helped = 0
 
 
 def bad(where, why):
@@ -33,11 +34,23 @@ for folder in sorted(root.glob("lessons/*/exercises/*")):
     for r in done:
         if not r["ok"]:
             bad(where, f"solution fails {r['name']}: {r['message']}")
-    if all(r["ok"] for r in results(starter, tests)):
+    first = results(starter, tests)
+    for r in first:
+        if "Format specifier" in (r["message"] or ""):
+            bad(where, f"{r['name']}: braces in the test's message must be doubled")
+    if all(r["ok"] for r in first):
         bad(where, "the unfinished starter passes")
     run = json.loads(harness.run_code(solution))
     if run["error"]:
         bad(where, f"running the solution raises {run['error']}")
+    guided = folder / "guided.py"
+    if guided.exists():
+        helped += 1
+        code = guided.read_text()
+        if "___" not in code:
+            bad(where, "the partly written version has no blanks")
+        elif all(r["ok"] for r in results(code, tests)):
+            bad(where, "the partly written version already passes")
     path = folder / "mutants.json"
     for m in json.loads(path.read_text()) if path.exists() else []:
         mutants += 1
@@ -46,12 +59,18 @@ for folder in sorted(root.glob("lessons/*/exercises/*")):
         elif all(r["ok"] for r in results(solution.replace(m["find"], m["replace"]), tests)):
             bad(where, f"tests miss the mistake: {m['name']}")
 
-reviews = 0
-for path in sorted(root.glob("lessons/*/reviews.yaml")):
-    # Read with the site's own YAML package, so nothing extra has to be installed.
+
+
+def read_yaml(path):
+    """Uses the site's own YAML package, so nothing extra has to be installed."""
     text = subprocess.run(["node", "-p", "JSON.stringify(require('yaml').parse(require('fs').readFileSync(process.argv[1], 'utf8')))", str(path)],
                           cwd=root.parent, capture_output=True, text=True, check=True).stdout
-    for skill in json.loads(text):
+    return json.loads(text)
+
+
+reviews = extras = 0
+for path in sorted(root.glob("lessons/*/reviews.yaml")):
+    for skill in read_yaml(path):
         items = skill["items"]
         reviews += len(items)
         levels = collections.Counter(i["level"] for i in items)
@@ -67,5 +86,33 @@ for path in sorted(root.glob("lessons/*/reviews.yaml")):
             elif not (0 <= i["answer"] < len(i["options"]) and i.get("why")):
                 bad(i["id"], "needs a valid answer and a reason")
 
-print(f"{count} exercises, {mutants} deliberate mistakes, {reviews} review items, {problems} problems")
+for path in sorted(root.glob("lessons/*/extra.yaml")):
+    skills = [k["id"] for k in read_yaml(path.parent / "reviews.yaml")]
+    if [k["skill"] for k in read_yaml(path)] != skills:
+        bad(path.parent.name, "extra.yaml must cover the same skills as reviews.yaml, in the same order")
+    for k in read_yaml(path):
+        extras += len(k["again"]) + len(k["understand"])
+        if any(skills.index(n) >= skills.index(k["skill"]) for n in k["needs"]):
+            bad(k["skill"], "can only need earlier skills")
+        if [s["kind"] for s in k["again"]].count("quiz") < 2 or k["again"][0]["kind"] != "read":
+            bad(k["skill"], "needs a second explanation and two new questions")
+        if [s["kind"] for s in k["understand"]].count("quiz") < 2 or k["understand"][-1]["kind"] != "code":
+            bad(k["skill"], "needs two code-reading questions and a change to make")
+        for s in k["again"] + k["understand"]:
+            if s["kind"] == "quiz" and not (0 <= s["answer"] < len(s["options"]) and s.get("why")):
+                bad(s["id"], "needs a valid answer and a reason")
+
+for path in sorted(root.glob("lessons/*/projects.yaml")):
+    projects = {s["id"]: s for s in read_yaml(path)["steps"] if s["kind"] == "code"}
+    for name, project in projects.items():
+        if "milestones" in project:
+            tests = re.findall(r"^def (test_\w+)", (path.parent / "exercises" / name / "tests.py").read_text(), re.M)
+            if sorted(t for m in project["milestones"] for t in m["tests"]) != sorted(tests):
+                bad(name, "each test must belong to exactly one small step")
+        if "replaces" in project:
+            same = [[len(m["tests"]) for m in projects[p]["milestones"]] for p in (name, project["replaces"])]
+            if same[0] != same[1]:
+                bad(name, "a replacement project must ask for the same things")
+
+print(f"{count} exercises, {mutants} deliberate mistakes, {helped} partly written versions, {reviews} review items, {extras} extra steps, {problems} problems")
 sys.exit(bool(problems))

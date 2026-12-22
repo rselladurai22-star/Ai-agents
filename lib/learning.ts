@@ -5,7 +5,7 @@
  *
  * No browser or server code here. See tests/learning.test.ts.
  */
-import type { Dimension, EvalScore, StepRecord } from "./types";
+import type { Dimension, EvalScore, StepRecord, StuckReason } from "./types.ts";
 
 // ---------- events ----------
 
@@ -13,9 +13,16 @@ type What =
   /** A question answered, or an explanation marked. */
   | { type: "answer"; key: string; ok: boolean; picked?: number; ticks?: number[] }
   /** Tests run against a coding task. */
-  | { type: "check"; key: string; ok: boolean }
+  | { type: "check"; key: string; ok: boolean; passed?: string[] }
   | { type: "hint"; key: string }
   | { type: "solution"; key: string }
+  /** The learner started from the partly written version. */
+  | { type: "guided"; key: string }
+  /** The learner is doing a task again, alone, after finishing it with help. */
+  | { type: "retry"; key: string }
+  | { type: "stuck"; key: string; why: StuckReason }
+  /** "Not now" on a suggestion. */
+  | { type: "skip"; key: string }
   | { type: "eval"; score: EvalScore }
   /** The learner asked for a reminder during a review. */
   | { type: "review-help"; skill: string; item: string }
@@ -47,7 +54,14 @@ export const STAGES: { days: number; slots: Level[] }[] = [
 const RETENTION_DAYS = 14;
 const MINUTES: Record<Level, number> = { recall: 2, diagnose: 3, code: 12, design: 3 };
 
-export type SkillStep = { key: string; dimension: Dimension; optional?: boolean };
+export type SkillStep = {
+  key: string; dimension: Dimension; optional?: boolean;
+  kind: "quiz" | "explain" | "code"; title: string; href: string;
+  /** Points available for an explanation. */
+  points?: number;
+};
+/** Practice that is offered only when it is needed. */
+export type SkillExtra = { href: string; understandHref: string; needs: string[]; again: string[]; understand: string[] };
 /** What the rules need to know about a skill. Built from the course content. */
 export type SkillOutline = {
   id: string; name: string; lesson: number;
@@ -57,8 +71,9 @@ export type SkillOutline = {
   section: string[];
   steps: SkillStep[];
   items: ReviewItem[];
+  extra: SkillExtra;
 };
-export type ReviewResult = { day: string; outcome: "passed" | "helped" | "failed"; gap: number; minutes: number; next: string };
+export type ReviewResult = { day: string; outcome: "passed" | "helped" | "failed"; gap: number; minutes: number; next: string; order: number };
 export type SkillReview = {
   stage: number;
   /** The day the current wait began. */
@@ -71,17 +86,17 @@ export type SkillReview = {
   retained: boolean;
   longest: number;
 };
-export type Learning = { steps: Record<string, StepRecord>; evals: EvalScore[]; reviews: Record<string, SkillReview>; helpAsked: Record<string, boolean> };
+export type Learning = { steps: Record<string, StepRecord>; evals: EvalScore[]; reviews: Record<string, SkillReview>; helpAsked: Record<string, boolean>; skipped: Record<string, string> };
 
 export function replay(events: LearningEvent[], skills: SkillOutline[]): Learning {
-  const s: Learning = { steps: {}, evals: [], reviews: {}, helpAsked: {} };
+  const s: Learning = { steps: {}, evals: [], reviews: {}, helpAsked: {}, skipped: {} };
   const bySkill = new Map(skills.map((k) => [k.id, k]));
   const begin = (id: string, day: string, due = addDays(day, STAGES[0].days)) => {
     s.reviews[id] ??= { stage: 0, since: day, due, round: [], seen: {}, results: [], retained: false, longest: 0 };
   };
-  const step = (key: string, change: (r: StepRecord) => StepRecord) => { s.steps[key] = change(s.steps[key] ?? {}); };
 
   events.forEach((e, order) => {
+    const step = (key: string, change: (r: StepRecord) => StepRecord) => { s.steps[key] = { ...change(s.steps[key] ?? {}), day: e.day, order }; };
     switch (e.type) {
       case "answer":
         // The first answer to a question counts. Marks on an explanation can be corrected.
@@ -89,11 +104,16 @@ export function replay(events: LearningEvent[], skills: SkillOutline[]): Learnin
         break;
       case "check":
         step(e.key, (r) => e.ok
-          ? { ...r, attempts: r.attempts ?? 0, done: true, ok: r.ok || !r.helped }
-          : { ...r, attempts: (r.attempts ?? 0) + 1 });
+          ? { ...r, passed: e.passed, attempts: r.attempts ?? 0, done: true, ok: r.ok || !r.helped, retry: false }
+          : { ...r, passed: e.passed, attempts: (r.attempts ?? 0) + 1 });
         break;
       case "hint": step(e.key, (r) => ({ ...r, hints: (r.hints ?? 0) + 1, helped: true })); break;
       case "solution": step(e.key, (r) => ({ ...r, helped: true })); break;
+      case "guided": step(e.key, (r) => ({ ...r, helped: true, guided: true })); break;
+      case "retry": step(e.key, (r) => ({ ...r, retry: true, helped: false, guided: false, hints: 0, attempts: 0 })); break;
+      // Small steps are help. Swapping or waiting is not.
+      case "stuck": step(e.key, (r) => ({ ...r, helped: r.helped || e.why === "steps", stuck: { why: e.why, day: e.day } })); break;
+      case "skip": s.skipped[e.key] = e.day; break;
       case "eval":
         s.evals.push(e.score);
         // Passing the evaluation shows the skills, even if sections were skipped.
@@ -135,7 +155,7 @@ export function replay(events: LearningEvent[], skills: SkillOutline[]): Learnin
     }
     r.since = e.day;
     r.due = addDays(e.day, STAGES[r.stage].days);
-    r.results.push({ day: e.day, outcome: failed ? "failed" : withHelp ? "helped" : "passed", gap, minutes: length(plan.slots), next: r.due });
+    r.results.push({ day: e.day, outcome: failed ? "failed" : withHelp ? "helped" : "passed", gap, minutes: length(plan.slots), next: r.due, order });
     r.round = [];
   }
 }

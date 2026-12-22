@@ -1,0 +1,174 @@
+// One test, or more, for each row of "When something goes wrong" in docs/PLAN.md.
+// They use the real Lesson 1, so they also check that its content fits the rules.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { advise, canRetry, codeHelp, nextMilestone } from "../lib/adapt.ts";
+import { type LearningEvent, type NewEvent, replay } from "../lib/learning.ts";
+import { getOutlines, getSkills } from "../lib/course.ts";
+import { nextPart, partDone } from "../lib/status.ts";
+
+const skills = getSkills(), lessons = getOutlines();
+const D1 = "2027-03-01", D2 = "2027-03-02";
+class Learner {
+  events: LearningEvent[] = [];
+  add(e: NewEvent, day = D1) { this.events.push({ id: String(this.events.length), at: this.events.length, day, ...e }); return this; }
+  get state() { return replay(this.events, skills); }
+  advice(day = D1) { return advise(this.state, skills, lessons, day); }
+  /** Finishes a section with everything right, except for what is listed. */
+  section(id: string, except: Record<string, NewEvent[]> = {}) {
+    const k = skills.find((s) => s.id === id)!;
+    for (const key of k.section) {
+      if (except[key]) { except[key].forEach((e) => this.add(e)); continue; }
+      const s = k.steps.find((x) => x.key === key);
+      if (s?.kind === "code") this.add({ type: "check", key, ok: true });
+      else this.add({ type: "answer", key, ok: true, ...(s?.kind === "explain" ? { ticks: Array.from({ length: s.points! }, (_, i) => i) } : { picked: 0 }) });
+    }
+    return this;
+  }
+}
+const wrong = (key: string): NewEvent[] => [{ type: "answer", key, ok: false, picked: 2 }];
+const badExplanation = (key: string): NewEvent[] => [{ type: "answer", key, ok: false, ticks: [] }];
+const fails = (key: string, n: number): NewEvent[] => Array.from({ length: n }, () => ({ type: "check", key, ok: false }) as const);
+const extra = (id: string) => skills.find((s) => s.id === id)!.extra;
+
+test("nothing went wrong: no advice", () => {
+  assert.deepEqual(new Learner().advice(), []);
+  assert.deepEqual(new Learner().section("1:limits").section("1:tools").advice(D2), []);
+});
+
+test("explanation wrong: a different explanation, a simpler example and a new check", () => {
+  const l = new Learner().section("1:tools", { "1:2-describe-4": wrong("1:2-describe-4") });
+  const [a] = l.advice();
+  assert.deepEqual([a.kind, a.skill, a.href], ["explain", "1:tools", "/lessons/1/extra-tools"]);
+  assert.match(a.reason, /missed a question/);
+  for (const key of extra("1:tools").again) l.add({ type: "answer", key, ok: true });
+  assert.deepEqual(l.advice(), [], "the new questions settle it");
+});
+
+test("a failed review also leads to the different explanation", () => {
+  const l = new Learner().section("1:tools");
+  for (const item of ["tools-1", "tools-2"]) l.add({ type: "review", skill: "1:tools", item, ok: false }, D2);
+  assert.equal(l.advice(D2)[0].kind, "explain");
+});
+
+test("explanation right, code failing: a partly written start, then alone from the starter", () => {
+  const key = "1:s2-build";
+  const l = new Learner().section("1:tools", { [key]: fails(key, 1) });
+  assert.equal(codeHelp(l.state, key), false, "one failure is normal");
+  l.add({ type: "check", key, ok: false });
+  assert.equal(codeHelp(l.state, key), true);
+  assert.deepEqual([l.advice()[0].kind, l.advice()[0].href], ["code", "/lessons/1/2-describe#s2-build"]);
+  l.add({ type: "guided", key }).add({ type: "check", key, ok: true });
+  assert.ok(l.state.steps[key].done && !l.state.steps[key].ok, "passing with help is not independent");
+  assert.deepEqual(l.advice(), [], "not again on the same day");
+  assert.equal(l.advice(D2)[0].kind, "alone");
+  l.add({ type: "retry", key }, D2);
+  assert.ok(!canRetry(l.state, key, D2));
+  l.add({ type: "check", key, ok: true }, D2);
+  assert.equal(l.state.steps[key].ok, true, "now it counts");
+  assert.deepEqual(l.advice("2027-03-03"), []);
+});
+
+test("using a hint in the second try keeps it as helped", () => {
+  const key = "1:s2-build";
+  const l = new Learner().add({ type: "hint", key }).add({ type: "check", key, ok: true }).add({ type: "retry", key }, D2).add({ type: "hint", key }, D2).add({ type: "check", key, ok: true }, D2);
+  assert.ok(!l.state.steps[key].ok);
+  assert.equal(canRetry(l.state, key, "2027-03-03"), true);
+});
+
+test("wrong answers and failing code: the explanation comes first", () => {
+  const l = new Learner().section("1:tools", { "1:2-describe-4": wrong("1:2-describe-4"), "1:s2-build": fails("1:s2-build", 3) });
+  assert.equal(l.advice()[0].kind, "explain");
+});
+
+test("code passes, cannot explain it: prediction questions and a small change", () => {
+  const l = new Learner().section("1:round-trip", { "1:3-round-trip-7": badExplanation("1:3-round-trip-7") });
+  const [a] = l.advice();
+  assert.deepEqual([a.kind, a.href], ["understand", "/lessons/1/extra-round-trip#read-round-trip-1"]);
+  for (const key of extra("1:round-trip").understand) l.add(key.includes(":x-") ? { type: "check", key, ok: true } : { type: "answer", key, ok: true });
+  assert.deepEqual(l.advice(), []);
+});
+
+test("an explanation with half of the points is good enough", () => {
+  const l = new Learner().section("1:round-trip", { "1:3-round-trip-7": [{ type: "answer", key: "1:3-round-trip-7", ok: false, ticks: [0, 1] }] });
+  assert.deepEqual(l.advice(), []);
+});
+
+test("project unfinished: ask why, then small steps, another project, or later", () => {
+  const B = "1:project-b", C = "1:project-c";
+  const start = () => new Learner().add({ type: "check", key: B, ok: false });
+  assert.deepEqual(start().advice(), [], "still working on it today");
+  assert.match(start().advice(D2)[0].reason, /what is in the way/);
+
+  const steps = start().add({ type: "stuck", key: B, why: "steps" });
+  assert.match(steps.advice()[0].reason, /small steps/);
+  assert.equal(steps.state.steps[B].helped, true);
+
+  const later = start().add({ type: "stuck", key: B, why: "time" });
+  assert.deepEqual(later.advice(), [], "left alone until tomorrow");
+  assert.match(later.advice(D2)[0].reason, /put this off/);
+
+  const swap = start().add({ type: "stuck", key: B, why: "swap" });
+  assert.equal(swap.advice()[0].href, "/lessons/1/projects#project-c");
+  swap.add({ type: "check", key: C, ok: true });
+  assert.deepEqual(swap.advice(D2), [], "the replacement counts");
+});
+
+test("a replacement project also completes that part of the lesson", () => {
+  const l = new Learner(), part = lessons[0].parts.find((p) => p.slug === "projects")!;
+  for (const s of part.steps.filter((x) => x.counts && x.key !== "1:project-b")) l.add({ type: "answer", key: s.key, ok: true });
+  assert.equal(partDone(l.state, part).done, partDone(l.state, part).of - 1);
+  l.add({ type: "check", key: "1:project-c", ok: true });
+  assert.equal(partDone(l.state, part).done, partDone(l.state, part).of);
+  assert.equal(nextPart(l.state, lessons[0])!.slug, "1-cannot-know");
+});
+
+test("a project built with help: build the other one alone", () => {
+  const l = new Learner().add({ type: "stuck", key: "1:project-b", why: "steps" }).add({ type: "check", key: "1:project-b", ok: true });
+  assert.deepEqual([l.advice()[0].kind, l.advice()[0].href], ["alone", "/lessons/1/projects#project-c"]);
+});
+
+test("same skill missed twice: back to the weakest skill underneath it, once", () => {
+  const l = new Learner().section("1:limits").section("1:tools", { "1:s2-build": [{ type: "hint", key: "1:s2-build" }, { type: "check", key: "1:s2-build", ok: true }] })
+    .section("1:round-trip", { "1:3-round-trip-4": wrong("1:3-round-trip-4") });
+  const [first, second] = extra("1:round-trip").again;
+  l.add({ type: "answer", key: first, ok: false }).add({ type: "answer", key: second, ok: true });
+  const [a] = l.advice();
+  assert.deepEqual([a.kind, a.skill, a.href], ["earlier-skill", "1:round-trip", "/lessons/1/extra-tools"], "tools was done with a hint, limits was perfect");
+  for (const key of extra("1:tools").again) l.add({ type: "answer", key, ok: true });
+  assert.ok(!l.advice().some((x) => x.kind === "earlier-skill"), "going back once is enough");
+});
+
+test("two failed reviews in a row also count as missing it twice", () => {
+  const l = new Learner().section("1:limits").section("1:tools");
+  for (const [item, day] of [["tools-1", D2], ["tools-2", D2], ["tools-3", "2027-03-03"], ["tools-4", "2027-03-03"]]) l.add({ type: "review", skill: "1:tools", item, ok: false }, day);
+  assert.deepEqual([l.advice("2027-03-03")[0].kind, l.advice("2027-03-03")[0].href], ["earlier-skill", "/lessons/1/extra-limits"]);
+});
+
+test("failed evaluation: practise the weakest skill first", () => {
+  const l = new Learner().section("1:limits").section("1:tools", { "1:s2-build": [{ type: "solution", key: "1:s2-build" }, { type: "check", key: "1:s2-build", ok: true }] });
+  for (const id of ["1:round-trip", "1:failures", "1:tracing"]) l.section(id);
+  l.add({ type: "eval", score: { lesson: 1, version: "A", at: 0, build: 0, debug: 0, explain: 0, quiz: 0, access: true, total: 0, passed: false, failed: [] } });
+  assert.ok(l.advice().some((a) => a.href === "/lessons/1/extra-tools" && /evaluation/.test(a.title)));
+});
+
+test("setup errors are not events, so they can't change a skill", () => {
+  // The code runner throws a SetupError and nothing is recorded: the browser check covers that.
+  // Here: a "retry" of a passed task must not take away what was shown before.
+  const l = new Learner().add({ type: "check", key: "1:s1-build", ok: true }).add({ type: "retry", key: "1:s1-build" }, D2);
+  assert.equal(l.state.steps["1:s1-build"].ok, true);
+});
+
+test("Not now hides a suggestion for three days", () => {
+  const l = new Learner().section("1:tools", { "1:2-describe-4": wrong("1:2-describe-4") });
+  l.add({ type: "skip", key: l.advice()[0].id });
+  assert.deepEqual(l.advice("2027-03-03"), []);
+  assert.equal(l.advice("2027-03-04").length, 1);
+});
+
+test("small steps follow the test results", () => {
+  const steps = [{ tests: ["a"] }, { tests: ["b", "c"] }, { tests: ["d"] }];
+  assert.equal(nextMilestone(steps, []), 0);
+  assert.equal(nextMilestone(steps, ["a", "b", "d"]), 1);
+  assert.equal(nextMilestone(steps, ["a", "b", "c", "d"]), 3);
+});

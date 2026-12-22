@@ -17,7 +17,7 @@ const seen = (locator) => locator.waitFor({ timeout: 8000 }).then(() => true, ()
 const browser = await chromium.launch();
 const errors = [];
 // The browser logs every refused request. These are refused on purpose.
-const expected = ["status of 401", "status of 409", "ERR_INTERNET_DISCONNECTED"];
+const expected = ["status of 401", "status of 409", "ERR_INTERNET_DISCONNECTED", "ERR_FAILED"];
 
 /** A separate learner with their own saved progress. */
 async function learner() {
@@ -172,12 +172,12 @@ async function layout({ page, shot, saved, open, type, press }) {
     check(`no sideways scrolling on a phone: ${part || "overview"}`, wide <= 0, `${wide}px`);
     await shot(`phone-${part || "overview"}`);
   }
-  for (const path of ["today", "progress", "account"]) {
+  for (const path of ["today", "progress", "account", "setup", "lessons/1/extra-round-trip"]) {
     await page.goto(`${site}/${path}`);
     await page.waitForTimeout(300);
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     check(`no sideways scrolling on a phone: ${path}`, wide <= 0, `${wide}px`);
-    await shot(`phone-${path}`);
+    await shot(`phone-${path.replaceAll("/", "-")}`);
   }
   await open("3-round-trip");
   await page.locator("#s3-build .cm-editor").scrollIntoViewIfNeeded();
@@ -436,8 +436,123 @@ async function wholeLesson({ page, open, type, press, shot }) {
   await shot("attempts");
 }
 
+// 12. Learners who get stuck, in every way the plan describes
+const stuckLearner = (page) => {
+  const goTo = async (day, path) => { await page.clock.setSystemTime(new Date(`${day}T09:00:00`)); await page.goto(site + path); };
+  const pick = async (id, choice) => {
+    const box = page.locator(`[id="${id}"]`);
+    await box.locator(".option").nth(choice).click();
+    await box.getByRole("button", { name: "Check my answer" }).click();
+  };
+  const tools = lessonFile("2-describe").steps, extra = lessonFile("extra");
+  const only = (...ids) => finishedSections("2027-03-01", "2-describe").filter((e) => !ids.some((id) => e.key === `1:${id}`));
+  const advice = page.locator("section.panel").filter({ hasText: "Before you move on" });
+  return { goTo, pick, tools, extra, only, advice };
+};
+
+async function wrongAnswerThenCode({ page, open, type, press, shot }) {
+  const { goTo, pick, tools, extra, only, advice } = stuckLearner(page);
+
+  // A wrong answer
+  await seed(page, only("2-describe-4", "s2-build"));
+  await goTo("2027-03-01", "/lessons/1/2-describe");
+  await pick("2-describe-4", (tools.find((s) => s.id === "2-describe-4").answer + 1) % 3);
+  check("a wrong answer leads to another explanation", await seen(advice.getByText("explained another way")));
+  await shot("advice-section");
+  await advice.getByRole("link", { name: "Show me" }).click();
+  await page.waitForURL("**/extra-tools");
+  for (const q of extra[1].again.filter((s) => s.kind === "quiz")) await pick(q.id, q.answer);
+  await page.waitForTimeout(500);
+  await shot("extra");
+
+  // Code that keeps failing
+  await open("2-describe");
+  check("two right answers settle it", await seen(page.locator("#s2-build .cm-content")) && await advice.count() === 0);
+  for (let i = 0; i < 2; i++) await press("s2-build", "Check");
+  await page.locator("#s2-build").getByRole("button", { name: "Start from the partly written version" }).click();
+  check("a partly written version opens", await seen(page.locator("#s2-build .cm-content").getByText("___").first()));
+  await page.locator("#s2-build").scrollIntoViewIfNeeded();
+  await shot("guided");
+  await type("s2-build", file("s2-build", "solution"));
+  await press("s2-build", "Check");
+  check("it counts as help", await seen(page.locator("#s2-build").getByText("Passed with help")));
+  await goTo("2027-03-02", "/today");
+  check("Today suggests doing it again alone", await seen(page.locator("#advice").getByText("again, without help")));
+  await shot("today-advice");
+  await page.locator("#advice").getByRole("link", { name: "Do it alone" }).click();
+  await page.locator("#s2-build").getByRole("button", { name: "Do it again without help" }).click();
+  check("it starts from the original code, with the answers hidden", await seen(page.locator("#s2-build .cm-content").getByText("...", { exact: true }).first())
+    && await page.locator("#s2-build").getByText(/Compare with our solution|Earlier attempts/).count() === 0);
+  await type("s2-build", file("s2-build", "solution"));
+  await press("s2-build", "Check");
+  check("the second time counts as done alone", await seen(page.locator("#s2-build").getByText("Passed without help")));
+
+}
+
+async function weakExplanationThenTwoMisses({ page, type, press }) {
+  const { goTo, pick, extra, only, advice } = stuckLearner(page);
+  // Code that passes, with a weak explanation
+  await seed(page, only("2-describe-7"));
+  await goTo("2027-03-01", "/lessons/1/2-describe");
+  const box = page.locator('[id="2-describe-7"]');
+  await box.locator("textarea").fill("Because it is safer when my code does it, I think.");
+  await box.getByRole("button", { name: "Compare" }).click();
+  await box.getByRole("button", { name: "Save my marks" }).click();
+  await advice.getByRole("link", { name: "Try it" }).click();
+  await page.waitForURL("**/extra-tools#read-tools-1");
+  for (const q of extra[1].understand.filter((s) => s.kind === "quiz")) await pick(q.id, q.answer);
+  await type("x-tools", file("x-tools", "solution"));
+  await press("x-tools", "Check");
+  check("a weak explanation leads to reading and changing code", await seen(page.locator("#x-tools").getByText("Passed without help")));
+
+  // The same skill missed twice
+  await seed(page, [...finishedSections("2027-03-01", "1-cannot-know"), ...only(), ...["tools-1", "tools-2"].flatMap((item) => ["02", "03"].map((d) =>
+    ({ id: `m-${item}-${d}`, at: Date.parse(`2027-03-${d}`), day: `2027-03-${d}`, type: "review", skill: "1:tools", item: d === "02" ? item : item.replace("1", "3").replace("2", "4"), ok: false })))].sort((a, b) => a.at - b.at));
+  await goTo("2027-03-03", "/today");
+  check("a second miss leads back to an earlier skill", await seen(page.locator("#advice").getByText("Go back to “Knowing what a model can't know”")), await page.locator("#main").innerText());
+
+}
+
+async function stuckProjectThenSetup({ page, open, type, press, shot, saved }) {
+  const { goTo } = stuckLearner(page);
+  // A project that is not finished
+  await goTo("2027-03-03", "/lessons/1/projects");
+  await press("project-b", "Check");
+  await page.locator("#project-b").getByText("Not getting anywhere?").click();
+  await page.locator("#project-b").getByRole("button", { name: /I don’t know where to begin/ }).click();
+  const step = page.locator("#project-b .milestones [aria-current]");
+  check("a stuck project turns into small steps", await seen(step.getByText("Say hello")));
+  await type("project-b", 'def answer(model, question, patient_id):\n    r = model.create(messages=[{"role": "user", "content": question}])\n    return {"text": r["content"][0]["text"], "trace": []}\n');
+  await press("project-b", "Check");
+  check("finishing a step moves to the next", await seen(step.getByText("One lookup that works")));
+  await shot("project-steps");
+  await page.reload();
+  check("the step is remembered", await seen(step.getByText("One lookup that works")));
+  await page.locator("#project-b").getByText("Not getting anywhere?").click();
+  await page.locator("#project-b").getByRole("link", { name: /build something else/ }).click();
+  await goTo("2027-03-03", "/today");
+  check("swapping offers the other project", await seen(page.locator("#advice").getByText("Build “Parcel tracker” instead")), await page.locator("#main").innerText());
+
+  // A link to a task far down a page
+  await page.goto("about:blank");
+  await goTo("2027-03-03", "/lessons/1/projects#project-c");
+  await page.waitForTimeout(1500);
+  const top = await page.locator("#project-c").evaluate((e) => Math.round(e.getBoundingClientRect().top));
+  check("a link to a task lands on it", top >= -5 && top < 300, `${top}px`);
+
+  // Python does not start
+  await page.context().route("**/python/**", (r) => r.abort());
+  const before = (await saved()).events.length;
+  await open("1-cannot-know");
+  await page.locator("#s1-build .actions").getByRole("button", { name: "Check" }).click();
+  check("a setup problem is not blamed on the learner", await seen(page.locator("#s1-build").getByText("doesn’t count against you")) && (await saved()).events.length === before);
+  await page.locator("#s1-build").getByRole("link", { name: "check your setup" }).click();
+  check("the setup page finds the cause", await seen(page.locator(".tests .bad").getByText("Python runs in this browser")));
+  await shot("setup");
+}
+
 // The journeys do not depend on each other, so they run at the same time.
-await Promise.all([exercises, sectionOne, projectsAndEvaluation, layout, reviews, oldProgress, accounts, wholeLesson].map(async (journey) => {
+await Promise.all([exercises, sectionOne, projectsAndEvaluation, layout, reviews, oldProgress, accounts, wholeLesson, wrongAnswerThenCode, weakExplanationThenTwoMisses, stuckProjectThenSetup].map(async (journey) => {
   try { await journey(await learner()); } catch (e) { check(`${journey.name} finished`, false, String(e)); }
 }));
 check("no errors in the browser console", errors.length === 0, errors.join("\n"));

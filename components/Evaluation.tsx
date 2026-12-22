@@ -4,7 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getProgress, record, saveAttempt, saveDrafts, setExam, useProgress } from "@/lib/progress";
 import { runTests } from "@/lib/runner";
 import type { EvalScore, Lesson, TestResult } from "@/lib/types";
+import type { LessonOutline } from "@/lib/status";
 import { CodeStep } from "./CodeStep";
+import { LessonAdvice } from "./AdviceList";
 import { Html } from "./Html";
 import { Options, RubricMarks } from "./Steps";
 
@@ -17,7 +19,7 @@ const PARTS = [
   { key: "quiz", name: "Questions", practise: ["Practice set", "practice"] },
 ] as const;
 
-export function Evaluation({ lesson, evaluation, base }: { lesson: number; evaluation: Lesson["evaluation"]; base: string }) {
+export function Evaluation({ lesson, outline, evaluation, base }: { lesson: number; outline: LessonOutline; evaluation: Lesson["evaluation"]; base: string }) {
   const p = useProgress();
   const exam = p?.exam?.lesson === lesson ? p.exam : null;
   const evals = p?.evals.filter((e) => e.lesson === lesson) ?? [];
@@ -124,6 +126,7 @@ export function Evaluation({ lesson, evaluation, base }: { lesson: number; evalu
             {last.failed.length > 0 && <><p>Tests that failed:</p><ul>{last.failed.map((f, i) => <li key={i}>{f}</li>)}</ul></>}
           </section>
         )}
+        {last && !last.passed && <LessonAdvice lesson={outline} title="Before you try again" />}
         <h2>{last ? "Take the other version" : "Before you start"}</h2>
         <ul>
           <li>You have {evaluation.minutes} minutes. The clock keeps running if you leave the page, and your work is submitted when time runs out.</li>

@@ -9,7 +9,8 @@ const items = [
   ...["g1", "g2", "g3"].map((id) => ({ id, level: "design" as const })),
 ];
 const skill = (id: string): SkillOutline => ({ id, name: id, lesson: 1, projects: ["1:project-b", "1:project-c"], section: [`${id}-q`, `${id}-c`], items,
-  steps: [{ key: `${id}-q`, dimension: "understanding" }, { key: `${id}-c`, dimension: "implementation" }] });
+  steps: [{ key: `${id}-q`, dimension: "understanding", kind: "quiz", title: "", href: "" }, { key: `${id}-c`, dimension: "implementation", kind: "code", title: "", href: "" }],
+  extra: { href: "", understandHref: "", needs: [], again: [], understand: [] } });
 const START = "2027-03-01";
 
 /** A pretend learner who opens the site on chosen days. */

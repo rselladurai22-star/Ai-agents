@@ -42,13 +42,28 @@ steps:
     skills: [limits, tools, round-trip, failures, tracing]
     id: project-b
     dimension: transfer
-    stuck: |
-      Choose what fits:
-
-      - **I don't know where to begin.** Build it in this order, pressing Check after each step: the greeting, one valid lookup, a missing record, ownership, then number formats, outages and the trace.
-      - **I don't understand one of the ideas.** Go back to [the round trip](/lessons/1/3-round-trip) or [bad inputs and missing data](/lessons/1/4-bad-data), then return. Your code is saved.
-      - **This domain doesn't interest me.** Do [Project C](/lessons/1/projects#project-c) instead. It tests the same skills.
-      - **I've run out of time.** Stop here. Everything is saved in this browser.
+    milestones:
+      - title: Say hello
+        body: Write `answer` so that it sends the question and returns `{"text", "trace"}`. An empty trace is fine for now.
+        tests: [test_greeting]
+      - title: One lookup that works
+        body: "Define the main tool, then complete the round trip as you did in Section 3: run it, send the reply back unchanged, then all the results in one message."
+        tests: [test_valid, test_two]
+      - title: Only what this person may see
+        body: Return the allowed fields and nothing else. Give the same error for a appointment that is missing and one that belongs to somebody else.
+        tests: [test_missing, test_access]
+      - title: Record the steps
+        body: Add the question, each tool call, each tool result and the answer to the trace, as in Section 5. The next steps are checked through it.
+        tests: [test_trace, test_private, test_access_same_message]
+      - title: Inputs you can't use
+        body: Accept the number written another way. Return an error result for bad input and for a tool you don't have.
+        tests: [test_format, test_bad_input, test_unknown_tool]
+      - title: The system is down
+        body: Catch `ServiceUnavailable` around the lookups. Say that it's unavailable, in your own words.
+        tests: [test_outage]
+      - title: The second tool
+        body: Add `get_opening_hours`. Its description decides whether the model picks it, so make it clearly different from the first.
+        tests: [test_hours, test_hours_bad_day]
     phase: "Project B: independent"
     title: Clinic appointment assistant
     support: [clinic]
@@ -78,25 +93,42 @@ steps:
     skills: [limits, tools, round-trip, failures, tracing]
     id: project-c
     dimension: transfer
-    stuck: |
-      Choose what fits:
-
-      - **I don't know where to begin.** Build it in this order, pressing Check after each step: the greeting, one valid lookup, a missing record, ownership, then number formats, outages and the trace.
-      - **I don't understand one of the ideas.** Go back to [the round trip](/lessons/1/3-round-trip) or [bad inputs and missing data](/lessons/1/4-bad-data), then return. Your code is saved.
-      - **I'd like a different domain.** Try [Project B](/lessons/1/projects#project-b). It tests the same skills.
-      - **I've run out of time.** Stop here. Everything is saved in this browser.
+    milestones:
+      - title: Say hello
+        body: Write `answer` so that it sends the question and returns `{"text", "trace"}`. An empty trace is fine for now.
+        tests: [test_greeting]
+      - title: One lookup that works
+        body: "Define the main tool, then complete the round trip as you did in Section 3: run it, send the reply back unchanged, then all the results in one message."
+        tests: [test_valid, test_two]
+      - title: Only what this person may see
+        body: Return the allowed fields and nothing else. Give the same error for a parcel that is missing and one that belongs to somebody else.
+        tests: [test_missing, test_access]
+      - title: Record the steps
+        body: Add the question, each tool call, each tool result and the answer to the trace, as in Section 5. The next steps are checked through it.
+        tests: [test_trace, test_private, test_access_same_message]
+      - title: Inputs you can't use
+        body: Accept the number written another way. Return an error result for bad input and for a tool you don't have.
+        tests: [test_format, test_bad_input, test_unknown_tool]
+      - title: The system is down
+        body: Catch `ServiceUnavailable` around the lookups. Say that it's unavailable, in your own words.
+        tests: [test_outage]
+      - title: The second tool
+        body: Add `get_sending_price`. Its description decides whether the model picks it, so make it clearly different from the first.
+        tests: [test_price, test_price_bad_size]
     phase: "Project C: reserve"
     title: Parcel tracker
     optional: true
+    replaces: project-b
     support: [parcels]
     help: false
     body: |
-      **Use this if** a clinic isn't your thing, or you want to prove that you can do it again. It tests the same skills as Project B. Finishing it counts as your independent project.
+      **Use this if** a clinic isn't your thing, or you want to prove that you can do it again. It has the same requirements as Project B, for a courier. Finishing it counts as your independent project.
 
       **Requirements**
       1. `answer(model, question, customer_id)` returns `{"text", "trace"}` with the trace steps from Section 5.
       2. A tool named `get_parcel` with one input, `parcel_id`, returns the status and last scan. Customers may write `PK-501`, `pk-501` or add spaces.
-      3. The recipient's phone number must never reach the model or the trace.
-      4. Customers see only their own parcels. Someone else's parcel looks exactly like a missing one.
-      5. Bad inputs, unknown tools and outages give clear error results. The outage text must not name internal servers, or say that the parcel was not found.
-      6. A greeting takes one request, and two parcels can be asked about at once.
+      3. A second tool, `get_sending_price`, has one input, `size`: `small`, `medium` or `large`.
+      4. The recipient's phone number must never reach the model or the trace.
+      5. Customers see only their own parcels. Someone else's parcel looks exactly like a missing one.
+      6. Bad inputs, unknown tools and outages give clear error results. The outage text must not name internal servers, or say that the parcel was not found.
+      7. A greeting takes one request, and two parcels can be asked about at once.

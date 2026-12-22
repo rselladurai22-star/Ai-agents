@@ -1,17 +1,20 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Evaluation } from "@/components/Evaluation";
+import { LessonAdvice } from "@/components/AdviceList";
 import { PartView } from "@/components/PartView";
 import { getLesson } from "@/lib/course";
+import { lessonOutline } from "@/lib/outline";
 
 type Props = { params: Promise<{ lesson: string; part: string }> };
 export const generateStaticParams = () => {
   const lesson = getLesson(1)!;
-  return [...lesson.parts.map((p) => p.slug), "evaluation"].map((part) => ({ lesson: "1", part }));
+  return [...lesson.parts.map((p) => p.slug), ...lesson.extra.map((x) => x.slug), "evaluation"].map((part) => ({ lesson: "1", part }));
 };
 export async function generateMetadata({ params }: Props) {
   const { lesson, part } = await params;
-  return { title: part === "evaluation" ? "Evaluation" : getLesson(Number(lesson))?.parts.find((p) => p.slug === part)?.title };
+  const found = getLesson(Number(lesson));
+  return { title: part === "evaluation" ? "Evaluation" : found?.parts.find((p) => p.slug === part)?.title ?? found?.extra.find((x) => x.slug === part)?.name };
 }
 
 export default async function PartPage({ params }: Props) {
@@ -19,7 +22,19 @@ export default async function PartPage({ params }: Props) {
   const lesson = getLesson(Number(number));
   if (!lesson) notFound();
   const base = `/lessons/${number}`;
-  if (slug === "evaluation") return <><h1>Lesson evaluation</h1><Evaluation lesson={lesson.number} evaluation={lesson.evaluation} base={base} /></>;
+  if (slug === "evaluation") return <><h1>Lesson evaluation</h1><Evaluation lesson={lesson.number} outline={lessonOutline(lesson)} evaluation={lesson.evaluation} base={base} /></>;
+  const extra = lesson.extra.find((x) => x.slug === slug);
+  if (extra) return (
+    <>
+      <h1>{extra.name}: extra practice</h1>
+      <p className="lead">The same idea from another direction, then a chance to read and change working code. Take what you need: it isn’t required to finish the lesson.</p>
+      <h2>Explained another way</h2>
+      <PartView steps={extra.again} />
+      <h2>Read it, then change it</h2>
+      <PartView steps={extra.understand} />
+      <p className="next actions"><Link className="button primary" href="/today">Back to Today</Link><Link className="button" href={`${base}/${extra.partSlug}`}>Go to the section</Link></p>
+    </>
+  );
   const i = lesson.parts.findIndex((p) => p.slug === slug);
   if (i < 0) notFound();
   const part = lesson.parts[i], next = lesson.parts[i + 1];
@@ -27,7 +42,8 @@ export default async function PartPage({ params }: Props) {
     <>
       <h1>{part.title}</h1>
       <p className="lead">{part.summary}</p>
-      <PartView part={part} />
+      <PartView steps={part.steps} />
+      {part.skill && <LessonAdvice lesson={lessonOutline(lesson)} skill={part.skill} title="Before you move on" />}
       <p className="next"><Link className="button primary" href={next ? `${base}/${next.slug}` : `${base}/evaluation`}>Next: {next?.title ?? "Evaluation"}</Link></p>
     </>
   );

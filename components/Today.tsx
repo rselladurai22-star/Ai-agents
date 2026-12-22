@@ -1,9 +1,11 @@
 "use client";
 import Link from "next/link";
+import { advise } from "@/lib/adapt";
 import { when } from "@/lib/dates";
 import { type DueReview, type SkillOutline, passedEvaluation, planReviews } from "@/lib/learning";
 import { setMinutes, useProgress, useToday } from "@/lib/progress";
 import { type LessonOutline, nextPart, partDone } from "@/lib/status";
+import { AdviceList } from "./AdviceList";
 
 const LENGTHS = [30, 60, 120];
 
@@ -19,6 +21,8 @@ export function Today({ skills, lessons }: { skills: SkillOutline[]; lessons: Le
   const part = lesson && nextPart(p, lesson);
   const done = part && partDone(p, part);
   const left = Math.max(0, p.minutes - reviewMinutes);
+
+  const advice = advise(p, skills, lessons, today);
 
   return (
     <>
@@ -46,16 +50,23 @@ export function Today({ skills, lessons }: { skills: SkillOutline[]; lessons: Le
         </section>
       )}
 
+      {advice.length > 0 && (
+        <section className="panel" id="advice">
+          <h2>Worth doing before new work</h2>
+          <AdviceList items={advice.slice(0, 2)} />
+        </section>
+      )}
+
       <section className="panel" id="work">
         {part && done ? <>
           <h2>{`${now.length ? "Then " : ""}${done.done ? "carry on with" : "start"} “${part.title}”`.replace(/^./, (c) => c.toUpperCase())}</h2>
           <p>{part.summary}</p>
           <p className="note">Lesson {lesson.number}. {done.done ? `${done.done} of ${done.of} steps done.` : `${done.of} steps, about ${part.minutes} minutes in all.`}{now.length > 0 && ` You have about ${left} minutes for it today.`}</p>
-          <Link className={`button ${now.length ? "" : "primary"}`} href={`/lessons/${lesson.number}/${part.slug}`}>{done.done ? "Carry on" : "Start"}</Link>
+          <Link className={`button ${now.length || advice.length ? "" : "primary"}`} href={`/lessons/${lesson.number}/${part.slug}`}>{done.done ? "Carry on" : "Start"}</Link>
         </> : lesson ? <>
           <h2>{now.length ? "Then " : ""}{p.evals.some((e) => e.lesson === lesson.number) ? (now.length ? "retake" : "Retake") : now.length ? "take" : "Take"} the Lesson {lesson.number} evaluation</h2>
           <p>You have done every part of this lesson. The evaluation takes {lesson.evalMinutes} minutes in one sitting.</p>
-          <Link className={`button ${now.length ? "" : "primary"}`} href={`/lessons/${lesson.number}/evaluation`}>Go to the evaluation</Link>
+          <Link className={`button ${now.length || advice.length ? "" : "primary"}`} href={`/lessons/${lesson.number}/evaluation`}>Go to the evaluation</Link>
         </> : <>
           <h2>You have finished every lesson that is ready</h2>
           <p>Reviews will keep coming back, further apart each time, to check that it lasts.</p>

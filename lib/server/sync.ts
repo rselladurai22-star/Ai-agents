@@ -1,7 +1,8 @@
 import { Refused } from "./refused.ts";
 import { db } from "./db.ts";
 
-const TYPES = ["answer", "check", "hint", "solution", "eval", "review-help", "review"];
+const TYPES = ["answer", "check", "hint", "solution", "guided", "retry", "stuck", "skip", "eval", "review-help", "review"];
+const NEEDS_RESULT = ["answer", "check"], STUCK = ["steps", "swap", "time"];
 export const MAX_EVENTS = 500, MAX_DRAFTS = 50, MAX_ATTEMPTS = 50;
 const isText = (v: unknown, max: number): v is string => typeof v === "string" && v.length > 0 && v.length <= max && !v.includes("\0");
 const isTime = (v: unknown) => typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
@@ -13,7 +14,7 @@ function validEvent(e: any) {
   if (text.length > 8000 || text.includes("\\u0000")) return false;
   if (e.type === "eval") return typeof e.score === "object" && !!e.score && typeof e.score.passed === "boolean" && Array.isArray(e.score.failed);
   if (e.type === "review" || e.type === "review-help") return isText(e.skill, 100) && isText(e.item, 100) && (e.type === "review-help" || typeof e.ok === "boolean");
-  return isText(e.key, 100) && (e.type === "hint" || e.type === "solution" || typeof e.ok === "boolean");
+  return isText(e.key, 100) && (!NEEDS_RESULT.includes(e.type) || typeof e.ok === "boolean") && (e.type !== "stuck" || STUCK.includes(e.why));
 }
 
 const validAttempt = (a: any) => a && isText(a.id, 64) && isTime(a.at) && isText(a.key, 100) && ["run", "check", "evaluation"].includes(a.kind) &&

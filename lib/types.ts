@@ -3,6 +3,12 @@ export type Code = {
   /** Unique across the course: the lesson number and the id. */
   key: string; title: string; body: string; starter: string; solution: string; tests: string;
   support: { name: string; source: string }[]; hints: string[]; stuck?: string; optional?: boolean; help: boolean;
+  /** The solution with its important pieces left blank. */
+  guided?: string;
+  /** The project in small steps, each with the tests that finish it. */
+  milestones?: Milestone[];
+  /** The key of the project that this one can stand in for. */
+  replaces?: string;
 };
 export type Choice = { body: string; options: string[]; answer: number; why?: string };
 export type Explain = { body: string; model: string; rubric: string[] };
@@ -17,10 +23,13 @@ export type Step = { phase?: string; title?: string; key: string; anchor: string
 export type ReviewContent = { id: string } & (({ kind: "choice" } & Choice) | ({ kind: "code" } & Code));
 export type SkillContent = { id: string; name: string; reminder: string; href: string; items: ReviewContent[] };
 export type Part = { slug: string; skill?: string; title: string; label: string; minutes: number; summary: string; steps: Step[] };
+/** Practice offered only to learners who need it. */
+export type Extra = { skill: string; name: string; slug: string; partSlug: string; needs: string[]; again: Step[]; understand: Step[] };
 export type Exam = { id: string; build: Code; debug: Code; cause: Choice; explain: Explain[]; quiz: Choice[] };
 export type Lesson = {
   number: number; title: string; outcome: string; skills: string[]; parts: Part[];
   evaluation: { minutes: number; versions: Exam[] };
+  extra: Extra[];
 };
 export type TraceEntry = {
   request: { system: string; tools: { name: string }[]; messages: { role: string; content: unknown }[] };
@@ -29,5 +38,18 @@ export type TraceEntry = {
 export type RunResult = { stdout: string; error: string | null; trace: TraceEntry[] };
 export type TestResult = { name: string; label: string; ok: boolean; message: string | null; stdout: string; trace: TraceEntry[] };
 
-export type StepRecord = { done?: boolean; ok?: boolean; attempts?: number; helped?: boolean; picked?: number; ticks?: number[]; hints?: number };
+export type StepRecord = { done?: boolean; ok?: boolean; attempts?: number; helped?: boolean; picked?: number; ticks?: number[]; hints?: number;
+  /** Tests that passed in the latest check of a project. */
+  passed?: string[];
+  /** Started from the partly written version. */
+  guided?: boolean;
+  /** Doing it again from the starter code, after finishing it with help. */
+  retry?: boolean;
+  /** What the learner said was in the way of a project. */
+  stuck?: { why: StuckReason; day: string };
+  /** The day of the last activity, and its place in the list of events. */
+  day?: string; order?: number };
+/** steps: show me smaller steps. swap: give me another project. time: later. */
+export type StuckReason = "steps" | "swap" | "time";
+export type Milestone = { title: string; body: string; tests: string[] };
 export type EvalScore = { lesson: number; version: string; at: number; build: number; debug: number; explain: number; quiz: number; access: boolean; total: number; passed: boolean; failed: string[] };

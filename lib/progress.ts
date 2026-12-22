@@ -90,6 +90,7 @@ export const setExam = (exam: ExamState | null) => saveDraft(EXAM, exam && JSON.
 
 let skills: SkillOutline[] = [];
 let view: { from: Stored; skills: SkillOutline[]; learning: Learning; value: Progress } | null = null;
+export const getSkills = () => skills;
 /** Called once by the page frame, before anything reads progress. */
 export function provideSkills(list: SkillOutline[]) { if (!skills.length) skills = list; }
 

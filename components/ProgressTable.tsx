@@ -17,7 +17,7 @@ export function ProgressTable({ skills, lessons }: { skills: SkillOutline[]; les
         <h2><Link href={`/lessons/${lesson.number}`}>Lesson {lesson.number}: {lesson.title}</Link></h2>
         <p><b>{status.name}.</b> {status.next}</p>
         <div className="scroll" tabIndex={0}><table className="progress">
-          <thead><tr><th>Skill</th><th>Status</th>{KINDS.map(([k, name]) => <th key={k}>{name}</th>)}<th>Remembered after</th><th>Next review</th></tr></thead>
+          <thead><tr><th>Skill</th><th>Status</th>{KINDS.map(([k, name]) => <th key={k}>{name}</th>)}<th>Remembered after</th><th>Next review</th><th>More practice</th></tr></thead>
           <tbody>{skills.filter((k) => k.lesson === lesson.number).map((k) => {
             const r = p.reviews[k.id], state = skillStatus(p, k, today);
             return (
@@ -27,6 +27,7 @@ export function ProgressTable({ skills, lessons }: { skills: SkillOutline[]; les
                 {KINDS.map(([kind]) => { const e = evidence(p, k, kind); return <td key={kind}>{e.of ? `${e.alone} of ${e.of}` : "–"}</td>; })}
                 <td>{r?.longest ? `${r.longest} ${r.longest === 1 ? "day" : "days"}` : "–"}</td>
                 <td>{r ? (r.due <= today ? <Link href="/today">{r.due === today ? "Today" : "Overdue"}</Link> : when(r.due, today)) : "After you finish the section"}</td>
+                <td><Link href={k.extra.href}>Extra practice<span className="sr"> for {k.name}</span></Link></td>
               </tr>
             );
           })}</tbody>
