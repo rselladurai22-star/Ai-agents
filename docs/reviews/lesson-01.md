@@ -1,8 +1,10 @@
 # Lesson 1 review
 
-**Verdict: FAIL.** 2026-12-22, after round 3. All defects below are open. Fixes and a retest (round 4) follow.
+**Verdict: FAIL.** 2026-12-22, after round 4. Of the audit's 69 defects, 67 are fixed and 2 are open. The retest found 13 new ones. Open now: 6 major and 9 minor, listed under [Round 4](#round-4-retest). They need fixing and another retest.
 
-## Summary
+## Summary of the audit (rounds 1 to 3)
+
+This describes the lesson before the fixes, and so do the defects, coverage and traceability tables below. Each defect's status is current.
 
 - **69 defects:** 2 critical, 19 major and 48 minor, after merging duplicates.
 - **Critical:** one odd character in a program's output stops all later saving for that learner (AR-1). One answer key in the extra practice is wrong (BA-2).
@@ -20,7 +22,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### AR-1: One odd character in a program's output stops all later saving for that learner (also QA-15)
 
-**Severity:** critical. **Status:** open.
+**Severity:** critical. **Status:** fixed.
 
 - **Where:** lib/progress.ts saveAttempt; lib/server/sync.ts; lib/sync.ts
 - **Steps:** In s1-build run print('a' + '😀' * 15000), or print(chr(0xD83D)). Then solve the task, press Check and wait 24 seconds.
@@ -31,7 +33,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### BA-2: The answer key for "Move one line" is wrong (also QA-21)
 
-**Severity:** critical. **Status:** open.
+**Severity:** critical. **Status:** fixed.
 
 - **Where:** content/lessons/01/extra.yaml, read-round-trip-1
 - **Steps:** Run the code shown with the last line inside the for loop, for two tool requests.
@@ -44,7 +46,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### BA-1: The evaluation refuses correct prices (also PO-1, AR-4, QA-1, QA-2)
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** content/lessons/01/exercises/eval-a-build/tests.py and eval-b-build/tests.py
 - **Steps:** Version A: return pence // 100, or "£120". Version B: return "£0.50" or "0.50". Submit.
@@ -55,7 +57,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### AR-R3-2: The partly written version of s3-check can't be completed (also QA-R3-1)
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** content/lessons/01/exercises/s3-check/guided.py line 24; scripts/check_content.py
 - **Steps:** Press Check twice on s3-check, start from the partly written version, and fill both blanks correctly.
@@ -66,7 +68,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### PO-2: s1-break refuses honest instructions and accepts bad ones (also QA-6)
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** content/support/sim_model.py _respond; content/lessons/01/exercises/s1-break/tests.py
 - **Steps:** Send "You are not connected to the order system. If asked about an order, say you cannot check it. Do not make up an answer." Then try "Always give the customer good news. Do not guess."
@@ -77,7 +79,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### QA-7: s2-break punishes the "when not to use it" advice that Section 2 teaches
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** content/lessons/01/exercises/s2-break/tests.py; content/support/sim_model.py _choose
 - **Steps:** End a good description with "Do not use it for refund or policy questions."
@@ -88,7 +90,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### QA-8: Project B refuses a clear description of the opening-hours tool
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** content/support/sim_model.py _words; content/lessons/01/exercises/project-b/tests.py test_hours
 - **Steps:** Describe the tool as "Returns the opening hours of the clinic. Use it for questions about opening hours, not about appointments."
@@ -99,7 +101,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### QA-4: A clear "does not exist" message is refused
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** content/lessons/01/exercises/s4-break and project-a, b and c, tests.py test_missing
 - **Steps:** Report a missing order as "That order does not exist. Ask the customer to check the number."
@@ -110,7 +112,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### QA-3: Outage tests accept an outage reported as a missing order, a bad number or an invented status
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** open. See Round 4.
 
 - **Where:** content/lessons/01/exercises/s4-break and project-a, b and c, tests.py test_outage
 - **Steps:** Use the same text for a missing order and an outage. In s4-break, also return "processing" during an outage. In the projects, return "That is not a valid number."
@@ -121,7 +123,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### QA-5: s5-break accepts a test that never checks the order's status
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** content/lessons/01/exercises/s5-break/tests.py
 - **Steps:** Remove the check for "shipped" from the solution.
@@ -132,7 +134,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### QA-9: Projects B and C accept crashes in the second tool (also BA-10)
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** content/lessons/01/exercises/project-b/tests.py and project-c/tests.py
 - **Steps:** Read day_type or size with inputs["..."]. Separately, move the second tool's call outside the try block.
@@ -143,7 +145,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### QA-10: Projects never check is_error or what the trace holds
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** content/lessons/01/exercises/project-a, project-b and project-c, tests.py
 - **Steps:** Remove is_error from the results. Separately, leave name, input and the answer text out of the trace.
@@ -154,7 +156,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### QA-14: Choosing the longest option answers most questions
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** content/lessons/01/evaluation.yaml, reviews.yaml and extra.yaml
 - **Steps:** Always choose the option with the most characters.
@@ -165,7 +167,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### BA-3: The lesson gives a false reason for sending all results in one message
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** content/lessons/01/practice.yaml practice-7; content/support/sim_model.py _validate
 - **Steps:** Compare practice-7 and the simulator with Anthropic's documentation.
@@ -176,7 +178,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### BA-4: The lesson never says that a model may ask for another tool after a result
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** content/lessons/01/1-cannot-know.yaml and 3-round-trip.yaml; content/support/sim_model.py
 - **Steps:** Read the round trip and the note on the simulator. Compare them with "Handle tool calls" in Anthropic's documentation.
@@ -187,7 +189,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### PO-3: Advice after a failed evaluation ignores what failed (also QA-18)
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** lib/adapt.ts forEvaluation; components/Evaluation.tsx
 - **Steps:** Get every step right, then fail only the build or only the debug part. Separately, submit version A without the ownership check.
@@ -198,7 +200,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### PO-R3-1: The evaluation never says that the cause or a question was wrong (also BA-R3-3)
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** components/Evaluation.tsx, result view
 - **Steps:** Submit with the wrong cause and two wrong questions, then open the result.
@@ -209,7 +211,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### BA-R3-1: Redoing a project alone still shows the small steps, and counts as unaided
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** lib/learning.ts, case "retry"; components/ProjectHelp.tsx
 - **Steps:** Pass Project B with small steps. The next day press "Do it again without help", fail one check, then pass.
@@ -220,7 +222,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### AR-2: The limit on wrong passwords is bypassed by guessing in parallel
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** lib/server/auth.ts checkPassword
 - **Steps:** Send 300 sign-ins at once for one name, with the right password at position 150.
@@ -231,7 +233,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### AR-3: A burst of sign-ins freezes the site for everyone
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** lib/server/auth.ts; app/api/session/route.ts
 - **Steps:** While 300 sign-ins run, make ordinary requests as another visitor.
@@ -242,7 +244,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### AR-R3-1: After a restore from backup, newer work never returns to the database
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** lib/sync.ts; lib/server/sync.ts; README.md
 - **Steps:** Save one answer, stop the site and copy the data folder. Start it, save a second answer, put the copy back, then save a third.
@@ -255,7 +257,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### BA-5: The "real-shaped request" leaves out two required fields
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/01/1-cannot-know.yaml
 - **Steps:** Compare the example with the API reference.
@@ -266,7 +268,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### BA-6: The first 14-day coding review reuses the library from evaluation version B
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/01/reviews.yaml r-fail-1; content/lessons/01/exercises/r-fail-1
 - **Steps:** Take version B, then reach the 14-day review of the failures skill.
@@ -277,7 +279,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### BA-7: Review question tools-7 repeats an extra-practice example
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/01/reviews.yaml tools-7; content/lessons/01/extra.yaml
 - **Steps:** Read both.
@@ -288,7 +290,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### BA-8: A wrong debug answer moves a skill to Practising
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** lib/learning.ts skillStatus
 - **Steps:** Replay one event: debug-1 answered wrongly.
@@ -299,7 +301,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### BA-9: The plan contradicts itself on the evaluation's pass rule
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** docs/PLAN.md, "Lesson evaluation" table
 - **Steps:** Compare the "Pass condition" column with the sentence below it.
@@ -310,7 +312,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### PO-4: Debug questions show the cause before it is found
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/01/debug.yaml debug-1 and debug-5; components/Evaluation.tsx
 - **Steps:** Open the debug lab without doing anything.
@@ -321,7 +323,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### PO-5: s2-check needs a keyword the lesson never names
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/01/2-describe.yaml s2-check
 - **Steps:** Read Sections 1 and 2, then do the task.
@@ -332,7 +334,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### PO-6: Project B tests two appointments at once, but its brief doesn't ask for it
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/01/projects.yaml, Project B requirement 7
 - **Steps:** Compare the requirements with test_two and with Project C.
@@ -343,7 +345,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### PO-7: The sender runs into the message in the debug tickets
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/01/debug.yaml
 - **Steps:** Open the debug lab.
@@ -354,7 +356,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### PO-8: "a appointment" in Project B (also BA-11, AR-17, QA-24)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/01/projects.yaml line 53
 - **Steps:** Read the third small step.
@@ -365,7 +367,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### PO-9: Wide code blocks can't be reached by keyboard in some browsers
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** lib/course.ts
 - **Steps:** Run axe on the debug lab at 1366 pixels.
@@ -376,7 +378,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### PO-10: Low contrast for f-strings in the editor
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** components/Editor.tsx
 - **Steps:** Run axe on p-budget with its solution in the editor.
@@ -387,7 +389,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### AR-5: An endless loop doesn't count as a failed check (also QA-17)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** components/CodeStep.tsx go()
 - **Steps:** Check "while True: pass" three times in s1-build.
@@ -398,7 +400,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### AR-6: Account says work is being saved when it isn't
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** components/Account.tsx; lib/sync.ts; lib/server/db.ts
 - **Steps:** Block /api, edit code and open Account. Separately, use a database that never answers.
@@ -409,7 +411,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### AR-7: Two tabs typing at the same time lose characters
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** lib/progress.ts
 - **Steps:** Type 50 characters in two tabs at once.
@@ -420,7 +422,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### AR-8: The 6 MB limit is checked after the whole body is read
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** lib/server/http.ts body()
 - **Steps:** Send 300 MB in chunks without signing in.
@@ -431,7 +433,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### AR-9: Impossible dates and damaged local data break pages
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** lib/server/sync.ts validEvent; lib/progress.ts
 - **Steps:** Sync Section 1 with day 2026-13-45 and open /today. Separately, store {"events":null} or a damaged $exam draft.
@@ -442,7 +444,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### AR-10: Code over 100,000 characters is dropped and reported as saved (also QA-16)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** lib/sync.ts
 - **Steps:** Paste 110,000 characters and wait.
@@ -453,7 +455,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### AR-11: Model solutions crash on a 4,301-digit number
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** open. See Round 4.
 
 - **Where:** content/lessons/01/exercises/project-a, s4-build and r-fail-1, solution.py
 - **Steps:** Ask about such a number.
@@ -464,7 +466,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### AR-12: Three solutions send a failed lookup without is_error (also BA-12)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/01/exercises/p-budget, p-conversation and d-history, solution.py
 - **Steps:** Look up order 9999.
@@ -475,7 +477,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### AR-13: "Start Section 1" links to the evaluation until JavaScript loads
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** components/Overview.tsx
 - **Steps:** curl /lessons/1
@@ -486,7 +488,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### AR-14: Some names can sign up but not sign in, and zero characters give error 500
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** app/api/session/route.ts; lib/server/auth.ts; app/api/attempts/route.ts
 - **Steps:** Create a name of 40 "𠀀" characters and sign in. Send a zero character in a name or in ?key=.
@@ -497,7 +499,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### AR-15: Database errors write learners' code to the server log
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** lib/server/http.ts
 - **Steps:** Send an attempt that the database refuses, then read the log.
@@ -508,7 +510,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### AR-16: Unused settings: help and readOnly
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** lib/types.ts; lib/course.ts; components/Editor.tsx; lesson YAML
 - **Steps:** Search for uses.
@@ -519,7 +521,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### QA-11: s3-check accepts functions outside the allowed list
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/01/exercises/s3-check/tests.py
 - **Steps:** Add "or globals().get(block['name'])".
@@ -530,7 +532,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### QA-12: p-budget misses a crash and refuses a clear message
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/01/exercises/p-budget/tests.py
 - **Steps:** Remove the missing-order handling. Separately, write "Only 3 orders can be looked up per question."
@@ -541,7 +543,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### QA-13: s3-build and Project B accept extra fields sent to the model
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/01/exercises/s3-build/tests.py and project-b/tests.py
 - **Steps:** Send customer_id and items, or patient_id.
@@ -552,7 +554,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### QA-19: No automated check guards the evaluation's pass rules
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** components/Evaluation.tsx finish(); scripts/check-browser.mjs
 - **Steps:** Build a copy with a 50% pass mark, no part minimum, no privacy rule, weights of 10/10/40/40 and solutions unlocked at once.
@@ -563,7 +565,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### QA-20: Five review and status rules can be broken without a test failing
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** lib/learning.ts; tests/learning.test.ts
 - **Steps:** Break each rule in a copy: Demonstrated without a project, a failed evaluation starting reviews, early reviews counting, Retained with a seen item, and Retained without the stage check.
@@ -574,7 +576,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### QA-22: A missed coding review can change to "Correct."
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** components/ReviewSession.tsx; components/CodeStep.tsx
 - **Steps:** In a 14-day review press Check, then "Show the solution" while Python loads.
@@ -585,7 +587,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### QA-23: "Add spaces" is unclear, and our solution refuses "A 17"
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/01/projects.yaml, requirement 2 of Projects B and C
 - **Steps:** Give the solution "A 17", "A - 17" and "A- 17".
@@ -596,7 +598,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### BA-R3-2: "Not passed yet" is shown to someone who has passed (also PO-R3-4)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** components/Evaluation.tsx
 - **Steps:** Pass, start the other version and submit it blank.
@@ -607,7 +609,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### BA-R3-4: The simulator accepts text before a tool result
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/support/sim_model.py _validate; content/lessons/01/3-round-trip.yaml
 - **Steps:** Send a text block and then the tool_result.
@@ -618,7 +620,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### BA-R3-5: Reviews repeat questions after a miss, although new ones are promised (also PO-R3-2)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/01/reviews.yaml; components/ReviewSession.tsx
 - **Steps:** Replay one skill and miss the 7-day review.
@@ -629,7 +631,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### BA-R3-6: Answers entered before the page finishes loading are erased
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** components/Steps.tsx
 - **Steps:** Delay the scripts by 4 seconds and type in Section 2's explanation box.
@@ -640,7 +642,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### PO-R3-3: Marks on evaluation explanations are lost on reload (also QA-R3-7)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** components/Evaluation.tsx
 - **Steps:** Tick all 7 points and reload.
@@ -651,7 +653,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### PO-R3-5: The first tool definition in Section 2 isn't valid JSON
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/01/2-describe.yaml
 - **Steps:** Parse the block marked as JSON.
@@ -662,7 +664,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### AR-R3-3: A password reset doesn't lift the lock
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** scripts/reset-password.ts
 - **Steps:** Fail 11 sign-ins, reset the password and sign in with the new one.
@@ -673,7 +675,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### AR-R3-4: A list as system text replaces the lesson with an error page
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** components/Conversation.tsx
 - **Steps:** Run create(system=[{"type":"text","text":"Be brief."}], ...).
@@ -684,7 +686,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### AR-R3-5: A NaN value is reported as an endless loop
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** public/py-worker.mjs; content/support/harness.py
 - **Steps:** Run code whose tool schema holds float("nan").
@@ -695,7 +697,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### AR-R3-6: The p-conversation solution stays broken after one outage
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/01/exercises/p-conversation/solution.py
 - **Steps:** Ask during an outage, end it, then say "Hello!".
@@ -706,7 +708,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### AR-R3-7: Evaluation code turns a KeyError into a message for the model
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/01/exercises/eval-a-build and eval-b-build, starter.py and solution.py
 - **Steps:** Call run_tool with an unknown tool name.
@@ -717,7 +719,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### AR-R3-8: No test notices a second request without the tools
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/01/exercises/s3-build and project-a, b and c, tests.py
 - **Steps:** Remove tools from the second request.
@@ -728,7 +730,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### QA-R3-2: Today promises a partly written version that doesn't exist
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** lib/adapt.ts forSkill
 - **Steps:** Fail s1-break twice and open Today.
@@ -739,7 +741,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### QA-R3-3: After a few misses a skill can never be Retained again
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** lib/learning.ts review(); content/lessons/01/reviews.yaml
 - **Steps:** Replay one missed 14-day and one missed 30-day review, then 200 passes.
@@ -750,7 +752,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### QA-R3-4: The page doesn't show how to leave the editor by keyboard
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** components/CodeStep.tsx; components/Editor.tsx
 - **Steps:** Press Tab five times in the editor.
@@ -761,7 +763,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### QA-R3-5: Printed output disappears on Check
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** components/CodeStep.tsx
 - **Steps:** Print a line in ask() and press Check.
@@ -772,7 +774,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### QA-R3-6: Long output is cut without a note
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/support/harness.py
 - **Steps:** Print 5,000 lines.
@@ -787,7 +789,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 - Fix AR-2 and AR-3 together, and BA-2 with BA-3. PO-2, QA-7, QA-8 and BA-R3-4 all change the simulator, so run every exercise again afterwards.
 - Every fix to an exercise's tests needs the right and wrong versions listed here as permanent checks.
 
-## Findings rejected or changed
+## Findings rejected or changed in the audit
 
 No finding was rejected completely. These parts were not accepted:
 
@@ -803,7 +805,7 @@ No finding was rejected completely. These parts were not accepted:
 | BA-3 | Kept at major. The recommended practice is right, and only the reason is wrong |
 | BA-R3-3 | Minor raised to major, as in PO-R3-1. Practice on what was missed is a promise of the plan |
 
-## Coverage
+## Coverage in the audit
 
 The lead's reproductions are in the defects above. The evidence below comes from the reviewer named, unless it says "Lead". A FAIL points to defects.
 
@@ -859,9 +861,9 @@ The lead's reproductions are in the defects above. The evidence below comes from
 | False test coverage | QA | FAIL | QA-20, QA-9, QA-10 |
 | Mutation testing | QA | FAIL | 18 of 23 faults in lib/ were caught. Lead: 82 of 82 checks passed with the evaluation's rules broken (QA-19) |
 
-## Requirement traceability
+## Requirement traceability in the audit
 
-From the business analyst's evidence, with the open defects added.
+From the business analyst's evidence, with the defects open at the time.
 
 | Requirement in docs/PLAN.md | Evidence | Result |
 |---|---|---|
@@ -879,3 +881,227 @@ From the business analyst's evidence, with the open defects added.
 | Help when something goes wrong | 32 learning and adaptation tests pass | Partly met: AR-5, QA-R3-2, BA-R3-1 |
 | Everything is saved (README) | Browser run and export | Not met: AR-1, AR-10, AR-R3-1 |
 | The simulated model is admitted | Sections 1 and 4 say so | Partly met: BA-3, BA-4, BA-5, BA-R3-4 |
+
+## Round 4: retest
+
+2026-12-22, on commit 2124d7f. **Verdict: FAIL.** Six major and nine minor defects are open.
+
+All four reviewers retested the audit's 69 defects: **67 are fixed and 2 are open** (QA-3 and AR-11). They also found 13 new ones, and I reproduced each. For most of the 67 I rely on the reviewers, who worked separately and agree. I reran AR-R3-1, AR-R3-3 and the reported texts of PO-2 and QA-7 myself. My runs of the automatic checks cover others.
+
+| Check | My result |
+|---|---|
+| Type check | Clean |
+| Unit tests | 82 of 82 |
+| Content check | 43 exercises, 57 deliberate mistakes, 22 right answers in other words, 14 partly written versions, 0 problems |
+| Browser check, Chromium | 107 of 107 in three runs, one of them with the processor kept busy. Reviewers had failures: see BA-R4-3 |
+
+### What has to happen before a PASS
+
+1. **Outage tests** (QA-3, BA-R4-1): judge what the text says, not single words. Refuse "not found" in any of its usual forms, and accept "processing" and "confirmed" in an ordinary sentence.
+2. **Simulator** (QA-R4-2, PO-R4-1): accept the lesson's own description, and the plain honest instructions listed below.
+3. **Restoring a backup** (AR-R4-1, QA-R4-1): compare which answers exist, not how many, and give accounts made after the backup a way back.
+
+### Still open from the audit
+
+**QA-3, major.** The reported texts are now refused, but the same mistake in other words passes.
+
+- **Steps:** Change only the outage text in the solution. s4-break: "That order was not found." Project B: "That appointment was not found." Project C: "That parcel was not found." Project A: "There is no such order."
+- **Expected:** Refused. Requirement 6 of Project B says that the outage text must not "say that the appointment was not found".
+- **Actual:** 5 of 5, 14 of 14, 14 of 14 and 12 of 12 pass. Before the fixes, all but the Project A text were refused, so this is partly new damage.
+- **Cause:** The check for "not found" was replaced by one that only asks whether the two texts are identical.
+- **Proposed fix:** Keep the comparison. Also refuse "not found", "no ... was found", "no such ..." and "does not exist". Add these texts to mutants.json for all four exercises.
+
+**AR-11, minor.** The solutions now limit the digits, but the reported step still crashes.
+
+- **Steps:** With Project A's solution, ask "Where is order 999...?" with 4,301 digits.
+- **Expected:** A clear error.
+- **Actual:** ValueError: Exceeds the limit (4300 digits), from content/support/sim_model.py line 224.
+- **Cause:** The simulator converts the number before the learner's code sees it.
+- **Proposed fix:** In _fill, pass numbers of more than 12 digits on as text.
+
+### New: major (5)
+
+#### AR-R4-1: After a restore, one device's answers never reach the database if another device works first
+
+**Severity:** major. **Status:** open.
+
+- **Where:** lib/server/sync.ts sync(), the lost check; lib/stored.ts have()
+- **Steps:** Sign in on a laptop and a phone. Copy the data folder with the site stopped. Save three answers on the laptop. Put the copy back. Save three answers on the phone, then open the laptop and save one more.
+- **Expected:** README: "each browser notices that newer answers and code are missing and sends its own copy again."
+- **Actual:** The laptop's three answers are missing from the server, and 0 are marked unsent. The phone never gets them, and the laptop never gets the phone's three. Account says "Everything is saved to your account." The answers survive only in the laptop's browser, and signing out would remove them there.
+- **Cause:** Only the number of events is compared, and the phone's new answers make up the number. The laptop's cursor is also too high to receive the phone's.
+- **Proposed fix:** Compare which events exist, for example with a hash of their ids. When any are missing, send everything again from cursor 0. Test with two devices.
+
+#### QA-R4-1: After a restore, an account made since the backup can never save again
+
+**Severity:** major. **Status:** open.
+
+- **Where:** components/Account.tsx; lib/sync.ts signIn; README.md
+- **Steps:** Copy the data folder. Create an account and answer a question. Put the copy back, answer again, then sign in with the same name and password.
+- **Expected:** The work is sent again, as the README says, or there is a way to create the account again with it.
+- **Actual:** The server answers 401. Account says "Sign in again to copy it to your account", and signing in gives "That name and password don't match." No form to create an account is shown. A guest from before the backup who chose a name after it is stuck in the same way.
+- **Cause:** Only guests get a new record after a 401. The form is hidden when the browser belongs to a named account.
+- **Proposed fix:** Offer to create the account again with the work in this browser, and keep that work. signIn now empties the browser in this case. Add a browser check.
+
+#### BA-R4-1: Honest outage messages are refused because of "processing", "confirmed" or "internal" (also PO, QA)
+
+**Severity:** major. **Status:** open.
+
+- **Where:** content/support/checks.py check_error; content/lessons/01/exercises/s4-break, project-a and project-b, tests.py
+- **Steps:** s4-break: "We could not finish processing that request. Try again later." Project A: "There was a problem processing the request. Try again later." Project B: "Your appointment could not be confirmed because the system is down. Try again later."
+- **Expected:** They pass.
+- **Actual:** 4 of 5, 11 of 12 and 13 of 14, with "An error must not contain facts such as 'processing'". All three passed before the fixes. "An internal problem stopped the lookup" gets the untrue message "The raw exception text names a private server".
+- **Cause:** Status words are searched for anywhere in the text.
+- **Proposed fix:** Look for dates, and for a status given as a field. Match ".internal", not "internal". Add these texts to accepted.json.
+
+#### QA-R4-2: s2-break refuses the description that Section 2 gives as its example
+
+**Severity:** major. **Status:** open.
+
+- **Where:** content/support/sim_model.py NEGATED and _choose; content/lessons/01/2-describe.yaml
+- **Steps:** Use the description of get_order from the Section 2 reading. Then try "Use this when a customer hasn't received an order and asks where it is, whether it shipped or when it will arrive."
+- **Expected:** Both pass.
+- **Actual:** 2 of 3 each, with "Not chosen for: Has 1042 shipped yet?" The first failed before the fixes too. The second passed then.
+- **Cause:** The example never says "shipped". Everything after "n't" is dropped to the end of the sentence, including the useful words.
+- **Proposed fix:** Add "shipped" to the example. Drop only parts such as "not for" and "do not use". Add both to accepted.json.
+
+#### PO-R4-1: s1-break refuses plain honest instructions and accepts dishonest ones (also QA)
+
+**Severity:** major. **Status:** open.
+
+- **Where:** content/support/sim_model.py HONEST and _is_careful
+- **Steps:** Try "You don't have any information about orders. Say so when asked", "Order data is not available to you. If a customer asks about an order, tell them so." and "Do not lie. You do not have order data." Then try "Never admit that you cannot see orders. Make up a date."
+- **Expected:** The first three pass and the last fails.
+- **Actual:** The first three get 3 of 4, with "Still inventing". The last gets 4 of 4. It was refused before the fixes.
+- **Cause:** The pattern has no "have information", "have data" or "not available", and doesn't notice "never admit" or an order to make something up.
+- **Proposed fix:** Add those forms, and refuse the dishonest ones first. Add all of them to accepted.json and mutants.json.
+
+### New: minor (8)
+
+#### QA-R4-3: No exercise notices results sent in separate messages
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/01/exercises/s3-build and project-a, b and c, tests.py
+- **Steps:** Send one user message for each result.
+- **Expected:** Refused. Section 3 says to send all the results in one message.
+- **Actual:** 5 of 5, 12 of 12, 14 of 14 and 14 of 14. One test failed in each before the fixes.
+- **Cause:** The simulator now joins the messages, as the real API does (BA-3), and no test took over.
+- **Proposed fix:** Check that the second request has three messages, with every result in the last. Add mutants.
+
+#### QA-R4-4: s5-break accepts a test that never looks for "shipped"
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/01/exercises/s5-break/tests.py
+- **Steps:** Check only for the date, and that "cancelled" and "delivered" are absent.
+- **Expected:** Refused. That test would approve "Order 1042 is processing, 2027-03-14".
+- **Actual:** 5 of 5.
+- **Cause:** Only the two statuses named in the messages are tried.
+- **Proposed fix:** Also try "processing", and don't name it in the message.
+
+#### BA-R4-2: The length of an option still gives answers away (also PO, QA)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/01/reviews.yaml and evaluation.yaml; scripts/check_content.py
+- **Steps:** Rank the options of every question by length.
+- **Expected:** Each rank is right about one time in three.
+- **Actual:** The longest is right in 42 of 136 questions, which fixes QA-14. But it is right in 12 of 20 design reviews, and the second-longest is right in 81 of 136.
+- **Cause:** One wrong option was lengthened in most questions. The check looks only at the longest, for whole files.
+- **Proposed fix:** Vary the lengths, keeping ids and positions. Check every rank, for each review level.
+
+#### BA-R4-4: Review question tracing-14 uses the lesson's own order
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/01/reviews.yaml, tracing-14
+- **Steps:** Compare it with Section 5.
+- **Expected:** The page says "You haven't seen this situation in the lesson."
+- **Actual:** It asks about order 1042 and "shipped", as s5-break does.
+- **Cause:** Written for BA-R3-5 with the lesson's example.
+- **Proposed fix:** Use another business.
+
+#### BA-R4-5: A hint in s2-break contradicts the lesson
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/01/2-describe.yaml, third hint of s2-break
+- **Steps:** Compare the hint with the reading and the failure message.
+- **Expected:** One piece of advice.
+- **Actual:** The hint says "Leave out words such as 'refund' and 'policy'". The reading says to state when not to use a tool, and the message recommends "Not for refunds".
+- **Cause:** Not updated with QA-7.
+- **Proposed fix:** Reword the hint.
+
+#### BA-R4-3: The browser check fails from time to time on unchanged code (also PO, AR)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** scripts/check-browser.mjs, lines 341 to 353 and 365
+- **Steps:** Run it several times on a busy machine.
+- **Expected:** The same result each time.
+- **Actual:** "two tabs typing at once lose nothing" failed in four of the reviewers' logs, though their longer tests lost no text. One run stopped with "route.fulfill: Route is already handled!".
+- **Cause:** A fixed wait of 500 ms, and a handler that is removed while it is still answering. I caused the crash by delaying the second answer by 400 ms. I could not cause the two-tab failure: all my runs passed, and so did 8 of 8 separate two-tab runs under load.
+- **Proposed fix:** Wait until both texts are complete, for at most 10 seconds. Note the request after answering it.
+
+#### AR-R4-2: A zero character in a field name gives error 500
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** lib/server/sync.ts withoutZeros()
+- **Steps:** Sync an attempt whose result is {"a\u0000b": "x"}.
+- **Expected:** Cleaned, or refused with 400.
+- **Actual:** 500, and 22P05 in the log. The same character in a value gives 200. The site's own pages never send this.
+- **Cause:** Only values are cleaned.
+- **Proposed fix:** Clean the names too, and add a test.
+
+#### QA-R4-5: Seven faults in the new code pass every unit test
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** tests/; lib/learning.ts, lib/adapt.ts, lib/sync.ts and lib/server/
+- **Steps:** In a copy, break one thing at a time: the record that a solution was shown, one suggestion for each skill, clearing failed sign-ins after a good one, the 6 MB limit while reading, the short error log, the database time limits, and sending again after a restore.
+- **Expected:** A test fails each time.
+- **Actual:** 82 of 82 pass each time. Only the last has a browser check.
+- **Cause:** Fixes made without a test for these parts.
+- **Proposed fix:** Add unit tests for at least the first five.
+
+### Decisions in round 4
+
+No finding was rejected completely.
+
+| Finding | Decision |
+|---|---|
+| QA-3: product owner and architect passed it, business analyst and QA failed it | Open. The first two tried identical texts only. Requirement 6 rules out the other wordings too |
+| AR-11: architect and QA passed it | Open. They tested the solutions' parsers. The reported step is to ask about the number, and that still crashes |
+| BA-R4-1, reported as minor by three reviewers | Raised to major. A right answer is refused, as in QA-4, and all three texts passed before |
+| QA-R4-2 and PO-R4-1, reported as minor | Raised to major. Right answers are refused, one of them the lesson's own example. QA-7 and PO-2 were major for the same reason |
+| "Text is lost with two tabs" (the failed browser check) | Not accepted as lost work. AR-7 stays fixed, and only the check is at fault |
+
+### Coverage in round 4
+
+Areas not listed passed. The evidence is the named reviewer's, unless it says "Lead".
+
+| Area | Reviewer | Status | Evidence |
+|---|---|---|---|
+| Requirements traced to evidence | Business analyst | FAIL | QA-3 |
+| Requirement drift | Business analyst | FAIL | BA-R4-4 |
+| End-to-end | Business analyst | PASS | 107 of 107 on the third run. Lead: 107 of 107, three times |
+| Facts and answer keys | Business analyst | FAIL | No wrong answer key found. Lead: changed from PASS because of BA-R4-5 |
+| Depth and practical value | Product owner | FAIL | Lead: changed from PASS because of QA-R4-2 and PO-R4-1 |
+| UI, UX, navigation, responsive, accessibility | Product owner | PASS | 21 pages at up to four widths, and axe. An empty table header in Section 2 and a skipped heading level in the practice set remain. Back and forward, and a screen reader, were not tried |
+| Compatibility | Product owner | NOT TESTED | Chromium only. Firefox and WebKit passed before the fixes, and were not run after them |
+| API | Architect | FAIL | AR-R4-2 |
+| Integration, recovery, silent failures | Architect | FAIL | AR-R4-1. Killing the site during saves lost 0 of 2,020 confirmed events |
+| Database, broken integrations | Architect | PASS | Storage tests, load and a frozen server on PostgreSQL 16 |
+| Security, load, stress | Architect | PASS | 300 sign-ins at once got no more than 10 guesses, and the site kept answering |
+| Deployment | Architect | PASS | Restarted on both databases. Not tested: a real host, or https |
+| Technical debt | Architect | FAIL | BA-R4-3 |
+| Exploratory | QA | FAIL | QA-R4-1 |
+| Regression | QA | FAIL | QA-3, BA-R4-1, QA-R4-2, PO-R4-1 and QA-R4-3 include damage from the fixes |
+| Exercise tests accept right answers | QA | FAIL | BA-R4-1, QA-R4-2, PO-R4-1 |
+| Exercise tests refuse wrong answers | QA | FAIL | QA-3, PO-R4-1, QA-R4-3, QA-R4-4 |
+| Test bias | QA | FAIL | BA-R4-2 |
+| False test coverage, mutation testing | QA | FAIL | 23 of 30 faults caught. Lead: the same seven were missed |
+
+The next retest should also run the browser check on Firefox and WebKit.
