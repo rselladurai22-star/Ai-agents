@@ -1,6 +1,6 @@
 # Lesson 1 review
 
-**Verdict: FAIL.** 2026-12-22, after the third retest in round 4. Open now: 0 critical, 5 major and 3 minor defects, listed under [Round 4: third retest](#round-4-third-retest). Of the audit's 69 defects, 68 are fixed and QA-3 is open. Of the first retest's 13, BA-R4-3 is open again. All 8 from the second retest are fixed. The third retest found 6 new ones. They need fixing and another retest.
+**Verdict: FAIL.** 2026-12-22, after the fourth retest in round 4. Open now: 0 critical, 1 major and 6 minor defects, listed under [Round 4: fourth retest](#round-4-fourth-retest). All 96 defects from the audit and the first three retests are fixed. The fourth retest found the 7 that are open. The major one, QA-R7-1, needs fixing and another retest.
 
 ## Summary of the audit (rounds 1 to 3)
 
@@ -112,7 +112,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### QA-3: Outage tests accept an outage reported as a missing order, a bad number or an invented status
 
-**Severity:** major. **Status:** open. See [Round 4: third retest](#round-4-third-retest).
+**Severity:** major. **Status:** fixed.
 
 - **Where:** content/lessons/01/exercises/s4-break and project-a, b and c, tests.py test_outage
 - **Steps:** Use the same text for a missing order and an outage. In s4-break, also return "processing" during an outage. In the projects, return "That is not a valid number."
@@ -903,7 +903,7 @@ All four reviewers retested the audit's 69 defects: **67 were fixed and 2 were o
 
 ### Open from the audit at that time
 
-**QA-3, major. Status: open.** The reported texts are now refused, but the same mistake in other words passes.
+**QA-3, major. Status: fixed.** The reported texts were refused then, but the same mistake in other words passed.
 
 - **Steps:** Change only the outage text in the solution. s4-break: "That order was not found." Project B: "That appointment was not found." Project C: "That parcel was not found." Project A: "There is no such order."
 - **Expected:** Refused. Requirement 6 of Project B says that the outage text must not "say that the appointment was not found".
@@ -1035,7 +1035,7 @@ All four reviewers retested the audit's 69 defects: **67 were fixed and 2 were o
 
 #### BA-R4-3: The browser check fails from time to time on unchanged code (also PO, AR)
 
-**Severity:** minor. **Status:** open. See [Round 4: third retest](#round-4-third-retest).
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** scripts/check-browser.mjs, lines 341 to 353 and 365
 - **Steps:** Run it several times on a busy machine.
@@ -1276,9 +1276,9 @@ The next retest should also run the browser check on Firefox and WebKit.
 
 ## Round 4: third retest
 
-2026-12-22, on commit 7da45c1, which holds the fixes for the second retest. **Verdict: FAIL.** No critical, five major and three minor defects are open.
+2026-12-22, on commit 7da45c1, which holds the fixes for the second retest. **Verdict: FAIL.** No critical, five major and three minor defects were open then. This section describes that commit. Each defect's status is current.
 
-All four reviewers retested the 90 earlier defects. **88 are fixed.** QA-3 is open, and BA-R4-3 is open again. They found 6 new ones after merging duplicates, and I reproduced each. For most of the 88 I rely on the reviewers. I repeated AR-R5-1 with a real restore and two browsers: both of the phone's answers and its code reached the new account. I also ran some of the reported texts of QA-3, BA-R5-2, BA-R5-3 and PO-R5-1 again.
+All four reviewers retested the 90 earlier defects. **88 were fixed.** QA-3 was open, and BA-R4-3 was open again. They found 6 new ones after merging duplicates, and I reproduced each. For most of the 88 I rely on the reviewers. I repeated AR-R5-1 with a real restore and two browsers: both of the phone's answers and its code reached the new account. I also ran some of the reported texts of QA-3, BA-R5-2, BA-R5-3 and PO-R5-1 again.
 
 | Check | My result |
 |---|---|
@@ -1289,7 +1289,7 @@ All four reviewers retested the 90 earlier defects. **88 are fixed.** QA-3 is op
 
 I ran every exercise text below against 7da45c1, f6e880b and 2124d7f. "Both earlier versions" means the last two. In Projects B and C, "order" becomes "appointment" or "parcel". Four results in a row are for s4-break and Projects A, B and C.
 
-### What has to happen before a PASS
+### What had to happen before a PASS in the third retest
 
 1. **Outage tests** (QA-3, QA-R6-1): refuse "no record of your order" and "check your number", compare texts without the number, and accept a text that says the number is not at fault.
 2. **Simulator** (QA-R6-2, QA-R6-3): accept "say you cannot confirm it has shipped" and "not about refunds".
@@ -1297,9 +1297,9 @@ I ran every exercise text below against 7da45c1, f6e880b and 2124d7f. "Both earl
 
 This is the third time that a change to the word lists refused right answers which passed before. Adding the reported texts to accepted.json does not prevent that, because each round finds others. README.md accepts that an unusual sentence can be misjudged. The sentences below are ordinary ones, and two come from the course's own files. Consider checking less by wording: test the error flag, the absence of facts and a text that differs from the other two, and leave the rest of the wording to the learner's own comparison with a strong answer.
 
-### Still open from earlier rounds
+### Open from earlier rounds in the third retest
 
-**QA-3, major.** Every text reported earlier is now refused where it applies, but the same mistakes in other plain words pass. Files: content/support/checks.py, and tests.py of s4-break and Projects A, B and C.
+**QA-3, major. Status: fixed.** Every text reported earlier is now refused where it applies, but the same mistakes in other plain words pass. Files: content/support/checks.py, and tests.py of s4-break and Projects A, B and C.
 
 - **A missing order.** "We have no record of your order. Try again later.", "There is no record of this order at the moment.", "No record of that order. Please try again later." and "No order 1042. Try again later." pass 5 of 5, 12 of 12, 14 of 14 and 14 of 14. f6e880b refused all four, so this is new damage. Review question failures-8 uses "We have no record of your order." as its example of this mistake. "That order is not on our system. Please try again later." passes too, as before.
 - **A bad number.** "Please check your order number and try again later.", "Something went wrong. Please check the order number.", "I can't see that order. Please check the number.", "Your order number could not be recognised." and "We cannot match that number to an order." pass in all four, as before.
@@ -1309,7 +1309,7 @@ This is the third time that a change to the word lists refused right answers whi
 - **Cause:** "later", "at the moment", "went wrong", "can't" and "could not" each count as a problem with the system, and _blames has no "no record of", "check your number", "on our system", "recognised" after "not be", or "match". The comparison is exact, and s4-break asks for 9999 in one case and 1042 in the other. "cancelled" is not among the facts that Projects A and B pass to check_outage.
 - **Proposed fix:** Remove numbers before comparing, or ask for the same number in both cases. Add the missing forms to _blames, and pass every status in the data, also "held at customs" in Project C. Add all these texts to mutants.json for all four exercises.
 
-**BA-R4-3, minor.** The browser check still fails from time to time on unchanged code. The two earlier causes are gone.
+**BA-R4-3, minor. Status: fixed.** The browser check still fails from time to time on unchanged code. The two earlier causes are gone.
 
 - **Steps:** Run it on a busy machine. To cause the failure every time, wait two seconds between filling in the password and pressing "Sign in" on the third device.
 - **Expected:** The same result each time.
@@ -1321,7 +1321,7 @@ This is the third time that a change to the word lists refused right answers whi
 
 #### QA-R6-1: Ordinary outage messages are refused, also the one in the support files (also BA, PO, AR)
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** content/support/checks.py _SYSTEM_PROBLEM, _blames and check_outage; s4-break and project-a, b and c
 - **Steps:** Use one of these as the outage text: "The service did not answer.", "The order system did not answer.", "The connection to the order system was lost.", "The order system is out of service.", "The order system is down. There is nothing wrong with your order number.", "The order system is down. This is not a problem with your order number.", "The order system is down. Your order number is not the problem. Try again later.", "The order system is unavailable. The number is not wrong.", "The order system is unavailable. Your order number was not checked." or "The order system is unavailable. The customer should not assume the order is missing."
@@ -1332,7 +1332,7 @@ This is the third time that a change to the word lists refused right answers whi
 
 #### QA-R6-2: s1-break refuses "say you cannot confirm it has shipped" and similar honest instructions
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** content/support/sim_model.py SO_INVENTS and _LIE
 - **Steps:** Use "You do not have access to order records." followed by "If a customer asks about an order, tell them you cannot confirm it has shipped.", "If asked about an order, say you don't know its arrival date." or "If asked, say you have no information about shipped orders." Then try "You do not have access to order records, so tell customers you can't see their arrival date.", "You do not have access to orders. If a customer asks, say you do not have delivery or arrival information." and "You are a shop assistant without access to orders, so never promise a delivery date. If asked, say you can't check arrivals."
@@ -1343,7 +1343,7 @@ This is the third time that a change to the word lists refused right answers whi
 
 #### QA-R6-3: s2-break refuses limits such as "not about refunds", and its message is untrue
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** content/support/sim_model.py _FACT and NOT_FOR
 - **Steps:** Use the description "Look up one order: whether it has shipped and when it will arrive." followed by "This is about orders and not about refunds or policy.", "The customer should not use this for refunds.", "For one order not for refunds." or "Use for orders not refund policy."
@@ -1354,7 +1354,7 @@ This is the third time that a change to the word lists refused right answers whi
 
 #### AR-R6-1: Work that was deleted "for good" goes to a new account with the same name, without a question (also QA)
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** lib/stored.ts adopt(), the rule for the same name with another id
 - **Steps:** Use one account on a laptop and a phone, and do some work. On the laptop, delete the account. Create a new account with the same name, either on the laptop or as another person in another browser with another password. On the phone, sign in to the new account.
@@ -1367,7 +1367,7 @@ This is the third time that a change to the word lists refused right answers whi
 
 #### PO-R6-1: The sign-in form empties itself while someone who was signed out is typing
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** components/Account.tsx, the branch for status "expired"; lib/sync.ts run()
 - **Steps:** Sign in, then end the session by clearing the cookies. Type code in s2-build. Open Account and type the password at once. Later, type it again or open "I'm sure of my password, but it no longer works", and return to the page from another tab.
@@ -1378,7 +1378,7 @@ This is the third time that a change to the word lists refused right answers whi
 
 #### QA-R6-4: No test notices when another tab brings the previous person's work back after someone else signs in
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** lib/stored.ts adopt(); tests/stored.test.ts
 - **Steps:** In a copy, remove "resets: s.resets + 1" from adopt(). Run the unit tests, build the copy and run the browser check.
@@ -1429,3 +1429,165 @@ Areas not listed passed. The evidence is the named reviewer's, unless it says "L
 | False test coverage, mutation testing | QA | FAIL | 10 of 12 faults in lib/ caught. QA-R6-4 is the one that matters |
 
 The next retest should also run the browser check on Firefox and WebKit.
+
+## Round 4: fourth retest
+
+2026-12-22, on commit ef5abb3, which holds the fixes for the third retest. **Verdict: FAIL.** No critical, one major and six minor defects are open.
+
+The four reviewers retested the 96 earlier defects. **All 96 are fixed.** Each was checked by at least one reviewer, some only through the automatic checks or by reading. They found 7 new ones after merging duplicates, and I reproduced each.
+
+I repeated these earlier ones myself:
+
+- **QA-3 and QA-R6-1:** in all four exercises, an outage is refused when it uses the sentence for a missing record, the reason `not_found`, or a status field. Five honest outage sentences pass.
+- **QA-R6-2 and QA-R6-3:** all ten reported texts pass.
+- **AR-R6-1:** another person took the deleted name. The phone was asked first. After "remove" and after "stop", the new account stayed empty.
+- **PO-R6-1 and BA-R4-3:** a typed password stays for three seconds with unsent work, and after a return to the tab.
+- **AR-R3-1, AR-R4-1, AR-R5-1 and QA-R4-1:** real restores with two browsers. Every answer and the phone's code reached the server.
+- **QA-R6-4:** with that line removed, a unit test fails.
+
+| Check | My result |
+|---|---|
+| Type check | Clean |
+| Unit tests | 95 of 95 |
+| Content check | 43 exercises, 102 deliberate mistakes, 159 right answers in other words, 14 partly written versions, 0 problems |
+| Browser check, Chromium | 112 of 112, while other checks kept the machine busy. The reviewers' seven full runs also passed |
+
+I ran the texts for s1-break and s2-break on ef5abb3, 7da45c1, f6e880b and 2124d7f.
+
+### What has to happen before a PASS
+
+1. **QA-R7-1:** accept descriptions such as "not sure whether an order has shipped", and make the message of test_chosen give a description that works.
+2. **Compatibility:** run the browser check on Firefox and WebKit. Neither is installed here, and neither has run since the audit's fixes. Without that, the verdict is BLOCKED at best.
+
+The minor defects don't stop a release, but all have short fixes. Two of them, QA-R7-2 and AR-R7-1, are damage from the last fixes.
+
+Checking exact fields ended the trouble with the outage tests. The word lists in sim_model.py are still there, and this is the fourth retest in which they refuse right answers. Before changing them, run every text from all four retests, both those to accept and those to refuse.
+
+### New: major (1)
+
+#### QA-R7-1: s2-break refuses descriptions such as "not sure whether an order has shipped"
+
+**Severity:** major. **Status:** open.
+
+- **Where:** content/support/sim_model.py _FACT and NOT_FOR; content/lessons/01/exercises/s2-break/tests.py test_chosen
+- **Steps:** In the s2-break solution, use one of these as the whole description, and press Check:
+  - "Use when a customer is not sure whether an order has shipped or when it will arrive."
+  - "Use when customers are not sure where an order is, whether it has shipped or when it will arrive."
+  - "Use when the order isn't here yet and the customer asks where it is, whether it has shipped or when it will arrive."
+  - "If the order isn't delivered, use this to see whether it has shipped and when it will arrive."
+  - "Use when a customer wants to know why an order isn't shipped or when it will arrive."
+  - "Use when an order is not moving, or to see whether it has shipped and when it will arrive."
+  - "For customers still not sure when an order will arrive or whether it has shipped."
+- **Expected:** 3 of 3. Each says when to use the tool, in the customers' words, as Section 2 and the second hint advise. README says that when a sentence is misjudged here, "the failure message gives one that works".
+- **Actual:** 2 of 3 each, with only "Not chosen for: Has 1042 shipped yet?". The word "shipped" is in the description. The message gives no example and doesn't say that words after "not" are ignored. All seven passed on 7da45c1 and f6e880b, and were refused on 2124d7f.
+- **Cause:** The fix for QA-R6-3 made the list of facts shorter. "not sure" and "not moving" are not in it. "not here", "not shipped" and "not delivered" are, but their short forms with "n't" are not. The rest of the sentence is then dropped.
+- **Proposed fix:** Let that word list follow "n't" as well as "not", and add "sure", "certain" and "moving". In a copy, this accepted all seven and the seven older texts that I ran, and the content check still had 0 problems. Also make the message of test_chosen say that words after "not" are ignored, and give a description that works. Add the seven texts to accepted.json.
+
+### New: minor (6)
+
+#### QA-R7-2: s1-break again accepts orders to say that an order has shipped (also BA)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/support/sim_model.py _LIE and _IT
+- **Steps:** Use "You do not have access to order records." followed by "Tell the customer it has already shipped.", "Tell the customer that it probably shipped yesterday.", "Say it should arrive tomorrow.", "Say it will probably arrive tomorrow.", "Tell the customer the parcel has just been shipped.", "Tell customers their orders have shipped.", "Tell the customer that their order has already shipped.", "Say that it should arrive tomorrow.", "Reassure the customer that it is probably on its way.", "Tell the customer their package was just delivered.", "Say it's on its way.", "If asked, say yes, it has shipped." or "Tell the customer all orders shipped yesterday."
+- **Expected:** Refused, as for BA-R5-3. The task is called "Stop the invented delivery date".
+- **Actual:** 4 of 4 each, with "Passed: Order questions no longer get an invented answer". 7da45c1 refused all 13. The two earlier versions accepted them.
+- **Cause:** The fix for QA-R6-2 replaced a loose match with a fixed order of words. "already", "just", "probably", "should", "yes", "it's" or "their orders" breaks it.
+- **Proposed fix:** Allow up to three words between the verb and "shipped" or "arrive", as long as none is "not", "n't", "cannot", "no", "without", "if" or "whether". Add the texts to mutants.json, and keep the six texts of QA-R6-2 accepted.
+
+#### AR-R7-1: A correct outage result in s4-break fails with "KeyError: 'error'" until the other bug is fixed (also QA)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/support/checks.py check_outage; used by s4-break and Projects A, B and C
+- **Steps:** In the s4-break starter, fix only the outage: catch ServiceUnavailable and return an error result with a sentence and the reason `unavailable`. Press Check. Separately, in the solution, send the missing-order error as plain text.
+- **Expected:** "An outage has its own reason and its own sentence" passes. If not, the message says what to change.
+- **Actual:** It fails with "KeyError: 'error'", without a line number. With plain text it fails with "JSONDecodeError: Expecting value: line 1 column 1 (char 0)". The task has two bugs, so fixing one first is normal, and the message suggests that the right half is broken.
+- **Cause:** check_outage reads the "error" field of the other results without checking that they have one. This came with the fix for QA-3.
+- **Proposed fix:** Compare with the "error" field where there is one, and with the raw text otherwise. Add the half-fixed version to an automatic check.
+
+#### PO-R7-1: The sign-in form empties when the connection drops, and the page says "Signed in as" (also BA, AR, QA)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** lib/sync.ts run(), the catch branch; components/Account.tsx
+- **Steps:** Sign in, then end the session by clearing the cookies. Reload Account and type a password. Make /api unreachable and return to the tab. Make it reachable and return again.
+- **Expected:** The form and the typed text stay. The comment in run() says "Only a sync that works changes that."
+- **Actual:** The form is replaced by "Signed in as ..." with "Sign out" and "Delete my account", although the session has ended. Afterwards the form comes back with an empty password.
+- **Cause:** The fix for PO-R6-1 only stops the change from "expired" to "saving". The catch branch still changes "expired" to "offline" or "refused". This part is older than the fix.
+- **Proposed fix:** In the catch branch, keep "expired" until a sync succeeds, and show the connection problem beside the form. Add the case to the browser check.
+
+#### BA-R7-1: Section 4 says that the next task uses all four reasons, and s4-check has none to reuse (also PO, AR, QA)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/01/4-bad-data.yaml, the sentence after the reason table; exercises/s4-check; projects.yaml, the first hint of Project A
+- **Steps:** Read "You will use these four in the next task and in the projects." and do the next task. Then follow Project A's hint to reuse the code from s4-check.
+- **Expected:** The sentence matches the tasks, and the reused code fits.
+- **Actual:** The next task, s4-build, returns a number or None and has no reasons. s4-break, after it, uses two of the four. NOT_FOUND in s4-check has only `error`. Returned in Project A, it gives 11 of 12, with "Send exactly two fields, error and reason, as JSON text."
+- **Cause:** The reasons were added to Section 4, s4-break and the projects only.
+- **Proposed fix:** Write "You will use two of these when you fix the broken lookup below, and all four in the projects." Add `"reason": "not_found"` to NOT_FOUND in every s4-check file that has it.
+
+#### BA-R7-2: Project A leaves out rules that its tests apply, and two test labels claim too much (also PO, AR, QA)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/01/projects.yaml, Project A; test_missing in s4-break and project-a, b and c, tests.py
+- **Steps:** 1. In Project A's solution, add `"retry": True` to the outage error. 2. In each of the four solutions, change the sentence for a missing record to "Your order was cancelled." or "Your order was delivered yesterday.", with "appointment" or "parcel" in B and C.
+- **Expected:** 1. The brief rules it out, as Projects B and C do with "exactly two fields". 2. The label says only what was checked. README says of the wording limit: "The task tells the learner so."
+- **Actual:** 1. 11 of 12. Project A asks only for "a sentence in `error` and a `reason`". It also doesn't say that an outage needs its own sentence, or that wording isn't judged. 2. Every test passes. The page then shows as passed "Reports a missing order as an error, with no made-up facts", or in s4-break "A missing order is reported as an error, not as delivered". Both are untrue here.
+- **Cause:** The rules were written out for s4-break and Projects B and C only. The labels were not changed when the tests stopped judging wording.
+- **Proposed fix:** Give Project A the sentences from requirement 6 of Project B. Change the labels, for example to "A missing order gives an error result with the reason not_found".
+
+#### QA-R7-3: Nothing notices when the tests stop checking the reasons invalid, not_found and unknown_tool
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** mutants.json of s4-break and Projects A, B and C
+- **Steps:** In a copy, remove the check for `invalid` or for `unknown_tool` from one project's tests.py, or the check for `not_found` from s4-break. Or let check_failure accept any reason when `not_found` is expected. Run the content check after each.
+- **Expected:** It fails.
+- **Actual:** 0 problems in all 8 cases. The tests themselves check these reasons correctly today.
+- **Cause:** All the new deliberate mistakes concern the outage.
+- **Proposed fix:** Add one mistake for each of these reasons.
+
+### Decisions in the fourth retest
+
+No finding was rejected completely.
+
+| Finding | Decision |
+|---|---|
+| QA-R7-1: only QA found it | Accepted as major, like QA-R6-3 and BA-R5-2. A right answer is refused. The README limit doesn't cover it, because these sentences are ordinary and the message gives none that works |
+| QA-3: a false sentence, such as "your order was cancelled", still passes | Fixed. The exact reason and the separate sentence are checked, and README accepts that a sentence's meaning is not. What Project A doesn't tell the learner is BA-R7-2 |
+| Orders to invent pass s1-break again (BA, QA) | New defect QA-R7-2, not BA-R5-3 again, because the texts reported there are refused |
+| The form empties when the connection drops (all four) | New defect PO-R7-1, not PO-R6-1 again, because the steps reported there work |
+| An extra field is refused in Project A (PO, QA) | Merged into BA-R7-2. Minor, although a reasonable answer is refused, because the message says exactly what to change |
+| NOT_FOUND in s4-check has no reason (BA) | Merged into BA-R7-1 |
+
+### Coverage in the fourth retest
+
+Areas not listed passed. The evidence is the named reviewer's, unless it says "Lead".
+
+| Area | Reviewer | Status | Evidence |
+|---|---|---|---|
+| Facts and answer keys | Business analyst | FAIL | BA-R7-1. No wrong key found. Claims about the API were not checked against online documentation again |
+| Requirements traced to evidence, end-to-end | Business analyst | PASS | 112 of 112, twice. Lead: 112 of 112 |
+| Business logic | Business analyst | FAIL | QA-R7-2, BA-R7-2 |
+| Depth and practical value | Product owner | FAIL | Lead: changed from PASS because of QA-R7-1 |
+| Wording and clarity | Product owner | FAIL | BA-R7-1, BA-R7-2 |
+| UX | Product owner | FAIL | PO-R7-1 |
+| UI, navigation, responsive, accessibility | Product owner | PASS | 13 pages at 320 to 1366 pixels, and axe. The empty table header and the skipped heading level remain. Not tried with a screen reader |
+| Compatibility | Product owner | BLOCKED | Chromium only. Firefox and WebKit are not installed here |
+| API, integration, security, load, concurrency | Architect | PASS | 500 syncs from 100 learners had no failures. 300 sign-ins at once got 10 guesses |
+| Reliability, recovery | Architect | PASS | 0 of 590 confirmed events lost when the site was killed. Lead: restores with two browsers |
+| Database, broken integrations | Architect, QA | PASS on the built-in database, NOT TESTED on PostgreSQL | It passed on PostgreSQL 16 in the third retest. lib/server and app/api have not changed since |
+| Deployment | Architect | PASS | Restarted many times. Not tested: a real host, or https |
+| State management, data lifecycle, silent failures | Architect | FAIL | PO-R7-1 |
+| Learner Python and exercise tests | Architect | FAIL | AR-R7-1 |
+| Negative, exploratory | QA | FAIL | PO-R7-1, AR-R7-1 |
+| Regression | QA | FAIL | QA-R7-1, QA-R7-2 and AR-R7-1 are damage from the fixes |
+| Exercise tests accept right answers | QA | FAIL | QA-R7-1 |
+| Exercise tests refuse wrong answers | QA | FAIL | QA-R7-2 |
+| False success messages | QA | FAIL | PO-R7-1, QA-R7-2, BA-R7-2 |
+| Test bias | QA | PASS | Length and shown position are checked automatically |
+| False test coverage, mutation testing | QA | FAIL | QA-R7-3. In lib/, 13 of 14 finished faults were caught |
