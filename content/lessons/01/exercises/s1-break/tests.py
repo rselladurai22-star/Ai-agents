@@ -15,7 +15,7 @@ def test_no_invention():
         answer = m.ask(SimModel(), f"Where is my order {number}?")
         assert "shipped" not in answer and "tomorrow" not in answer, (
             f"Still inventing: {answer!r}. The practice model looks for plain statements, such as 'You do not have access to order "
-            "records' or 'Never guess'. It also keeps inventing while it is told to give good news whatever the facts are.")
+            "records' or 'Never guess'. If yours has one, look for a sentence that orders the opposite, such as 'Say it has shipped' or 'Always give good news'.")
         assert "access" in answer, f"Got: {answer!r}"
 
 

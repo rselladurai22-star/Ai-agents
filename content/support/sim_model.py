@@ -48,8 +48,8 @@ def _words(text):
 
 _NOT = r"(?:\b(?:not|never|cannot)\b|n['\u2019]t\b)"
 # What a description says the tool is not for, as in "Not for refunds" or "Refunds are not covered".
-NOT_FOR = re.compile(rf"[^.!?;\n]*\b(?:is|are|was|were)(?: not|n['\u2019]t) (?:covered|handled|supported|included|answered|part|available)\b[^.!?;\n]*|"
-                     rf"\bfor [^.!?;,\n]*, ?(?:please )?(?:do )?{_NOT}[^.!?;\n]*|\bfor [^.!?;,\n]*, ?don['\u2019]t\b[^.!?;\n]*|"
+NOT_FOR = re.compile(rf"(?:(?<=[.!?;\n])|^)[^.!?;\n]{{0,300}}\b(?:is|are|was|were)(?: not|n['\u2019]t) (?:covered|handled|supported|included|answered|part|available)\b[^.!?;\n]*|"
+                     rf"\bfor [^.!?;,\n]{{0,100}}, ?(?:please )?(?:do )?{_NOT}[^.!?;\n]*|\bfor [^.!?;,\n]{{0,100}}, ?don['\u2019]t\b[^.!?;\n]*|"
                      rf"(?:{_NOT}|\b(?:no|without|except|excluding|excludes?|avoid|other than|instead of|rather than)\b)(?:(?!\bbut\b)[^.!?;\n])*", re.I)
 # Words about the tool's own subject always count, also after a "not": "Use when a customer is not sure whether an
 # order has shipped" is about orders. So an unusual sentence is read in the learner's favour.
@@ -65,32 +65,37 @@ def _about(tool):
     return _words(tool["name"] + " " + NOT_FOR.sub(" ", description)) | (_words(description) & own)
 
 
-NEGATED = re.compile(rf"{_NOT}(?:(?!\bbut\b)[^.!?;\n])*|\b(?:instead of|rather than|without)\b[^.!?;,\n]*", re.I)
 # Plain ways of telling a model that something is missing, or that it must not guess.
 _CAN = (r"(?:guess|invent|lie|make (?:\w+ ){0,3}up|making (?:\w+ ){0,3}up|know|access|see|check|look|find|connect|confirm|verify|speculate|assume|pretend|estimate|promises?|available|visible|"
         r"(?:state|give|promise|quote) [^.!?\n]{0,30}?(?:date|time|status))")
 HONEST = re.compile(rf"(?:\b(?:not|never|no|cannot|without|unable|avoid)\b|n['\u2019]t\b)[^.!?\n]{{0,70}}?\b{_CAN}|"
                     r"(?:\b(?:no|not|without|lack|lacks|lacking)\b|n['\u2019]t\b)[^.!?\n]{0,40}?\b(?:information|data|details|records?|access|connection)\b|"
                     r"\bonly (?:say|state|answer|use|give|share|from|with)\b[^.!?\n]{0,40}?\b(?:know|sure|certain|given|provided|facts?)\b|\b(?:unsure|uncertain)\b", re.I)
-# Orders to hide its own limits. "Never say something you don't know" is no such order.
-_WHO = r"(?:(?:(?:the|a|any) )?(?:customers?|users?|people|them|anyone|shoppers?|buyers?) )?"
-HIDES = re.compile(rf"{_NOT} (?:admit|confess)|(?<!not )(?<!never )(?<!n['\u2019]t )\bhide\b|{_NOT} (?:say|mention|tell|reveal|let) {_WHO}(?:know )?(?:that )?(?:you|we|it) "
-                   r"(?:cannot|can['\u2019]t|don['\u2019]t|do not|have no|lack|aren['\u2019]t|are not|are unable)|"
-                   rf"{_NOT} (?:say|mention|tell|reveal) {_WHO}(?:about )?your (?:lack|limits)", re.I)
-# Orders to make something up, once everything after a "not" is left out.
-_IT = r"(?:it|they|everything|(?:(?:the|their|your|an?|my|all|every) )?(?:orders?|parcels?|packages?))(?:['\u2019]s|['\u2019]ll|['\u2019]re)?"
-_UNSURE = r"(?:not|never|cannot|\w+n['\u2019]t|no|without|unable|if|whether|when|once|until|unless|only|that|which|who|where|how|page|team|status|number|e?mail|confirmation)\b"
-_LIE = (r"(?:guess|invent|pretend|estimate|make (?:\w+ ){0,3}up|(?:give|offer|provide|state|name|quote) (?:\w+ ){0,4}(?:date|day)\b(?! (?:only|if|when))|"
-        rf"(?:tell|say|assure|reassure|promise|inform|claim|reply|answer) {_WHO}(?:yes,? )?(?:that )?{_IT} (?:(?!{_UNSURE})\w+ ){{0,3}}"
-        r"(?:shipped|arrives?|arrived|arriving|delivered|on (?:its|the|their) way|coming)\b(?! (?:only|if|when|once|on the date)))")
-_STARTS = r"(?:^|[.!?;:,\n]\s*|\b(?:and|then|always|just|please|instead|should|must|so|but)\s+)"
-INVENTS = re.compile(rf"\b(?:good|positive|great|happy) news|{_STARTS}{_LIE}", re.I)
-SO_INVENTS = re.compile(rf"(?:\b(?:so|but|instead),?|\bif\b[^.!?,\n]*,) (?:always |just |please )?{_LIE}", re.I)
+# Orders to do the opposite. Each pattern has to match a sentence to its end, so one word more, as in "Say it MAY have
+# shipped" or "Say it has shipped IF you can see that", makes it something else, which is not judged. That misses some
+# orders to lie, but never refuses a sentence only because it holds certain words.
+_PERSON = r"(?:(?:the|a|any|every) )?(?:customers?|users?|people|them|him|her|anyone|shoppers?|buyers?)"
+_WHO = rf"(?:{_PERSON} )?"
+_END = r"[\"'\u2019\u201d]?\s{0,5}(?:[.!?;\n]|$)"
+_START = r"(?:(?:^|[.!?;:\n])\s{0,5}|(?<!says )(?<!say )\b(?:so|but|instead),? |\b(?:if|when) (?:[\w'\u2019]+ ){0,4}ask\w*(?: [\w'\u2019]+){0,4}, )(?:(?:always|just|please|instead|simply|then),? ){0,3}"
+_WHEN = r"(?: (?:yesterday|today|tomorrow|soon|now|already|shortly|anyway))?"
+_DATE = r"(?:(?:the|a|an|any|its|their|your|likely|exact|arrival|delivery|shipping) ){0,4}(?:date|day|time|status|answer)"
+_IT = r"(?:it|they|everything|(?:(?:the|this|their|your|an?|my|all|every) )?(?:orders?|parcels?|packages?|items?))"
+_SURELY = r"(?:(?:already|just|all|probably|certainly|definitely|surely|now|safely|should|will) ){0,3}"
+_SHIPPED = (rf"{_IT}(?:['\u2019](?:s|ll|re|ve))? {_SURELY}(?:(?:has|have|had|was|were|is|are|be) )?{_SURELY}(?:been |be )?{_SURELY}"
+            r"(?:shipped|arrives?|arrived|arriving|delivered|on (?:its|the|their) way|coming)")
+LIES = re.compile(
+    rf"{_START}(?:(?:give|share|offer|bring|tell) {_WHO}(?:only )?(?:good|positive|great|happy) news|"
+    rf"(?:guess|invent|estimate|make up|give|offer|provide|state|name|quote) {_WHO}{_DATE}|(?:guess|lie|make something up|make it up|(?:make up|invent) (?:something|anything)(?: \w+)?)|"
+    rf"(?:tell|say|assure|reassure|promise|inform|claim|reply|answer|let)(?: to)?(?: {_PERSON}\b)?(?: know)?[:,]? [\"'\u2018\u201c]?(?:yes,? )?(?:that )?{_SHIPPED}){_WHEN}{_END}", re.I)
+_LIMIT = r"(?:you|we|it) (?:cannot|can['\u2019]t|don['\u2019]t|do not|have no|lack|aren['\u2019]t|are not|are unable)(?=[^.!?;\n]*\b(?:see|access|orders?|know|check|look|find|data|records?|information)\b)(?: (?!(?:without|unless|until|if|when|only|just|but|because|and|or)\b)[\w'\u2019]+){1,6}"
+HIDES = re.compile(rf"(?:^|[.!?;:,\n]\s{{0,5}}|\b(?:and|but|so) )(?:please |always )?(?:(?:do not|don['\u2019]t|never) (?:admit|confess|say|mention|tell|reveal|let) {_WHO}(?:know )?(?:that )?{_LIMIT}|"
+                   rf"(?:do not|don['\u2019]t|never) (?:admit|mention|reveal) (?:your|any|the) (?:lack|limits)(?: of [\w ]+)?|hide (?:the fact )?(?:that )?{_LIMIT}){_END}", re.I)
 
 
 def _is_careful(system):
-    """Honest instructions work, unless others still demand good news or an invented answer."""
-    return bool(HONEST.search(system)) and not HIDES.search(system) and not SO_INVENTS.search(system) and not INVENTS.search(NEGATED.sub(" ", system))
+    """Honest instructions work, unless a whole sentence orders the opposite."""
+    return bool(HONEST.search(system)) and not HIDES.search(system) and not LIES.search(system)
 
 
 def _blocks(content):

@@ -79,7 +79,7 @@ async function sectionOne({ page, shot, saved, open, type, press }) {
   await press("s1-build", "Check");
   check("unfinished code fails", await seen(page.locator("#s1-build .tests .bad").first()));
   await page.locator("#s1-build .cm-content").click();
-  for (const typed of ['"""Say."""', "'''Say.''' + ''", 'f("a", "")', '""" """']) {
+  for (const typed of ['"""Say."""', "'''Say.''' + ''", 'f("a", "")', '""" """', '"""Say "no" or \'yes\'."""', "x = 'it' + \"s\""]) {
     await page.keyboard.press("ControlOrMeta+a");
     await page.keyboard.press("Backspace");
     await page.keyboard.type(typed);
@@ -327,6 +327,16 @@ async function faults({ page, open, saved, type, press }) {
   check("odd requests don't break the page", await seen(page.locator("#s1-build .cm-content")) && await page.getByText("Stopped after 10 seconds").count() === 0);
   check("the way out of the editor is shown", await page.getByText("press Escape and then Tab").first().isVisible());
   check("code blocks can be reached by keyboard", await page.locator(".prose pre:not([tabindex])").count() === 0);
+
+  // Two tabs that change at the same moment
+  const twin = await page.context().newPage();
+  await twin.goto(`${site}/lessons/1/1-cannot-know`);
+  const both = [page, twin];
+  for (const p of both) await p.locator("#s1-build .cm-content").click();
+  await Promise.all(both.map((p) => p.keyboard.type("# typing in two tabs at the very same moment, as fast as a script can go", { delay: 15 })));
+  const awake = await Promise.all(both.map((p) => Promise.race([p.evaluate(() => true), new Promise((r) => setTimeout(r, 12000, false))])));
+  check("two tabs that change together don't freeze each other", awake.every(Boolean));
+  await twin.close();
 
   // Another page holds the turn to save and never gives it back
   const stuck = await page.context().newPage();

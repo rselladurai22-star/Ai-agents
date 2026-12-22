@@ -127,15 +127,18 @@ export function getProgress(): Progress {
   return view.value;
 }
 export function subscribe(l: () => void) {
-  // e.key is null when everything was cleared.
-  const other = (e: StorageEvent) => { if (e.key === KEY || e.key === null) { takeIn(e.newValue); l(); } };
-  // A page that comes back from the browser's cache has missed those messages.
-  const back = () => { takeIn(read(KEY)); l(); };
+  // Many parts of a page listen, but another tab's text is taken in once.
+  if (!listeners.size) { window.addEventListener("storage", other); window.addEventListener("pageshow", back); }
   listeners.add(l);
-  window.addEventListener("storage", other);
-  window.addEventListener("pageshow", back);
-  return () => { listeners.delete(l); window.removeEventListener("storage", other); window.removeEventListener("pageshow", back); };
+  return () => {
+    listeners.delete(l);
+    if (!listeners.size) { window.removeEventListener("storage", other); window.removeEventListener("pageshow", back); }
+  };
 }
+/** Takes in what is stored now. The message may be older than that, and answering old messages could go on for ever. */
+const back = () => { takeIn(read(KEY)); listeners.forEach((l) => l()); };
+/** e.key is null when everything was cleared. */
+const other = (e: StorageEvent) => { if (e.key === KEY || e.key === null) back(); };
 /** null while the page is first rendered, before the browser's data is available. */
 export const useProgress = (): Progress | null => useSyncExternalStore(subscribe, getProgress, () => null);
 

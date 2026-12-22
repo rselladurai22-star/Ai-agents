@@ -12,6 +12,9 @@ root = pathlib.Path(__file__).resolve().parent.parent / "content"
 sys.path.insert(0, str(root / "support"))
 import harness  # noqa: E402
 
+import sim_model  # noqa: E402
+import time  # noqa: E402
+
 problems = count = mutants = helped = accepted = 0
 
 
@@ -36,6 +39,14 @@ def fill(guided, solution):
     parts = guided.split("___")
     return "".join(a + b for a, b in zip(parts, [*found.groups(), ""]))
 
+
+# The practice model reads the learner's text with patterns. A badly written one takes minutes on a long, repetitive text.
+for piece in ("tell the customer ", "Say it already just all ", "if a a a a ", "never say you cannot see ", "for a ", "give the a an any ", "x", " ", "\n"):
+    began = time.perf_counter()
+    sim_model._is_careful("You have no access. " + piece * 3000)
+    sim_model._about({"name": "order", "description": piece * 3000, "input_schema": {}})
+    if time.perf_counter() - began > 1:
+        bad("sim_model", f"takes {time.perf_counter() - began:.0f} seconds to read {piece!r} 3000 times")
 
 for folder in sorted(root.glob("lessons/*/exercises/*")):
     count += 1

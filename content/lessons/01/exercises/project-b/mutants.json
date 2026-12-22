@@ -153,5 +153,10 @@
   "name": "missing record sent as other data",
   "find": "{\"error\": \"No appointment was found with that number.\", \"reason\": \"not_found\"}",
   "replace": "{\"message\": \"nothing\"}"
+ },
+ {
+  "name": "the second tool's outage has another reason",
+  "find": "\"reason\": \"unavailable\"}, False",
+  "replace": "\"reason\": \"invalid\" if block[\"name\"] == \"get_opening_hours\" else \"unavailable\"}, False"
  }
 ]

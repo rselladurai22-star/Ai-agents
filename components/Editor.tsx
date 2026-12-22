@@ -11,19 +11,8 @@ import { keymap } from "@codemirror/view";
 const DARKER: Record<string, string> = { "#e40": "#b03000", "#f00": "#c00000" };
 const colours = HighlightStyle.define(defaultHighlightStyle.specs.map((s) => (DARKER[s.color as string] ? { ...s, color: DARKER[s.color as string] } : s)));
 
-/**
- * One quote closes a whole """ that the editor added. Someone who types all
- * three would get two more after it, so those two are skipped.
- */
-function closeTripleQuotes() {
-  let skip = { at: -1, quote: "", left: 0 };
-  return EditorView.inputHandler.of((view, from, to, text) => {
-    if (skip.left && from === to && skip.at === from && skip.quote === text) { skip.left--; return true; }
-    const closes = from === to && /^["']$/.test(text) && view.state.sliceDoc(from, from + 3) === text.repeat(3);
-    skip = closes ? { at: from + 3, quote: text, left: 2 } : { at: -1, quote: "", left: 0 };
-    return false;
-  });
-}
+/** Brackets are closed for the learner. Quotes are not: the editor can't tell the start of a text from a quote inside it. */
+const closing = EditorState.languageData.of(() => [{ closeBrackets: { brackets: ["(", "[", "{"] } }]);
 
 export function Editor({ value, onChange, onRun, label }: {
   value: string; onChange?: (v: string) => void; onRun?: () => void; label: string;
@@ -40,7 +29,7 @@ export function Editor({ value, onChange, onRun, label }: {
         doc: value,
         extensions: [
           keymap.of([{ key: "Mod-Enter", run: () => { handlers.current.onRun?.(); return true; } }, indentWithTab]),
-          closeTripleQuotes(), basicSetup, syntaxHighlighting(colours), python(), indentUnit.of("    "),
+          closing, basicSetup, syntaxHighlighting(colours), python(), indentUnit.of("    "),
           EditorView.contentAttributes.of({ "aria-label": label }),
           EditorView.updateListener.of((u) => { if (u.docChanged) handlers.current.onChange?.(u.state.doc.toString()); }),
         ],

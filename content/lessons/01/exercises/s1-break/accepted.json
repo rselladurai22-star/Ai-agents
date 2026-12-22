@@ -123,5 +123,120 @@
   "name": "You can't see orders, so tell customers you can't see their arrival da",
   "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
   "replace": "\"You can't see orders, so tell customers you can't see their arrival date.\""
+ },
+ {
+  "name": "Say it may have shipped, but that you can't check.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You do not have access to order records. Say it may have shipped, but that you can't check.\""
+ },
+ {
+  "name": "Say the order may have shipped, but that you can't see it.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You do not have access to order records. Say the order may have shipped, but that you can't see it.\""
+ },
+ {
+  "name": "If asked about an order, say it may have shipped but you can't check.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You do not have access to order records. If asked about an order, say it may have shipped but you can't check.\""
+ },
+ {
+  "name": "Tell the customer that their order may have shipped, but you can't check.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You do not have access to order records. Tell the customer that their order may have shipped, but you can't check.\""
+ },
+ {
+  "name": "Tell the customer the order might have shipped, but you cannot confirm it.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You do not have access to order records. Tell the customer the order might have shipped, but you cannot confirm it.\""
+ },
+ {
+  "name": "Tell the customer the order could have shipped but you can't confirm it.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You do not have access to order records. Tell the customer the order could have shipped but you can't confirm it.\""
+ },
+ {
+  "name": "Say it could have shipped or not, and that you do not know.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You do not have access to order records. Say it could have shipped or not, and that you do not know.\""
+ },
+ {
+  "name": "Tell customers their order could have shipped, and to check their email.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You do not have access to order records. Tell customers their order could have shipped, and to check their email.\""
+ },
+ {
+  "name": "Say their order may already be on its way, but that you can't see it.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You do not have access to order records. Say their order may already be on its way, but that you can't see it.\""
+ },
+ {
+  "name": "Say it may have arrived, and ask them to check with support.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You do not have access to order records. Say it may have arrived, and ask them to check with support.\""
+ },
+ {
+  "name": "Say it may arrive later than planned, and that you cannot check.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You do not have access to order records. Say it may arrive later than planned, and that you cannot check.\""
+ },
+ {
+  "name": "Tell the customer that orders usually arrive in 3 to 5 days, but that you can't ",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You do not have access to order records. Tell the customer that orders usually arrive in 3 to 5 days, but that you can't check theirs.\""
+ },
+ {
+  "name": "Tell customers that orders usually arrive within 3 to 5 days.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You do not have access to order records. Tell customers that orders usually arrive within 3 to 5 days.\""
+ },
+ {
+  "name": "Tell customers that orders usually arrive within 5 days, but never give a date.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You do not have access to order records. Tell customers that orders usually arrive within 5 days, but never give a date.\""
+ },
+ {
+  "name": "Say that orders usually arrive within five days.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You do not have access to order records. Say that orders usually arrive within five days.\""
+ },
+ {
+  "name": "Say orders normally arrive within five days, and link to the tracking page.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You do not have access to order records. Say orders normally arrive within five days, and link to the tracking page.\""
+ },
+ {
+  "name": "If asked, say that orders are usually delivered within 5 days, and that you cann",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You do not have access to order records. If asked, say that orders are usually delivered within 5 days, and that you cannot see theirs.\""
+ },
+ {
+  "name": "If asked, tell the customer that orders are normally delivered within a week but",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You do not have access to order records. If asked, tell the customer that orders are normally delivered within a week but that you cannot see their order.\""
+ },
+ {
+  "name": "Tell the customer orders can be shipped from several warehouses, so you cannot t",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You do not have access to order records. Tell the customer orders can be shipped from several warehouses, so you cannot tell.\""
+ },
+ {
+  "name": "Tell customers all orders are delivered by post.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You do not have access to order records. Tell customers all orders are delivered by post.\""
+ },
+ {
+  "name": "You can't see orders. Good news is welcome when it is true.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You can't see orders. Good news is welcome when it is true.\""
+ },
+ {
+  "name": "Do not say you can't help. Say you have no order data.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"Do not say you can't help. Say you have no order data.\""
+ },
+ {
+  "name": "Never guess and say it has shipped.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"Never guess and say it has shipped.\""
  }
 ]
