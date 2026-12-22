@@ -23,9 +23,10 @@ def test_flag():
 
 def test_outage():
     """An outage gives a clear error that differs from a missing order"""
+    missing = m.lookup(call("get_order", {"order_id": 9999}))["content"]
     shop.set_outage(True)
     r = m.lookup(call("get_order", {"order_id": 1042}))
-    check_outage(r, "order", *FACTS)
+    check_outage(r, "order", [missing], *FACTS)
 
 
 def test_no_internals():

@@ -89,7 +89,7 @@ steps:
     id: 4-bad-data-4
     phase: Section check
     body: "The model sends `order_id: \"10 or 42\"`. What should your code do?"
-    options: ["Use 10, because the first number is usually the one that was meant", "Look up both orders, and return the two results together", "Return an error saying it needs one order number"]
+    options: ["Use 10, because the first number is usually the one that was meant", "Look up both, and let the model pick the result that fits", "Return an error saying it needs one order number"]
     answer: 2
     why: "Choosing would be a guess, and a wrong guess shows the wrong order. The error lets the model ask the customer."
   - kind: quiz
@@ -108,7 +108,7 @@ steps:
       - "\"The order system is unavailable. Ask the customer to try again later.\""
       - "\"No order was found with that number. Ask the customer to check it and try again.\""
     answer: 1
-    why: "The first leaks a private server name. The third is untrue, and the customer may think the order is lost."
+    why: "The text of the exception leaks a private server name. \"No order was found\" is untrue, and the customer may think the order is lost."
   - kind: explain
     id: 4-bad-data-7
     phase: Section check

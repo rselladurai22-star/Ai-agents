@@ -8,6 +8,8 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 const site = process.env.SITE ?? "http://localhost:3000";
 const shots = process.env.SHOTS;
 const dir = "content/lessons/01/exercises";
+/** Options are shown in a mixed order, and keep their number from the file. */
+const option = (i) => `.option:has(input[value="${i}"])`;
 const file = (id, name) => readFileSync(`${dir}/${id}/${name}.py`, "utf8");
 let failures = 0;
 const check = (name, ok, extra = "") => { if (!ok) failures++; console.log(`${ok ? "ok  " : "FAIL"} ${name} ${ok ? "" : extra}`); };
@@ -70,7 +72,7 @@ async function sectionOne({ page, shot, saved, open, type, press }) {
   await open();
   check("overview starts as not started", await seen(page.getByText("Not started")));
   await open("1-cannot-know");
-  await page.locator(".option").nth(0).click();
+  await page.locator(option(0)).first().click();
   await page.getByRole("button", { name: "Lock in my prediction" }).click();
   check("prediction shows the explanation", await seen(page.getByText("Not quite.")));
   check("the solution is hidden at first", await page.getByText(/Show the solution|Compare with our solution/).count() === 0 && await seen(page.locator("#s1-build").getByText("becomes available after 3 checks")));
@@ -140,7 +142,7 @@ async function projectsAndEvaluation({ page, shot, saved, open, type, press }) {
   const answers = [2, 1, 1, 0, 2, 1];
   await page.getByRole("button", { name: "Show the possible causes" }).click();
   const sets = page.locator("fieldset");
-  for (let i = 0; i < answers.length; i++) await sets.nth(i).locator(".option").nth(answers[i]).click();
+  for (let i = 0; i < answers.length; i++) await sets.nth(i).locator(option(answers[i])).click();
   for (const t of await page.locator("textarea").all()) await t.fill("My code sends the question; the model asks; my code runs it.");
   await page.reload();
   check("the evaluation survives a reload", (await page.locator("textarea").first().inputValue()).startsWith("My code"));
@@ -228,7 +230,7 @@ async function reviews({ page, shot, saved, type, press }) {
     const text = await main.locator("legend").innerText();
     const item = bank.flatMap((k) => k.items.map((i) => ({ ...i, skill: k.id }))).find((i) => i.options && text.replace(/\W+/g, "").startsWith(i.body.replace(/```(text)?/g, "").replace(/\W+/g, "").slice(0, 60)));
     if (!item) throw new Error(`unknown question: ${text}`);
-    await main.locator(".option").nth(right ? item.answer : (item.answer + 1) % 3).click();
+    await main.locator(option(right ? item.answer : (item.answer + 1) % 3)).click();
     await main.getByRole("button", { name: "Check my answer" }).click();
     return item;
   };
@@ -473,6 +475,9 @@ async function accounts({ page, shot, type, press }) {
   // The database no longer knows this person, as after restoring a copy from before they signed up. The other device still has their work.
   await form(page, "Sign in");
   await savedText(page);
+  const third = await learner();
+  await form(third.page, "Sign in");
+  await savedText(third.page);
   await page.getByText("Delete my account", { exact: true }).first().click();
   await page.getByLabel("Your password").fill(password);
   await page.getByRole("button", { name: "Delete my account" }).click();
@@ -486,6 +491,14 @@ async function accounts({ page, shot, type, press }) {
   await savedText(other.page);
   const back = await (await other.page.request.get(`${site}/api/export`)).json();
   check("an account that the database lost can be made again, with its work", back.name === name && back.results.length > 0 && back.drafts.some((d) => d.text?.includes("written offline")), JSON.stringify(back).slice(0, 300));
+  // The third device has newer work, and signs in to the account that was made again.
+  await third.page.goto(`${site}/lessons/1/1-cannot-know`);
+  await third.type("s1-build", "# only on the third device");
+  await form(third.page, "Sign in");
+  await savedText(third.page);
+  const joined = await (await third.page.request.get(`${site}/api/export`)).json();
+  check("signing in to an account that was made again keeps this device's work", joined.drafts.some((d) => d.text?.includes("only on the third device")) && joined.results.length > 0
+    && (await third.saved()).drafts["1:s1-build"].text.includes("only on the third device"), JSON.stringify(joined.drafts));
   await other.page.goto(`${site}/account`);
   await savedText(other.page);
   await other.page.getByText("Delete my account", { exact: true }).first().click();
@@ -511,7 +524,7 @@ async function wholeLesson({ page, open, type, press, shot }) {
       await box.getByRole("button", { name: "Save my marks" }).click();
       return seen(box.getByText("points, marked by you"));
     }
-    await box.locator(".option").nth(step.answer).click();
+    await box.locator(option(step.answer)).click();
     await box.getByRole("button", { name: /Lock in|Check my answer/ }).click();
     return seen(box.getByText("Correct."));
   };
@@ -537,7 +550,7 @@ async function wholeLesson({ page, open, type, press, shot }) {
   for (const c of [exam.build, exam.debug]) await type(c.id, file(c.id, "solution"));
   await page.getByRole("button", { name: "Show the possible causes" }).click();
   const sets = page.locator("fieldset");
-  for (const [i, q] of [exam.cause, ...exam.quiz].entries()) await sets.nth(i).locator(".option").nth(q.answer).click();
+  for (const [i, q] of [exam.cause, ...exam.quiz].entries()) await sets.nth(i).locator(option(q.answer)).click();
   for (const t of await page.locator("textarea").all()) await t.fill("My code sends the question, the model asks, and my code runs it.");
   await page.getByRole("button", { name: "Submit" }).click();
   await page.getByText("Mark your explanations").waitFor({ timeout: 60000 });
@@ -577,7 +590,7 @@ const stuckLearner = (page) => {
   const goTo = async (day, path) => { await page.clock.setSystemTime(new Date(`${day}T09:00:00`)); await page.goto(site + path); };
   const pick = async (id, choice) => {
     const box = page.locator(`[id="${id}"]`);
-    await box.locator(".option").nth(choice).click();
+    await box.locator(option(choice)).click();
     await box.getByRole("button", { name: "Check my answer" }).click();
   };
   const tools = lessonFile("2-describe").steps, extra = lessonFile("extra");

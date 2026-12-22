@@ -23,5 +23,65 @@
   "name": "the example in Section 2",
   "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
   "replace": "\"Look up one shop order by its number. Returns its status and expected delivery date. Use it when a customer asks where an order is, whether it has shipped or when it will arrive.\""
+ },
+ {
+  "name": "Look up one order: whether it has shipped and when it will arrive. Ord",
+  "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
+  "replace": "\"Look up one order: whether it has shipped and when it will arrive. Orders only, not refunds or policy.\""
+ },
+ {
+  "name": "Look up one order: whether it has shipped and when it will arrive. Not",
+  "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
+  "replace": "\"Look up one order: whether it has shipped and when it will arrive. Not to be used for refunds.\""
+ },
+ {
+  "name": "Look up one order: whether it has shipped and when it will arrive. It ",
+  "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
+  "replace": "\"Look up one order: whether it has shipped and when it will arrive. It does not process refunds.\""
+ },
+ {
+  "name": "Look up one order: whether it has shipped and when it will arrive. Nev",
+  "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
+  "replace": "\"Look up one order: whether it has shipped and when it will arrive. Never for refunds or shop policy.\""
+ },
+ {
+  "name": "Look up one order: whether it has shipped and when it will arrive. Thi",
+  "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
+  "replace": "\"Look up one order: whether it has shipped and when it will arrive. This is not a refund or policy tool.\""
+ },
+ {
+  "name": "Look up one order: whether it has shipped and when it will arrive. Do ",
+  "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
+  "replace": "\"Look up one order: whether it has shipped and when it will arrive. Do not pick it for refund questions.\""
+ },
+ {
+  "name": "Look up one order: whether it has shipped and when it will arrive. It ",
+  "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
+  "replace": "\"Look up one order: whether it has shipped and when it will arrive. It can't look up refunds or policy.\""
+ },
+ {
+  "name": "Look up one order: whether it has shipped and when it will arrive. Not",
+  "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
+  "replace": "\"Look up one order: whether it has shipped and when it will arrive. Not useful for refund policy or opening hours.\""
+ },
+ {
+  "name": "Look up one order: whether it has shipped and when it will arrive. Use",
+  "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
+  "replace": "\"Look up one order: whether it has shipped and when it will arrive. Use only for tracking, not refunds or opening hours.\""
+ },
+ {
+  "name": "Returns the shipping status and arrival date of one order, not refunds",
+  "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
+  "replace": "\"Returns the shipping status and arrival date of one order, not refunds.\""
+ },
+ {
+  "name": "Use this when a customer doesn't know where an order is, if it has shi",
+  "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
+  "replace": "\"Use this when a customer doesn't know where an order is, if it has shipped or when it will arrive.\""
+ },
+ {
+  "name": "Finds an order that has not arrived: where it is, whether it shipped a",
+  "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
+  "replace": "\"Finds an order that has not arrived: where it is, whether it shipped and when it will arrive.\""
  }
 ]

@@ -2,6 +2,7 @@
 import { useId, useState } from "react";
 import { record as save, saveDraft, useProgress } from "@/lib/progress";
 import type { Choice, Explain } from "@/lib/types";
+import { shownOrder } from "@/lib/order";
 import { Html } from "./Html";
 
 export function Options({ item, picked, onPick, reveal, disabled }: {
@@ -11,12 +12,12 @@ export function Options({ item, picked, onPick, reveal, disabled }: {
   return (
     <fieldset disabled={disabled}>
       <legend><Html html={item.body} /></legend>
-      {item.options.map((o, i) => {
+      {shownOrder(item).map((i) => {
         const mark = reveal ? (i === item.answer ? "right" : i === picked ? "wrong" : "") : "";
         return (
           <label key={i} className={`option ${mark}`}>
-            <input type="radio" name={name} checked={picked === i} onChange={() => onPick(i)} />
-            <span><Html html={o} inline />{mark && <em> {mark === "right" ? "Correct answer" : "Your answer"}</em>}</span>
+            <input type="radio" name={name} value={i} checked={picked === i} onChange={() => onPick(i)} />
+            <span><Html html={item.options[i]} inline />{mark && <em> {mark === "right" ? "Correct answer" : "Your answer"}</em>}</span>
           </label>
         );
       })}

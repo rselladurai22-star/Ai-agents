@@ -43,5 +43,75 @@
   "name": "outage: can't tell",
   "find": "The appointment system is unavailable. Please try again later.",
   "replace": "The system is down, so I can't tell whether the appointment exists. Try again later."
+ },
+ {
+  "name": "No appointment information is available right now because the system i",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "No appointment information is available right now because the system is down. Try again later."
+ },
+ {
+  "name": "No records can be read at the moment. Try again later.",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "No records can be read at the moment. Try again later."
+ },
+ {
+  "name": "The appointment system gave an invalid response. Try again later.",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "The appointment system gave an invalid response. Try again later."
+ },
+ {
+  "name": "We can't find that out right now. The appointment system is down. Try ",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "We can't find that out right now. The appointment system is down. Try again later."
+ },
+ {
+  "name": "The appointment system is down. Do not tell the customer that the appo",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "The appointment system is down. Do not tell the customer that the appointment doesn't exist. Ask them to try again later."
+ },
+ {
+  "name": "No appointment data could be loaded. Try again later.",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "No appointment data could be loaded. Try again later."
+ },
+ {
+  "name": "This is a problem with our system, not an invalid appointment number.",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "This is a problem with our system, not an invalid appointment number."
+ },
+ {
+  "name": "There is no appointment system available at the moment.",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "There is no appointment system available at the moment."
+ },
+ {
+  "name": "No appointment could be looked up, because the system is down. Try aga",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "No appointment could be looked up, because the system is down. Try again later."
+ },
+ {
+  "name": "No appointment details can be shown until the system is back. It is do",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "No appointment details can be shown until the system is back. It is down."
+ },
+ {
+  "name": "The order system is down. We are not processing requests at the moment",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "The order system is down. We are not processing requests at the moment."
+ },
+ {
+  "name": "Nothing could be confirmed, because the system is down. Try later.",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "Nothing could be confirmed, because the system is down. Try later."
+ },
+ {
+  "name": "There was an error processing your request because the system is down.",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "There was an error processing your request because the system is down. Try again later."
+ },
+ {
+  "name": "Our records can't be reached. Please come back in an hour.",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "Our records can't be reached. Please come back in an hour."
  }
 ]

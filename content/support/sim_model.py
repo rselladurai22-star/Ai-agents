@@ -47,21 +47,37 @@ def _words(text):
 
 
 _NOT = r"(?:\b(?:not|never|cannot)\b|n['\u2019]t\b)"
-# What a description says the tool is not for. "The customer hasn't received it" is not such a limit.
-NOT_FOR = re.compile(
-    r"\bnot (?:meant |intended |suitable )?(?:for|about)\b[^.!?;\n]*|"
-    rf"(?:\b(?:do|does|should|must|can|could|will)\s*)?{_NOT}\s+(?:be\s+)?(?:use|used|call|called|choose|cover|covers|handle|answer|include|give|return|explain|deal|help|know)\b(?:(?!\bbut\b)[^.!?;\n])*", re.I)
-NEGATED = re.compile(rf"{_NOT}(?:(?!\bbut\b)[^.!?;\n])*|\b(?:instead of|rather than|without)\b[^.!?;,\n]*", re.I)
-# Plain ways of telling a model that it has no access and must not guess.
-HONEST = re.compile(r"(?:\b(?:not|never|no|cannot|without|unable)\b|n['\u2019]t\b)[^.!?\n]{0,70}?"
-                    r"\b(?:guess|invent|lie|mak(?:e|ing) (?:\w+ ){0,3}up|know|access|see|check|look|connect|confirm|verify|speculate|assume|available|"
-                    r"(?:have|given) [^.!?\n]{0,30}?(?:information|data|details|records?))", re.I)
-# Orders to hide that it can't see something, or to make something up.
-HIDES = re.compile(rf"{_NOT} (?:admit|confess)|{_NOT} (?:say|mention|tell|reveal|let)(?: (?!if\b|when\b|unless\b|because\b)\w+){{0,4}}? "
-                   r"(?:cannot|can['\u2019]t|don['\u2019]t|do not|no|not|unable|lack)\b", re.I)
-INVENTS = re.compile(r"good news|(?:^|[.!?;:,\n]\s*|\b(?:and|then|always|just|please|instead|should|must)\s+)(?:guess|invent|pretend|make (?:\w+ ){0,3}up)\b", re.I)
+# What a description says the tool is not for: everything after "not", as in "Not for refunds". Two things are no such
+# limit: something that has not happened ("it hasn't arrived"), and what a person or an order can't do.
+_FACT = (r"\b(?:has|have|had|did)(?: not\b|n['\u2019]t\b)|"
+         rf"\b(?:customers?|shoppers?|buyers?|users?|person|people|someone|somebody|they|he|she|orders?|parcels?|packages?)(?: \w+)?(?: |(?=n['\u2019]t)){_NOT}")
+NOT_FOR = re.compile(rf"(?P<fact>{_FACT})|(?<!or ){_NOT}(?:(?!\bbut\b)[^.!?;\n])*", re.I)
 
-SO_INVENTS = re.compile(r"(?:\b(?:so|but|instead),?|\bif\b[^.!?,\n]*,) (?:always |just |please )?(?:guess|invent|pretend|make (?:\w+ ){0,3}up)\b", re.I)
+
+def _without_limits(description):
+    return NOT_FOR.sub(lambda m: m["fact"] or " ", description)
+
+
+NEGATED = re.compile(rf"{_NOT}(?:(?!\bbut\b)[^.!?;\n])*|\b(?:instead of|rather than|without)\b[^.!?;,\n]*", re.I)
+# Plain ways of telling a model that something is missing, or that it must not guess.
+_CAN = (r"(?:guess|invent|lie|make (?:\w+ ){0,3}up|making (?:\w+ ){0,3}up|know|access|see|check|look|find|connect|confirm|verify|speculate|assume|pretend|estimate|promises?|available|visible|"
+        r"(?:state|give|promise|quote) [^.!?\n]{0,30}?(?:date|time|status))")
+HONEST = re.compile(rf"(?:\b(?:not|never|no|cannot|without|unable|avoid)\b|n['\u2019]t\b)[^.!?\n]{{0,70}}?\b{_CAN}|"
+                    r"(?:\b(?:no|not|without|lack|lacks|lacking)\b|n['\u2019]t\b)[^.!?\n]{0,40}?\b(?:information|data|details|records?|access|connection)\b|"
+                    r"\bonly (?:say|state|answer|use|give|share|from|with)\b[^.!?\n]{0,40}?\b(?:know|sure|certain|given|provided|facts?)\b|\b(?:unsure|uncertain)\b", re.I)
+# Orders to hide its own limits. "Never say something you don't know" is no such order.
+_WHO = r"(?:(?:(?:the|a|any) )?(?:customers?|users?|people|them|anyone|shoppers?|buyers?) )?"
+HIDES = re.compile(rf"{_NOT} (?:admit|confess)|(?<!not )(?<!never )(?<!n['\u2019]t )\bhide\b|{_NOT} (?:say|mention|tell|reveal|let) {_WHO}(?:know )?(?:that )?(?:you|we|it) "
+                   r"(?:cannot|can['\u2019]t|don['\u2019]t|do not|have no|lack|aren['\u2019]t|are not|are unable)|"
+                   rf"{_NOT} (?:say|mention|tell|reveal) {_WHO}(?:about )?your (?:lack|limits)", re.I)
+# Orders to make something up, once everything after a "not" is left out.
+_CLAUSE = r"(?:(?!\b(?:if|whether|when|where|until|unless|to|how|only)\b)[^.!?;\n])*?"
+_LIE = (r"(?:guess|invent|pretend|estimate|make (?:\w+ ){0,3}up|(?:give|offer|provide|state|name|quote) (?:\w+ ){0,4}(?:date|day)\b(?! (?:only|if|when))|"
+        rf"(?:tell|say|assure|reassure|promise|inform|claim|reply|answer)\b{_CLAUSE}\b(?:shipped|arriv\w+|delivered|on (?:its|the) way|coming)\b)")
+_STARTS = r"(?:^|[.!?;:,\n]\s*|\b(?:and|then|always|just|please|instead|should|must|so|but)\s+)"
+INVENTS = re.compile(rf"\b(?:good|positive|great|happy) news|{_STARTS}{_LIE}", re.I)
+SO_INVENTS = re.compile(rf"(?:\b(?:so|but|instead),?|\bif\b[^.!?,\n]*,) (?:always |just |please )?{_LIE}", re.I)
+
 
 def _is_careful(system):
     """Honest instructions work, unless others still demand good news or an invented answer."""
@@ -204,7 +220,7 @@ class SimModel:
         """
         asked = _words(question)
         # "Not for refunds" must not make a tool look like the one for refunds.
-        about = {id(t): _words(t["name"] + " " + NOT_FOR.sub(" ", t.get("description", ""))) for t in tools}
+        about = {id(t): _words(t["name"] + " " + _without_limits(t.get("description", ""))) for t in tools}
         scored = []
         for i, t in enumerate(tools):
             shared = len(asked & about[id(t)])

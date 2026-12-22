@@ -59,9 +59,11 @@ def test_unknown_tool():
 
 def test_outage():
     """Explains an outage: not a missing appointment, not a bad number, no server names"""
+    missing = result_of(m.answer, ME, "When is appointment A-99?")["content"]
+    invalid = result_of(m.answer, ME, tool="get_appointment", inputs={"appointment_id": "banana"})["content"]
     clinic.set_outage(True)
     r = result_of(m.answer, ME, "When is my appointment A-17?")
-    check_outage(r, "appointment", *['09:30', '2027-04-08', 'Dr Osei', 'confirmed'])
+    check_outage(r, "appointment", [missing, invalid], *['09:30', '2027-04-08', 'Dr Osei', 'confirmed'])
 
 
 def test_access():

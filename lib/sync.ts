@@ -1,7 +1,7 @@
 "use client";
 import { useSyncExternalStore } from "react";
 import { getStored, setStored, subscribe, tooLong } from "./progress";
-import { type Answer, EMPTY, type Stored, asideCount, batchSize, have, nextBatch, receive, retryAside, sendAll, setAside } from "./stored";
+import { type Answer, EMPTY, type Stored, adopt, asideCount, batchSize, have, nextBatch, receive, retryAside, sendAll, setAside } from "./stored";
 import { wellFormed } from "./valid";
 
 /** Copies work between this browser and the database. Nobody has to sign in for that. */
@@ -117,13 +117,7 @@ export async function signIn(create: boolean, name: string, password: string, ke
   await syncNow();
   const { account } = await call("POST", create ? "/api/account" : "/api/session", { name, password, keep });
   await running;
-  setStored((s) => {
-    if (s.owner?.id === account.id) return { ...s, owner: account };
-    // Another person's work must never be added to an account. The one exception is a new account made for the
-    // learner whose work this is, after the site was restored from a copy that didn't have their old one.
-    if (!keep || (s.owner && !s.owner.guest && !create)) return { ...EMPTY, resets: s.resets + 1, owner: account };
-    return sendAll(s, account);
-  });
+  setStored((s) => adopt(s, account, { create, keep }));
   await syncNow();
 }
 

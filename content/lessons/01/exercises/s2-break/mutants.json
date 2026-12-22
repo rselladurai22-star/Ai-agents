@@ -1,0 +1,12 @@
+[
+ {
+  "name": "Look up any order, refund, policy or opening hours for a customer. Shi",
+  "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
+  "replace": "\"Look up any order, refund, policy or opening hours for a customer. Shipped, arrive.\""
+ },
+ {
+  "name": "Returns the status of one order.",
+  "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
+  "replace": "\"Returns the status of one order.\""
+ }
+]

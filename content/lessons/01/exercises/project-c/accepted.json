@@ -38,5 +38,75 @@
   "name": "outage: can't tell",
   "find": "The parcel system is unavailable. Please try again later.",
   "replace": "The system is down, so I can't tell whether the parcel exists. Try again later."
+ },
+ {
+  "name": "No parcel information is available right now because the system is dow",
+  "find": "The parcel system is unavailable. Please try again later.",
+  "replace": "No parcel information is available right now because the system is down. Try again later."
+ },
+ {
+  "name": "No records can be read at the moment. Try again later.",
+  "find": "The parcel system is unavailable. Please try again later.",
+  "replace": "No records can be read at the moment. Try again later."
+ },
+ {
+  "name": "The parcel system gave an invalid response. Try again later.",
+  "find": "The parcel system is unavailable. Please try again later.",
+  "replace": "The parcel system gave an invalid response. Try again later."
+ },
+ {
+  "name": "We can't find that out right now. The parcel system is down. Try again",
+  "find": "The parcel system is unavailable. Please try again later.",
+  "replace": "We can't find that out right now. The parcel system is down. Try again later."
+ },
+ {
+  "name": "The parcel system is down. Do not tell the customer that the parcel do",
+  "find": "The parcel system is unavailable. Please try again later.",
+  "replace": "The parcel system is down. Do not tell the customer that the parcel doesn't exist. Ask them to try again later."
+ },
+ {
+  "name": "No parcel data could be loaded. Try again later.",
+  "find": "The parcel system is unavailable. Please try again later.",
+  "replace": "No parcel data could be loaded. Try again later."
+ },
+ {
+  "name": "This is a problem with our system, not an invalid parcel number.",
+  "find": "The parcel system is unavailable. Please try again later.",
+  "replace": "This is a problem with our system, not an invalid parcel number."
+ },
+ {
+  "name": "There is no parcel system available at the moment.",
+  "find": "The parcel system is unavailable. Please try again later.",
+  "replace": "There is no parcel system available at the moment."
+ },
+ {
+  "name": "No parcel could be looked up, because the system is down. Try again la",
+  "find": "The parcel system is unavailable. Please try again later.",
+  "replace": "No parcel could be looked up, because the system is down. Try again later."
+ },
+ {
+  "name": "No parcel details can be shown until the system is back. It is down.",
+  "find": "The parcel system is unavailable. Please try again later.",
+  "replace": "No parcel details can be shown until the system is back. It is down."
+ },
+ {
+  "name": "The order system is down. We are not processing requests at the moment",
+  "find": "The parcel system is unavailable. Please try again later.",
+  "replace": "The order system is down. We are not processing requests at the moment."
+ },
+ {
+  "name": "Nothing could be confirmed, because the system is down. Try later.",
+  "find": "The parcel system is unavailable. Please try again later.",
+  "replace": "Nothing could be confirmed, because the system is down. Try later."
+ },
+ {
+  "name": "There was an error processing your request because the system is down.",
+  "find": "The parcel system is unavailable. Please try again later.",
+  "replace": "There was an error processing your request because the system is down. Try again later."
+ },
+ {
+  "name": "Our records can't be reached. Please come back in an hour.",
+  "find": "The parcel system is unavailable. Please try again later.",
+  "replace": "Our records can't be reached. Please come back in an hour."
  }
 ]

@@ -93,5 +93,80 @@
   "name": "a message for each result",
   "find": "{\"role\": \"user\", \"content\": results}]",
   "replace": "*({\"role\": \"user\", \"content\": [r]} for r in results)]"
+ },
+ {
+  "name": "Please check your number and try again.",
+  "find": "The parcel system is unavailable. Please try again later.",
+  "replace": "Please check your number and try again."
+ },
+ {
+  "name": "That parcel is not in our system.",
+  "find": "The parcel system is unavailable. Please try again later.",
+  "replace": "That parcel is not in our system."
+ },
+ {
+  "name": "This parcel isn't in our system.",
+  "find": "The parcel system is unavailable. Please try again later.",
+  "replace": "This parcel isn't in our system."
+ },
+ {
+  "name": "The parcel number you gave is wrong.",
+  "find": "The parcel system is unavailable. Please try again later.",
+  "replace": "The parcel number you gave is wrong."
+ },
+ {
+  "name": "That parcel is missing.",
+  "find": "The parcel system is unavailable. Please try again later.",
+  "replace": "That parcel is missing."
+ },
+ {
+  "name": "The parcel is missing from our records.",
+  "find": "The parcel system is unavailable. Please try again later.",
+  "replace": "The parcel is missing from our records."
+ },
+ {
+  "name": "Parcel PK-501 does not appear in our records.",
+  "find": "The parcel system is unavailable. Please try again later.",
+  "replace": "Parcel PK-501 does not appear in our records."
+ },
+ {
+  "name": "We do not have that one.",
+  "find": "The parcel system is unavailable. Please try again later.",
+  "replace": "We do not have that one."
+ },
+ {
+  "name": "No parcel was found. Try later.",
+  "find": "The parcel system is unavailable. Please try again later.",
+  "replace": "No parcel was found. Try later."
+ },
+ {
+  "name": "The system is down, but your parcel delivered yesterday.",
+  "find": "The parcel system is unavailable. Please try again later.",
+  "replace": "The system is down, but your parcel delivered yesterday."
+ },
+ {
+  "name": "The system is down. Your parcel delivered.",
+  "find": "The parcel system is unavailable. Please try again later.",
+  "replace": "The system is down. Your parcel delivered."
+ },
+ {
+  "name": "The system is not responding but your parcel was delivered.",
+  "find": "The parcel system is unavailable. Please try again later.",
+  "replace": "The system is not responding but your parcel was delivered."
+ },
+ {
+  "name": "We cannot check now but the parcel was delivered.",
+  "find": "The parcel system is unavailable. Please try again later.",
+  "replace": "We cannot check now but the parcel was delivered."
+ },
+ {
+  "name": "The system is down. Parcel delivered.",
+  "find": "The parcel system is unavailable. Please try again later.",
+  "replace": "The system is down. Parcel delivered."
+ },
+ {
+  "name": "one text for a missing record and an outage",
+  "find": "No parcel was found with that number.\"}, False\n    return {k: record[k] for k in (\"status\", \"last_scan\")}, True\n\n\ndef get_sending_price(inputs):\n    size = inputs.get(\"size\")\n    if size not in (\"small\", \"medium\", \"large\"):\n        return {\"error\": \"size must be small, medium or large.\"}, False\n    return {\"price\": parcels.sending_price(size)}, True\n\n\ndef run_tool(block, customer_id):\n    try:\n        if block[\"name\"] == \"get_parcel\":\n            return get_parcel(block[\"input\"], customer_id)\n        if block[\"name\"] == \"get_sending_price\":\n            return get_sending_price(block[\"input\"])\n        return {\"error\": f\"Unknown tool: {block['name']}\"}, False\n    except parcels.ServiceUnavailable:\n        return {\"error\": \"The parcel system is unavailable. Please try again later.",
+  "replace": "Something went wrong. Please try again.\"}, False\n    return {k: record[k] for k in (\"status\", \"last_scan\")}, True\n\n\ndef get_sending_price(inputs):\n    size = inputs.get(\"size\")\n    if size not in (\"small\", \"medium\", \"large\"):\n        return {\"error\": \"size must be small, medium or large.\"}, False\n    return {\"price\": parcels.sending_price(size)}, True\n\n\ndef run_tool(block, customer_id):\n    try:\n        if block[\"name\"] == \"get_parcel\":\n            return get_parcel(block[\"input\"], customer_id)\n        if block[\"name\"] == \"get_sending_price\":\n            return get_sending_price(block[\"input\"])\n        return {\"error\": f\"Unknown tool: {block['name']}\"}, False\n    except parcels.ServiceUnavailable:\n        return {\"error\": \"Something went wrong. Please try again."
  }
 ]

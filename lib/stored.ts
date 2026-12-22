@@ -187,6 +187,20 @@ export function receive(s: Stored, batch: Batch, got: Answer): Stored {
   }, batch);
 }
 
+/**
+ * What this browser keeps when someone signs in. `keep` is their choice about a
+ * guest's work, or about the work of the person who was here before.
+ */
+export function adopt(s: Stored, account: NonNullable<Stored["owner"]>, how: { create: boolean; keep: boolean }): Stored {
+  const before = s.owner && !s.owner.guest ? s.owner : null;
+  if (before?.id === account.id) return { ...s, owner: account };
+  // The same name with another id: the site was restored from an older copy, and the account was made again. It is the same person.
+  if (before && before.name === account.name && !how.create) return sendAll(s, account);
+  // Another person's work is never added without their tick, and only a new account can take it.
+  if (!how.keep || (before && !how.create)) return { ...EMPTY, resets: s.resets + 1, owner: account };
+  return sendAll(s, account);
+}
+
 /** An evaluation is stored as text, and may be damaged like anything else. */
 export function readExam(text: string | null | undefined): ExamState | null {
   try {

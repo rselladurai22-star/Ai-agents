@@ -140,7 +140,7 @@ steps:
       - "\"Order function.\""
       - "\"Returns the status and delivery date of one order. Use it when a customer asks if an order has shipped or when it will arrive.\""
     answer: 2
-    why: "The first describes how it works inside, which the model can't use. The third says what comes back and when to use it."
+    why: "The best one says what comes back and when to use it. The one about the order service describes how it works inside, which the model can't use."
   - kind: explain
     id: 2-describe-7
     phase: Section check

@@ -59,9 +59,11 @@ def test_unknown_tool():
 
 def test_outage():
     """Explains an outage: not a missing parcel, not a bad number, no server names"""
+    missing = result_of(m.answer, ME, "Where is parcel PK-999?")["content"]
+    invalid = result_of(m.answer, ME, tool="get_parcel", inputs={"parcel_id": "banana"})["content"]
     parcels.set_outage(True)
     r = result_of(m.answer, ME, "Where is parcel PK-501?")
-    check_outage(r, "parcel", *['in transit', 'Leeds depot', 'delivered'])
+    check_outage(r, "parcel", [missing, invalid], *['in transit', 'Leeds depot', 'delivered'])
 
 
 def test_access():

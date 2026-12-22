@@ -59,9 +59,11 @@ def test_unknown_tool():
 
 def test_outage():
     """Explains an outage: not a missing order, not a bad number, no server names"""
+    missing = result_of(m.answer, ME, "Where is order 9999?")["content"]
+    invalid = result_of(m.answer, ME, tool="get_order", inputs={"order_id": "banana"})["content"]
     shop.set_outage(True)
     r = result_of(m.answer, ME, "Where is order 1042?")
-    check_outage(r, "order", *['shipped', '2027-03-14', 'processing', 'delivered'])
+    check_outage(r, "order", [missing, invalid], *['shipped', '2027-03-14', 'processing', 'delivered'])
 
 
 def test_access():

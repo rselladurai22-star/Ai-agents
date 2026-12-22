@@ -98,5 +98,80 @@
   "name": "a message for each result",
   "find": "{\"role\": \"user\", \"content\": results}]",
   "replace": "*({\"role\": \"user\", \"content\": [r]} for r in results)]"
+ },
+ {
+  "name": "Please check your number and try again.",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "Please check your number and try again."
+ },
+ {
+  "name": "That appointment is not in our system.",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "That appointment is not in our system."
+ },
+ {
+  "name": "This appointment isn't in our system.",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "This appointment isn't in our system."
+ },
+ {
+  "name": "The appointment number you gave is wrong.",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "The appointment number you gave is wrong."
+ },
+ {
+  "name": "That appointment is missing.",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "That appointment is missing."
+ },
+ {
+  "name": "The appointment is missing from our records.",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "The appointment is missing from our records."
+ },
+ {
+  "name": "Appointment A-17 does not appear in our records.",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "Appointment A-17 does not appear in our records."
+ },
+ {
+  "name": "We do not have that one.",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "We do not have that one."
+ },
+ {
+  "name": "No appointment was found. Try later.",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "No appointment was found. Try later."
+ },
+ {
+  "name": "The system is down, but your appointment confirmed yesterday.",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "The system is down, but your appointment confirmed yesterday."
+ },
+ {
+  "name": "The system is down. Your appointment confirmed.",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "The system is down. Your appointment confirmed."
+ },
+ {
+  "name": "The system is not responding but your appointment was confirmed.",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "The system is not responding but your appointment was confirmed."
+ },
+ {
+  "name": "We cannot check now but the appointment was confirmed.",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "We cannot check now but the appointment was confirmed."
+ },
+ {
+  "name": "The system is down. Appointment confirmed.",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "The system is down. Appointment confirmed."
+ },
+ {
+  "name": "one text for a missing record and an outage",
+  "find": "No appointment was found with that number.\"}, False\n    return {k: record[k] for k in (\"status\", \"date\", \"time\", \"doctor\")}, True\n\n\ndef get_opening_hours(inputs):\n    day_type = inputs.get(\"day_type\")\n    if day_type not in (\"weekday\", \"saturday\", \"sunday\"):\n        return {\"error\": \"day_type must be weekday, saturday or sunday.\"}, False\n    return {\"opening_hours\": clinic.opening_hours(day_type)}, True\n\n\ndef run_tool(block, patient_id):\n    try:\n        if block[\"name\"] == \"get_appointment\":\n            return get_appointment(block[\"input\"], patient_id)\n        if block[\"name\"] == \"get_opening_hours\":\n            return get_opening_hours(block[\"input\"])\n        return {\"error\": f\"Unknown tool: {block['name']}\"}, False\n    except clinic.ServiceUnavailable:\n        return {\"error\": \"The appointment system is unavailable. Please try again later.",
+  "replace": "Something went wrong. Please try again.\"}, False\n    return {k: record[k] for k in (\"status\", \"date\", \"time\", \"doctor\")}, True\n\n\ndef get_opening_hours(inputs):\n    day_type = inputs.get(\"day_type\")\n    if day_type not in (\"weekday\", \"saturday\", \"sunday\"):\n        return {\"error\": \"day_type must be weekday, saturday or sunday.\"}, False\n    return {\"opening_hours\": clinic.opening_hours(day_type)}, True\n\n\ndef run_tool(block, patient_id):\n    try:\n        if block[\"name\"] == \"get_appointment\":\n            return get_appointment(block[\"input\"], patient_id)\n        if block[\"name\"] == \"get_opening_hours\":\n            return get_opening_hours(block[\"input\"])\n        return {\"error\": f\"Unknown tool: {block['name']}\"}, False\n    except clinic.ServiceUnavailable:\n        return {\"error\": \"Something went wrong. Please try again."
  }
 ]

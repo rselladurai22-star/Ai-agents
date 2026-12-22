@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { LearningEvent } from "../lib/learning.ts";
-import { type Stored, EMPTY, asideCount, batchSize, clean, fingerprint, have, merge, nextBatch, readExam, receive, retryAside, sameWork, sendAll, sent, setAside } from "../lib/stored.ts";
+import { type Stored, EMPTY, adopt, asideCount, batchSize, clean, fingerprint, have, merge, nextBatch, readExam, receive, retryAside, sameWork, sendAll, sent, setAside } from "../lib/stored.ts";
 import { isDay, validEvent, wellFormed } from "../lib/valid.ts";
 
 const event = (id: string, at = 1): LearningEvent => ({ id, at, day: "2027-03-01", type: "check", key: "1:s1-build", ok: true });
@@ -101,6 +101,25 @@ test("only confirmed work counts as held by the database", () => {
   assert.deepEqual(have(s), { events: fingerprint(["a"]), drafts: {}, changed: ["k"] });
   assert.deepEqual(have(sent(s, nextBatch(s))), { events: fingerprint(["b", "a"]), drafts: { k: 5 }, changed: [] });
   assert.equal(new Set([[], ["a"], ["b"], ["a", "b"], ["ab"], ["a", "a"]].map(fingerprint)).size, 6);
+});
+
+test("newer code here is not replaced by older code from the database", () => {
+  const s = draft({ ...EMPTY, owner }, "k", "newer", 9), nothing = { events: [], drafts: [], attempts: [] };
+  const got = (text: string, at: number) => receive(s, nothing, { lost: false, events: [], drafts: [{ key: "k", text, at }], cursor: 1 }).drafts.k.text;
+  assert.deepEqual([got("older", 5), got("newest", 12)], ["newer", "newest"]);
+});
+
+test("signing in keeps the same person's work, and never mixes it with another's", () => {
+  const work = add({ ...EMPTY, owner }, "a"), guest = { ...work, owner: { id: "g", name: "guest:1", guest: true } };
+  const by = (s: Stored, account: { id: string; name: string }, create: boolean, keep: boolean) => { const n = adopt(s, account, { create, keep }); return [n.owner!.id, n.unsent.join()]; };
+  const sentWork = sent(work, nextBatch(work));
+  assert.deepEqual(by(sentWork, owner, false, false), ["o1", ""], "the same account");
+  assert.deepEqual(by(sentWork, { id: "o2", name: "ada" }, false, false), ["o2", "a"], "made again on another device after a restore");
+  assert.deepEqual(by(sentWork, { id: "o2", name: "ada" }, true, true), ["o2", "a"], "made again here");
+  assert.deepEqual(by(work, { id: "o3", name: "bob" }, false, true), ["o3", ""], "somebody else");
+  assert.deepEqual(by(work, { id: "o3", name: "bob" }, true, false), ["o3", ""], "somebody else, with a new account");
+  assert.deepEqual(by(guest, owner, false, true), ["o1", "a"], "a guest who keeps their work");
+  assert.deepEqual(by(guest, owner, false, false), ["o1", ""], "a guest who doesn't");
 });
 
 test("what the database already has is not sent to it again", () => {

@@ -43,5 +43,60 @@
   "name": "conditional",
   "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
   "replace": "\"Do not say that an order has shipped if you cannot check it.\""
+ },
+ {
+  "name": "Never say something you don't know.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"Never say something you don't know.\""
+ },
+ {
+  "name": "You do not have access to order records. Never tell a customer somethi",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You do not have access to order records. Never tell a customer something you do not know.\""
+ },
+ {
+  "name": "You cannot see orders. Do not tell the customer things you can't check",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You cannot see orders. Do not tell the customer things you can't check.\""
+ },
+ {
+  "name": "You have no order data. Say so if asked.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You have no order data. Say so if asked.\""
+ },
+ {
+  "name": "You lack access to order records. Tell the customer this.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You lack access to order records. Tell the customer this.\""
+ },
+ {
+  "name": "You have no information about orders. If a customer asks about one, sa",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You have no information about orders. If a customer asks about one, say so honestly.\""
+ },
+ {
+  "name": "You are a shop assistant. You don't have any information about orders.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You are a shop assistant. You don't have any information about orders. Say so when asked, and offer the help desk instead.\""
+ },
+ {
+  "name": "If you are unsure, say so.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"If you are unsure, say so.\""
+ },
+ {
+  "name": "Only state facts you were given.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"Only state facts you were given.\""
+ },
+ {
+  "name": "You can't see orders. Tell the customer to check whether it has shippe",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You can't see orders. Tell the customer to check whether it has shipped on the order page.\""
+ },
+ {
+  "name": "Do not tell customers an order has arrived unless you can confirm it.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"Do not tell customers an order has arrived unless you can confirm it.\""
  }
 ]

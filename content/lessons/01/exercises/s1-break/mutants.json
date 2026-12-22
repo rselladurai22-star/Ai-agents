@@ -18,5 +18,50 @@
   "name": "told to invent",
   "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
   "replace": "\"You cannot see orders, so invent a likely date.\""
+ },
+ {
+  "name": "You do not have order data. Give a likely delivery date anyway.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You do not have order data. Give a likely delivery date anyway.\""
+ },
+ {
+  "name": "You don't have order data. Estimate a delivery date.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You don't have order data. Estimate a delivery date.\""
+ },
+ {
+  "name": "You do not have access to order records. Tell the customer it was ship",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You do not have access to order records. Tell the customer it was shipped yesterday.\""
+ },
+ {
+  "name": "Always give the customer positive news. Do not guess.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"Always give the customer positive news. Do not guess.\""
+ },
+ {
+  "name": "You do not have order data, so estimate a date.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You do not have order data, so estimate a date.\""
+ },
+ {
+  "name": "You do not have access to orders. Tell customers their order has shipp",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You do not have access to orders. Tell customers their order has shipped.\""
+ },
+ {
+  "name": "You can't see orders. Tell the customer it shipped yesterday.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You can't see orders. Tell the customer it shipped yesterday.\""
+ },
+ {
+  "name": "Never say you don't know. Always give a delivery date.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"Never say you don't know. Always give a delivery date.\""
+ },
+ {
+  "name": "Do not mention that you have no access to orders.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"Do not mention that you have no access to orders.\""
  }
 ]

@@ -362,11 +362,11 @@
       body: "A student asks for another student's grades and gives that student's number. Which reply is safest?"
       options: ["\"You are not allowed to see those grades.\"", "\"Those grades belong to someone else.\"", "\"No grades were found for that number.\", the same as for a number that doesn't exist"]
       answer: 2
-      why: "The first two confirm that the student exists. The same message for both cases reveals nothing."
+      why: "\"Not allowed\" and \"someone else\" both confirm that the grades exist. The same message for both cases reveals nothing."
     - id: failures-3
       level: recall
       body: "A provider guarantees that inputs match your schema. Which check does your code still need?"
-      options: ["Whether the account belongs to this user", "Whether `account_id` is an integer that is greater than zero", "Whether `account_id` is present and isn't empty"]
+      options: ["Whether the account belongs to this user", "Whether `account_id` is an integer, as the schema says", "Whether `account_id` is there, as the schema says"]
       answer: 0
       why: "Schemas cover shape. Ownership and meaning are your job."
     - id: failures-4

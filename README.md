@@ -63,7 +63,7 @@ Simulates learners over several weeks and checks that the right review comes bac
 npm run check:content
 ```
 
-Runs every exercise with Python 3: solutions must pass, starters must fail, and each deliberate mistake in `mutants.json` must be caught, while right answers in other words must pass. The right option may not be the longest, the shortest or the one in between too often, in any file or review level. Partly written versions must have blanks, and a replacement project must ask for the same things as the original.
+Runs every exercise with Python 3: solutions must pass, starters must fail, and each deliberate mistake in `mutants.json` must be caught, while right answers in other words must pass. The right option may not be the longest, the shortest or the one in between too often, in any file or review level. Options are shown in a mixed order (`lib/order.ts`), and a unit test checks that the right ones are spread evenly. Partly written versions must have blanks, and a replacement project must ask for the same things as the original.
 
 ```bash
 npm run check:browser
@@ -76,5 +76,6 @@ Works through the lesson in a real browser. One of the learners it plays complet
 - Anyone who can open the site can create an account. There is no invitation, email check or limit on new accounts.
 - Without an account, a learner is recognised by a cookie. If they clear it as well as the site's data, only the database still has their work, and they can't reach it.
 - Tests and solutions are sent to the browser, so a determined learner can read them. That is fine for self-study, but not for certificates.
+- Exercise tests can't understand every sentence. Where a learner writes free text (instructions, descriptions, error messages), the tests look for plain ways of saying what matters, and the failure message says what they looked for. An unusual sentence can still be misjudged. Every sentence known to have been misjudged is kept in `accepted.json` or `mutants.json`.
 - Learners mark their own written explanations against a rubric.
 - Suggestions follow fixed rules (`lib/adapt.ts`). Their starting values, such as offering help after two failed checks, still need tuning with real learners.
