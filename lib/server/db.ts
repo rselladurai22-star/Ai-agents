@@ -37,6 +37,17 @@ const SCHEMA = [
     at bigint not null,
     seq bigint not null,
     primary key (user_id, key))`,
+  // Every run and check, with the code as it was. Only ever added to.
+  `create table if not exists attempts (
+    user_id uuid not null references users on delete cascade,
+    id text not null,
+    at bigint not null,
+    key text not null,
+    kind text not null,
+    code text not null,
+    result jsonb not null,
+    primary key (user_id, id))`,
+  `create index if not exists attempts_key on attempts (user_id, key, at)`,
 ];
 
 async function open(): Promise<Db> {

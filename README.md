@@ -28,16 +28,16 @@ Then open http://localhost:3000. No API key is needed: the model in Lesson 1 is 
 | `content/lessons/01/exercises/` | One folder per coding task: `starter.py`, `solution.py`, `tests.py` and sometimes `mutants.json` |
 | `content/support/` | The simulated model, the pretend business systems and the test harness |
 | `lib/learning.ts` | The rules for reviews and skill status |
-| `lib/server/`, `app/api/` | Accounts and storage |
+| `lib/server/`, `app/api/` | The database, accounts and saving. The tables are in `lib/server/db.ts` |
 | `components/`, `lib/`, `app/` | The rest of the website |
 
 **Step ids are permanent.** Learners' results are stored under a step's `id`. Never change or reuse one after release.
 
 ## Accounts and data
 
-The course works without an account, and saves to the browser. Signing in copies the work to the server, so it follows the learner between devices.
+Everything a learner does is saved in a database, from the first click and without signing in: every answer, every run and check with the code as it was, evaluation answers, review results and unfinished work. A copy in the browser keeps the site working offline. Choosing a name and password lets the learner reach the same work from another device. The Account page has a link that downloads it all.
 
-By default the server keeps everything in the `.data` folder, with nothing to install. Back that folder up while the site is stopped. To use a PostgreSQL server instead, set `DATABASE_URL` before you start the site. Do that for any host that does not keep files between restarts. Tables are created on first use.
+The database is created the first time it is needed, in the `.data` folder, with nothing to install. Back that folder up while the site is stopped. To use a PostgreSQL server instead, set `DATABASE_URL` before you start the site. Do that for any host that does not keep files between restarts. Tables are created on first use.
 
 There is no reset by email. To give someone a new password (stop the site first if it uses `.data`):
 
@@ -65,12 +65,12 @@ Runs every exercise with Python 3: solutions must pass, starters must fail, and 
 npm run check:browser
 ```
 
-Works through the lesson in a real browser. It needs Playwright, and the built site running (`npm run build`, then `npm start`).
+Works through the lesson in a real browser. One of the learners it plays completes all of Lesson 1, passes the evaluation, returns the next day for reviews, and gets everything back from the database after the browser's copy is erased. It needs Playwright, and the built site running (`npm run build`, then `npm start`).
 
 ## Known limits
 
 - Anyone who can open the site can create an account. There is no invitation, email check or limit on new accounts.
-- An evaluation stays in the browser where it was started.
+- Without an account, a learner is recognised by a cookie. If they clear it as well as the site's data, only the database still has their work, and they can't reach it.
 - Tests and solutions are sent to the browser, so a determined learner can read them. That is fine for self-study, but not for certificates.
 - Learners mark their own written explanations against a rubric.
 - The review schedule reacts to results, but lessons do not adapt yet. That is the next step in the plan.

@@ -152,12 +152,14 @@ async function projectsAndEvaluation({ page, shot, saved, open, type, press }) {
   await page.getByRole("button", { name: "Start the other version" }).click();
   await page.evaluate(() => {
     const s = JSON.parse(localStorage.getItem("course-progress-v2"));
-    s.exam.startedAt -= 61 * 60 * 1000;
+    const exam = JSON.parse(s.drafts.$exam.text);
+    s.drafts.$exam = { text: JSON.stringify({ ...exam, startedAt: exam.startedAt - 61 * 60 * 1000 }), at: Date.now() + 1 };
+    s.unsentDrafts.push("$exam");
     localStorage.setItem("course-progress-v2", JSON.stringify(s));
   });
   await page.reload();
   await page.getByText("Mark your explanations").waitFor({ timeout: 60000 });
-  check("an expired attempt is submitted", (await saved()).exam.submitted === true);
+  check("an expired attempt is submitted", JSON.parse((await saved()).drafts.$exam.text).submitted === true);
 }
 
 async function layout({ page, shot, saved, open, type, press }) {
@@ -198,7 +200,12 @@ const lessonFile = (name) => YAML.parse(readFileSync(`content/lessons/01/${name}
 /** Results as if these sections had been finished on this day. */
 const finishedSections = (day, ...names) => names.flatMap((n) => lessonFile(n).steps).filter((s) => s.kind !== "read" && !s.optional)
   .map((s, i) => ({ id: `seed-${day}-${s.id}`, at: Date.parse(day) + i, day, type: s.kind === "code" ? "check" : "answer", key: `1:${s.id}`, ok: true }));
-const seed = (page, events) => page.evaluate((events) => localStorage.setItem("course-progress-v2", JSON.stringify({ events, unsent: events.map((e) => e.id) })), events);
+const seed = async (page, events) => {
+  // A new person in this browser. The script page has none of the site's own code running in it.
+  await page.goto(`${site}/py-worker.mjs`);
+  await page.context().clearCookies();
+  await page.evaluate((events) => localStorage.setItem("course-progress-v2", JSON.stringify({ events, unsent: events.map((e) => e.id) })), events);
+};
 
 async function reviews({ page, shot, saved, type, press }) {
   // 8. The right review on the right day
@@ -273,7 +280,7 @@ async function reviews({ page, shot, saved, type, press }) {
 
 async function oldProgress({ page, open, saved }) {
   // 9. Work saved by the first version of the site
-  await open();
+  await page.goto(`${site}/py-worker.mjs`);
   await page.evaluate(() => {
     localStorage.clear();
     localStorage.setItem("course-progress-v1", JSON.stringify({ steps: { "s1-build": { done: true, ok: true, attempts: 2 }, "s1-break": { done: true, attempts: 0, hints: 1, helped: true }, "1-cannot-know-0": { done: true, picked: 0, ok: false } },
@@ -352,8 +359,85 @@ async function accounts({ page, shot, type, press }) {
   await other.page.getByRole("heading", { name: "Create an account" }).waitFor();
 }
 
+async function wholeLesson({ page, open, type, press, shot }) {
+  // 11. All of Lesson 1, from the first page to the next day's reviews, then again from the database alone
+  const parts = lessonFile("lesson").parts;
+  const answer = async (step) => {
+    const box = page.locator(`[id="${step.id}"]`);
+    if (step.kind === "code") {
+      await type(step.id, file(step.id, "solution"));
+      await press(step.id, "Check");
+      return seen(box.getByText("Passed without help"));
+    }
+    if (step.kind === "explain") {
+      await box.locator("textarea").fill("I would explain it in my own words, with an example from my own work.");
+      await box.getByRole("button", { name: "Compare with a strong answer" }).click();
+      for (const tick of await box.locator(".why input").all()) await tick.check();
+      await box.getByRole("button", { name: "Save my marks" }).click();
+      return seen(box.getByText("points, marked by you"));
+    }
+    await box.locator(".option").nth(step.answer).click();
+    await box.getByRole("button", { name: /Lock in|Check my answer/ }).click();
+    return seen(box.getByText("Correct."));
+  };
+  await page.clock.setSystemTime(new Date("2027-03-01T09:00:00"));
+  await page.goto(`${site}/today`);
+  await page.locator("#work").getByRole("link").click();
+  let steps = 0, tasks = 0;
+  const failed = [];
+  for (const part of parts) {
+    await page.waitForURL(`**/lessons/1/${part}`);
+    for (const step of lessonFile(part).steps.filter((s) => s.kind !== "read" && !s.optional)) {
+      steps++;
+      if (step.kind === "code") tasks++;
+      if (!(await answer(step))) failed.push(step.id);
+    }
+    await page.locator(".next a").click();
+  }
+  check(`all ${steps} steps of the lesson can be completed`, !failed.length, failed.join(", "));
+
+  await page.waitForURL("**/evaluation");
+  await page.getByRole("button", { name: "Start the evaluation" }).click();
+  const exam = lessonFile("evaluation").versions[0];
+  for (const c of [exam.build, exam.debug]) await type(c.id, file(c.id, "solution"));
+  const sets = page.locator("fieldset");
+  for (const [i, q] of [exam.cause, ...exam.quiz].entries()) await sets.nth(i).locator(".option").nth(q.answer).click();
+  for (const t of await page.locator("textarea").all()) await t.fill("My code sends the question, the model asks, and my code runs it.");
+  await page.getByRole("button", { name: "Submit" }).click();
+  await page.getByText("Mark your explanations").waitFor({ timeout: 60000 });
+  for (const b of await page.locator(".why input").all()) await b.check();
+  await page.getByRole("button", { name: "See my result" }).click();
+  check("the evaluation is passed", await seen(page.getByText("Passed: 100%")));
+  await page.goto(`${site}/progress`);
+  await page.locator(".state").first().waitFor();
+  check("all five skills are Demonstrated", await page.locator(".state.demonstrated").count() === 5);
+
+  await page.clock.setSystemTime(new Date("2027-03-02T09:00:00"));
+  await page.goto(`${site}/today`);
+  check("the first reviews are due the next day", await seen(page.getByText("Review first")));
+  await shot("whole-lesson-day-2");
+  await page.waitForFunction(() => {
+    const s = JSON.parse(localStorage.getItem("course-progress-v2"));
+    return !s.unsent.length && !s.unsentDrafts.length && !s.unsentAttempts.length;
+  });
+  const before = await (await page.request.get(`${site}/api/export`)).json();
+  const runs = before.attempts.filter((a) => a.kind === "check");
+  check(`the database holds every result, without signing in`, before.results.length === steps + 1 && runs.length === tasks + 2 && runs.every((a) => a.result.passed && a.code.length > 50),
+    `${before.results.length} results for ${steps + 1}, ${runs.length} checks for ${tasks + 2}`);
+  check("the database holds the evaluation answers", before.attempts.some((a) => a.kind === "evaluation" && Object.keys(a.result.answers.explain).length === 2));
+
+  await page.goto(`${site}/py-worker.mjs`);
+  await page.evaluate(() => localStorage.clear());
+  await page.goto(`${site}/progress`);
+  check("everything comes back when the browser's copy is erased", await seen(page.locator(".state.demonstrated").nth(4)));
+  await open("1-cannot-know");
+  await page.locator("#s1-build").getByText("Earlier attempts").click();
+  check("earlier attempts can be opened", await seen(page.locator("#s1-build .attempts").getByText(/\d+ of \d+ tests passed/)));
+  await shot("attempts");
+}
+
 // The journeys do not depend on each other, so they run at the same time.
-await Promise.all([exercises, sectionOne, projectsAndEvaluation, layout, reviews, oldProgress, accounts].map(async (journey) => {
+await Promise.all([exercises, sectionOne, projectsAndEvaluation, layout, reviews, oldProgress, accounts, wholeLesson].map(async (journey) => {
   try { await journey(await learner()); } catch (e) { check(`${journey.name} finished`, false, String(e)); }
 }));
 check("no errors in the browser console", errors.length === 0, errors.join("\n"));

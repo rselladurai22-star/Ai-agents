@@ -17,7 +17,7 @@ export default async function LessonPage({ params }: Props) {
     <>
       <h1>{lesson.title}</h1>
       <p className="lead">{lesson.outcome}</p>
-      <p>About {hours} hours, in sessions of any length. Your code and answers are saved in this browser. <Link href="/account">Sign in</Link> to keep them on every device you use.</p>
+      <p>About {hours} hours, in sessions of any length. Every answer, run and check is saved as you go. <Link href="/account">Create an account</Link> to carry on from another device.</p>
       <Overview base={`/lessons/${number}`} lesson={lessonOutline(lesson)} />
       <h2>By the end you can</h2>
       <ul>{lesson.skills.map((s) => <li key={s}>{s}</li>)}</ul>

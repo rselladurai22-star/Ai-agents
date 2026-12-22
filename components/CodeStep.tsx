@@ -1,8 +1,9 @@
 "use client";
 import { useState } from "react";
-import { getProgress, record as save, saveDraft, useProgress } from "@/lib/progress";
+import { getProgress, record as save, saveAttempt, saveDraft, useProgress } from "@/lib/progress";
 import { runCode, runTests } from "@/lib/runner";
 import type { Code, RunResult, TestResult } from "@/lib/types";
+import { Attempts } from "./Attempts";
 import { Conversation } from "./Conversation";
 import { Editor } from "./Editor";
 import { Html } from "./Html";
@@ -34,15 +35,23 @@ export function CodeStep({ code, exam, review }: { code: Code; exam?: boolean; r
     setOut({});
     const text = getProgress().drafts[draftKey] ?? code.starter;
     try {
-      if (kind === "run") setOut({ run: await runCode(text) });
-      else {
+      if (kind === "run") {
+        const run = await runCode(text);
+        saveAttempt("run", code.key, text, { output: run.stdout, error: run.error });
+        setOut({ run });
+      } else {
         const tests = await runTests(text, code.tests);
         const passed = tests.every((t) => t.ok);
+        saveAttempt("check", code.key, text, { passed, tests: tests.map((t) => ({ name: t.label, ok: t.ok, message: t.message })) });
         if (lesson) save({ type: "check", key: code.key, ok: passed });
         else if (review && passed && !review.done) review.onResult(true);
         setOut({ tests });
       }
-    } catch (e) { setOut({ problem: (e as Error).message }); }
+    } catch (e) {
+      const problem = (e as Error).message;
+      saveAttempt(kind, code.key, text, { error: problem });
+      setOut({ problem });
+    }
     setBusy("");
   }
 
@@ -85,6 +94,7 @@ export function CodeStep({ code, exam, review }: { code: Code; exam?: boolean; r
       </div>
 
       <div className="bench">
+        {lesson && <Attempts taskKey={code.key} onUse={(text) => saveDraft(draftKey, text)} />}
         {code.support.map((f) => <details key={f.name} className="file"><summary>{f.name} (read only)</summary><pre tabIndex={0}>{f.source}</pre></details>)}
         <Editor value={source} onChange={(v) => { if (v !== source) saveDraft(draftKey, v); }} onRun={() => go("run")} label={`Python code for ${code.title}. Press Escape, then Tab, to leave the editor.`} />
         <div className="actions">

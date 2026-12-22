@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { when } from "@/lib/dates";
 import { type DueReview, type SkillOutline, passedEvaluation, planReviews } from "@/lib/learning";
-import { setStored, useProgress, useToday } from "@/lib/progress";
+import { setMinutes, useProgress, useToday } from "@/lib/progress";
 import { type LessonOutline, nextPart, partDone } from "@/lib/status";
 
 const LENGTHS = [30, 60, 120];
@@ -25,7 +25,7 @@ export function Today({ skills, lessons }: { skills: SkillOutline[]; lessons: Le
       <fieldset className="lengths">
         <legend>How long do you have?</legend>
         {LENGTHS.map((m) => (
-          <label key={m}><input type="radio" name="length" checked={p.minutes === m} onChange={() => setStored((s) => ({ ...s, minutes: m }))} />{m < 60 ? `${m} minutes` : m === 60 ? "1 hour" : `${m / 60} hours`}</label>
+          <label key={m}><input type="radio" name="length" checked={p.minutes === m} onChange={() => setMinutes(m)} />{m < 60 ? `${m} minutes` : m === 60 ? "1 hour" : `${m / 60} hours`}</label>
         ))}
       </fieldset>
 

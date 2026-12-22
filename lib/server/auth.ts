@@ -1,10 +1,13 @@
-import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from "node:crypto";
 import { db } from "./db.ts";
 
 const COST = { N: 2 ** 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
 const SESSION_DAYS = 90;
 const MAX_FAILURES = 10; // for one name, in 15 minutes
-export type Account = { id: string; name: string };
+/** A guest is a learner who has not chosen a name yet. Their work is stored like anyone else's. */
+export type Account = { id: string; name: string; guest: boolean };
+const GUEST = "guest:"; // no chosen name can contain a colon
+const toAccount = (row: { id: string; name: string }): Account => ({ id: row.id, name: row.name, guest: row.name.startsWith(GUEST) });
 
 const derive = (password: string, salt: Buffer) =>
   new Promise<Buffer>((resolve, reject) => scrypt(password.normalize("NFKC"), salt, 32, COST, (e, key) => (e ? reject(e) : resolve(key))));
@@ -30,7 +33,23 @@ export function problemWith(name: string, password: unknown): string | null {
 export async function createAccount(name: string, password: string): Promise<Account | null> {
   const { query } = await db();
   const [row] = await query("insert into users (name, password) values ($1, $2) on conflict (name) do nothing returning id, name", [name, await hashPassword(password)]);
-  return (row as Account) ?? null;
+  return row ? toAccount(row as Account) : null;
+}
+export async function createGuest(): Promise<Account> {
+  const [row] = await (await db()).query("insert into users (name, password) values ($1, 'none') returning id, name", [GUEST + randomUUID()]);
+  return toAccount(row as Account);
+}
+/** Turns a guest into a named account, keeping all their work. Null if the name is taken. */
+export async function nameGuest(guest: Account, name: string, password: string): Promise<Account | null> {
+  const { query } = await db();
+  const hash = await hashPassword(password);
+  try {
+    const [row] = await query("update users set name = $2, password = $3 where id = $1 and password = 'none' returning id, name", [guest.id, name, hash]);
+    return row ? toAccount(row as Account) : null;
+  } catch (e) {
+    if ((e as { code?: string }).code === "23505") return null;
+    throw e;
+  }
 }
 
 let decoy: Promise<string> | undefined;
@@ -39,12 +58,12 @@ export async function checkPassword(name: string, password: string): Promise<Acc
   await query("delete from failed_sign_ins where at < now() - interval '15 minutes'");
   const [{ n }] = await query("select count(*)::int as n from failed_sign_ins where name = $1", [name]);
   if (n >= MAX_FAILURES) return "wait";
-  const [user] = await query("select id, name, password from users where name = $1", [name]);
+  const [user] = await query("select id, name, password from users where name = $1 and password <> 'none'", [name]);
   // Do the same work for unknown names, so timing doesn't reveal who has an account.
   const good = await matches(password, user?.password ?? (await (decoy ??= hashPassword("no such account"))));
   if (user && good) {
     await query("delete from failed_sign_ins where name = $1", [name]);
-    return { id: user.id, name: user.name };
+    return toAccount(user as Account);
   }
   await query("insert into failed_sign_ins (name) values ($1)", [name]);
   return "wrong";
@@ -64,5 +83,10 @@ export async function accountFor(token: string | undefined): Promise<Account | n
   if (!token) return null;
   const [row] = await (await db()).query(
     "select u.id, u.name from sessions s join users u on u.id = s.user_id where s.token_hash = $1 and s.expires_at > now()", [tokenHash(token)]);
-  return (row as Account) ?? null;
+  return row ? toAccount(row as Account) : null;
+}
+/** Keeps someone who visits regularly signed in. */
+export async function renewSession(token: string) {
+  await (await db()).query(`update sessions set expires_at = now() + interval '${SESSION_DAYS} days' where token_hash = $1`, [tokenHash(token)]);
+  return SESSION_DAYS * 86_400;
 }

@@ -8,8 +8,8 @@ import { test } from "node:test";
 process.env.DATA_DIR = mkdtempSync(join(tmpdir(), "course-"));
 if (process.env.TEST_DATABASE_URL) process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
 else delete process.env.DATABASE_URL;
-const { accountFor, checkPassword, createAccount, endSession, startSession } = await import("../lib/server/auth.ts");
-const { sync } = await import("../lib/server/sync.ts");
+const { accountFor, checkPassword, createAccount, createGuest, nameGuest, endSession, startSession } = await import("../lib/server/auth.ts");
+const { attemptsAt, everything, moveWork, sync } = await import("../lib/server/sync.ts");
 const { db } = await import("../lib/server/db.ts");
 
 const event = (id: string, extra = {}) => ({ id, at: 1, day: "2027-03-01", type: "check", key: "1:s1-build", ok: true, ...extra });
@@ -74,12 +74,46 @@ test("one learner never receives another's work", async () => {
   assert.equal((await sync(b.id, { events: [event("same-id")] })).events.length, 1);
 });
 
+const attempt = (id: string, extra = {}) => ({ id, at: 5, key: "1:s1-build", kind: "check", code: "print(1)", result: { passed: false }, ...extra });
+
+test("every attempt is kept, with its code", async () => {
+  const { id } = await newUser("radia");
+  await sync(id, { attempts: [attempt("a1"), attempt("a2", { at: 6, code: "print('\0')", result: { output: "\0x" } })] });
+  await sync(id, { attempts: [attempt("a1", { code: "changed" })] });
+  const kept = await attemptsAt(id, "1:s1-build");
+  assert.deepEqual(kept.map((a) => [a.id, a.code]), [["a2", "print('')"], ["a1", "print(1)"]]);
+  assert.equal((await everything(id)).attempts.length, 2);
+});
+
+test("a guest's work is kept when they choose a name", async () => {
+  const guest = await createGuest();
+  assert.equal(guest.guest, true);
+  await sync(guest.id, { events: [event("e1")] });
+  assert.equal(await checkPassword(guest.name, "none"), "wrong", "nobody can sign in as a guest");
+  await newUser("taken");
+  assert.equal(await nameGuest(guest, "taken", "correct horse"), null);
+  const named = (await nameGuest(guest, "frances", "correct horse"))!;
+  assert.deepEqual(named, { id: guest.id, name: "frances", guest: false });
+  assert.deepEqual(await checkPassword("frances", "correct horse"), named);
+  assert.equal(await nameGuest(guest, "hijack", "correct horse"), null, "only a guest can be named");
+});
+
+test("a guest's work joins an account they already have, and reaches its other devices", async () => {
+  const [guest, user] = [await createGuest(), await newUser("katherine")];
+  const { cursor } = await sync(user.id, { events: [event("mine")], drafts: [{ key: "k", text: "newer", at: 9 }] });
+  await sync(guest.id, { events: [event("guest")], drafts: [{ key: "k", text: "older", at: 3 }], attempts: [attempt("a1")] });
+  await moveWork(guest.id, user.id);
+  const news = await sync(user.id, { cursor });
+  assert.deepEqual([news.events.map((e: any) => e.id), news.drafts], [["guest"], []]);
+  assert.equal((await attemptsAt(user.id, "1:s1-build")).length, 1);
+});
+
 test("deleting an account removes everything", async () => {
   const { id } = await newUser("tony");
-  await sync(id, { events: [event("e1")], drafts: [{ key: "k", text: "x", at: 1 }] });
+  await sync(id, { events: [event("e1")], drafts: [{ key: "k", text: "x", at: 1 }], attempts: [attempt("a1")] });
   const { query } = await db();
   await query("delete from users where id = $1", [id]);
-  for (const table of ["events", "drafts"]) assert.equal((await query(`select 1 from ${table} where user_id = $1`, [id])).length, 0);
+  for (const table of ["events", "drafts", "attempts"]) assert.equal((await query(`select 1 from ${table} where user_id = $1`, [id])).length, 0);
 });
 
 test("bad data is refused", async () => {
@@ -87,7 +121,7 @@ test("bad data is refused", async () => {
   for (const bad of [
     { events: "x" }, { events: [event("e", { day: "today" })] }, { events: [event("e", { type: "admin" })] }, { events: [event("e", { ok: "yes" })] },
     { events: [event("e", { key: "a\0b" })] }, { events: [null] }, { events: Array(501).fill(event("e")) }, { cursor: "1; drop table users" },
-    { drafts: [{ key: "k", text: "x".repeat(100_001), at: 1 }] }, { events: [{ ...event("e"), type: "eval" }] },
+    { drafts: [{ key: "k", text: "x".repeat(100_001), at: 1 }] }, { events: [{ ...event("e"), type: "eval" }] }, { attempts: [attempt("a", { kind: "x" })] }, { attempts: [attempt("a", { code: "x".repeat(100_001) })] },
   ]) await assert.rejects(sync(id, bad as any), { status: 400 });
 });
 

@@ -4,31 +4,31 @@ import { type Learning, type LearningEvent, type NewEvent, type SkillOutline, da
 import type { EvalScore, StepRecord } from "./types";
 
 /**
- * The learner's work, kept in this browser and copied to their account when
- * they are signed in (see sync.ts). Results are a list of events that is only
+ * The learner's work. It is kept in this browser so that the page is quick and
+ * works offline, and copied to the database within a second or two (see sync.ts). Results are a list of events that is only
  * added to. Everything on screen is calculated from it.
  */
 export type ExamState = {
   lesson: number; version: string; startedAt: number; submitted?: boolean; quiz: Record<number, number>; cause?: number; explain: Record<number, string>;
   result?: Omit<EvalScore, "explain" | "total" | "passed">;
 };
+/** One run or check, with the code as it was. Kept here only until it reaches the database. */
+export type Attempt = { id: string; at: number; key: string; kind: "run" | "check" | "evaluation"; code: string; result: Record<string, unknown> };
 type Draft = { text: string | null; at: number };
 export type Stored = {
-  owner: { id: string; name: string } | null;
+  owner: { id: string; name: string; guest?: boolean } | null;
   events: LearningEvent[];
   drafts: Record<string, Draft>;
-  /** Not yet copied to the account. */
-  unsent: string[]; unsentDrafts: string[];
+  /** Not yet copied to the database. */
+  unsent: string[]; unsentDrafts: string[]; unsentAttempts: Attempt[];
   cursor: number;
-  /** An evaluation stays in the browser where it was started. */
-  exam: ExamState | null;
-  /** Length of a study session. */
-  minutes: number;
 };
-export type Progress = Learning & Pick<Stored, "owner" | "exam" | "minutes"> & { drafts: Record<string, string>; lastReviewed?: string };
+/** Stored with the drafts, so that they are saved in the same way. */
+const EXAM = "$exam", MINUTES = "$minutes";
+export type Progress = Learning & Pick<Stored, "owner"> & { exam: ExamState | null; /** Length of a study session. */ minutes: number; drafts: Record<string, string>; lastReviewed?: string };
 
 const KEY = "course-progress-v2", OLD_KEY = "course-progress-v1";
-export const EMPTY: Stored = { owner: null, events: [], drafts: {}, unsent: [], unsentDrafts: [], cursor: 0, exam: null, minutes: 60 };
+export const EMPTY: Stored = { owner: null, events: [], drafts: {}, unsent: [], unsentDrafts: [], unsentAttempts: [], cursor: 0 };
 let stored: Stored | null = null;
 const listeners = new Set<() => void>();
 
@@ -36,7 +36,10 @@ export function getStored(): Stored {
   if (!stored) {
     try {
       const text = localStorage.getItem(KEY), old = localStorage.getItem(OLD_KEY);
-      stored = { ...EMPTY, ...(text ? JSON.parse(text) : old ? fromVersion1(JSON.parse(old)) : {}) };
+      const { exam, ...found } = text ? JSON.parse(text) : old ? fromVersion1(JSON.parse(old)) : {};
+      stored = { ...EMPTY, ...found };
+      // An unfinished evaluation used to have a place of its own.
+      if (exam) stored = withDrafts(stored!, { [EXAM]: JSON.stringify(exam) });
     } catch { stored = EMPTY; }
   }
   return stored!;
@@ -52,26 +55,36 @@ export function setStored(change: (s: Stored) => Stored) {
 
 // ---------- recording work ----------
 
-export function record(...added: NewEvent[]) {
+/** Give an id when doing the same thing on two devices must count once. */
+export function record(event: NewEvent, id = newId()) {
   setStored((s) => {
     // Never earlier than the last event, so a slow clock can't reorder them.
-    let at = Math.max(Date.now(), (s.events.at(-1)?.at ?? 0) + 1);
-    const day = dayOf(new Date());
-    const events = added.map((e) => ({ id: newId(), at: at++, day, ...e }) as LearningEvent);
-    return { ...s, events: [...s.events, ...events], unsent: [...s.unsent, ...events.map((e) => e.id)] };
+    const at = Math.max(Date.now(), (s.events.at(-1)?.at ?? 0) + 1);
+    return { ...s, events: [...s.events, { id, at, day: dayOf(new Date()), ...event }], unsent: [...s.unsent, id] };
   });
 }
 /** randomUUID needs https, and people may run this on a local network. */
 const newId = () => crypto.randomUUID?.() ?? [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
-/** null goes back to the starter code. Code written in an evaluation stays in this browser. */
-export const saveDraft = (key: string, text: string | null) =>
-  setStored((s) => ({
-    ...s, drafts: { ...s.drafts, [key]: { text, at: Math.max(Date.now(), (s.drafts[key]?.at ?? 0) + 1) } },
-    unsentDrafts: isLocal(key) || s.unsentDrafts.includes(key) ? s.unsentDrafts : [...s.unsentDrafts, key],
-  }));
-export const isLocal = (draftKey: string) => draftKey.startsWith("exam:");
-export const setExam = (exam: ExamState | null) => setStored((s) => ({ ...s, exam }));
+const MAX_CODE = 100_000, MAX_OUTPUT = 20_000, MAX_WAITING = 300;
+/** Keeps a copy of what was run and what happened. Very long output is cut short. */
+export function saveAttempt(kind: Attempt["kind"], key: string, code: string, result: Record<string, unknown>) {
+  const short = JSON.parse(JSON.stringify(result, (_, v) => (typeof v === "string" && v.length > MAX_OUTPUT ? `${v.slice(0, MAX_OUTPUT)}…` : v)));
+  const attempt: Attempt = { id: newId(), at: Date.now(), key, kind, code: code.slice(0, MAX_CODE), result: short };
+  // The browser has little room, so a very long time offline keeps only the latest.
+  setStored((s) => ({ ...s, unsentAttempts: [...s.unsentAttempts, attempt].slice(-MAX_WAITING) }));
+}
+
+function withDrafts(s: Stored, changes: Record<string, string | null>): Stored {
+  const drafts = { ...s.drafts };
+  for (const [key, text] of Object.entries(changes)) drafts[key] = { text, at: Math.max(Date.now(), (drafts[key]?.at ?? 0) + 1) };
+  return { ...s, drafts, unsentDrafts: [...new Set([...s.unsentDrafts, ...Object.keys(changes)])] };
+}
+/** null goes back to the starter code. */
+export const saveDrafts = (changes: Record<string, string | null>) => setStored((s) => withDrafts(s, changes));
+export const saveDraft = (key: string, text: string | null) => saveDrafts({ [key]: text });
+export const setMinutes = (minutes: number) => saveDraft(MINUTES, String(minutes));
+export const setExam = (exam: ExamState | null) => saveDraft(EXAM, exam && JSON.stringify(exam));
 
 // ---------- reading it ----------
 
@@ -86,7 +99,7 @@ export function getProgress(): Progress {
   const learning = view?.from.events === from.events && view.skills === skills ? view.learning : replay(from.events, skills);
   const drafts: Record<string, string> = {};
   for (const [key, d] of Object.entries(from.drafts)) if (d.text !== null) drafts[key] = d.text;
-  view = { from, skills, learning, value: { ...learning, owner: from.owner, exam: from.exam, minutes: from.minutes, drafts, lastReviewed: from.events.findLast((e) => e.type === "review")?.skill } };
+  view = { from, skills, learning, value: { ...learning, owner: from.owner, exam: drafts[EXAM] ? JSON.parse(drafts[EXAM]) : null, minutes: Number(drafts[MINUTES] ?? 60), drafts, lastReviewed: from.events.findLast((e) => e.type === "review")?.skill } };
   return view.value;
 }
 export function subscribe(l: () => void) {
@@ -109,7 +122,7 @@ function everyMinute(l: () => void) {
 // ---------- the first version kept totals instead of events ----------
 
 type Version1 = { steps?: Record<string, StepRecord>; drafts?: Record<string, string>; exam?: ExamState | null; evals?: EvalScore[] };
-function fromVersion1(old: Version1): Partial<Stored> {
+function fromVersion1(old: Version1): Partial<Stored> & { exam: ExamState | null } {
   const list: NewEvent[] = [];
   for (const [id, r] of Object.entries(old.steps ?? {})) {
     const key = `1:${id}`;
@@ -128,5 +141,5 @@ function fromVersion1(old: Version1): Partial<Stored> {
   const now = Date.now(), day = dayOf(new Date());
   const events = list.map((e, i) => ({ id: newId(), at: now + i, day, ...e }) as LearningEvent);
   const drafts = Object.fromEntries(Object.entries(old.drafts ?? {}).map(([k, text]) => [k.startsWith("exam:") ? `exam:1:${k.slice(5)}` : `1:${k}`, { text, at: now }]));
-  return { events, drafts, unsent: events.map((e) => e.id), unsentDrafts: Object.keys(drafts).filter((k) => !isLocal(k)), exam: old.exam ? { ...old.exam, lesson: 1 } : null };
+  return { events, drafts, unsent: events.map((e) => e.id), unsentDrafts: Object.keys(drafts), exam: old.exam ? { ...old.exam, lesson: 1 } : null };
 }

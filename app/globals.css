@@ -47,6 +47,7 @@ small, .note { color: var(--muted); font-size: .9rem; }
 .panel .button + .note { margin-top: .8rem; }
 .panel > .prose { margin-bottom: 1rem; }
 .page td:last-child::first-letter { text-transform: uppercase; }
+.attempts ul { list-style: none; padding: 0; margin: 0; max-height: 24rem; overflow: auto; } .attempts li summary { font-weight: 400; } .attempts pre { max-height: 15rem; }
 .remind { max-width: 52rem; } .remind:not(:has(p)) { background: none; padding: 0; }
 .progress { min-width: 58rem; } .progress tbody th { font-weight: 600; }
 .state { font-weight: 600; white-space: nowrap; } .state.demonstrated, .state.retained { color: var(--good); } .state.needs-review { color: var(--bad); } .state.not-started { color: var(--muted); font-weight: 400; }

@@ -1,9 +1,9 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getProgress, record, setExam, setStored, useProgress } from "@/lib/progress";
+import { getProgress, record, saveAttempt, saveDrafts, setExam, useProgress } from "@/lib/progress";
 import { runTests } from "@/lib/runner";
-import type { EvalScore, Lesson } from "@/lib/types";
+import type { EvalScore, Lesson, TestResult } from "@/lib/types";
 import { CodeStep } from "./CodeStep";
 import { Html } from "./Html";
 import { Options, RubricMarks } from "./Steps";
@@ -37,11 +37,16 @@ export function Evaluation({ lesson, evaluation, base }: { lesson: number; evalu
     setBusy(true);
     setProblem("");
     const grade = async (c: typeof v.build) => {
-      try { return await runTests(drafts[`exam:${c.key}`] ?? c.starter, c.tests); }
+      const code = drafts[`exam:${c.key}`] ?? c.starter;
+      const keep = (tests: Pick<TestResult, "name" | "label" | "ok">[]) => {
+        saveAttempt("check", c.key, code, { evaluation: true, passed: tests.every((t) => t.ok), tests: tests.map((t) => ({ name: t.label, ok: t.ok })) });
+        return tests;
+      };
+      try { return keep(await runTests(code, c.tests)); }
       catch (e) {
         // An endless loop is a failed answer. Python failing to load is our problem, not theirs.
         if (!(e as Error).message.startsWith("Stopped")) throw e;
-        return [{ name: "test_access", label: `${c.title}: ${(e as Error).message}`, ok: false }];
+        return keep([{ name: "test_access", label: `${c.title}: ${(e as Error).message}`, ok: false }]);
       }
     };
     try {
@@ -80,10 +85,8 @@ export function Evaluation({ lesson, evaluation, base }: { lesson: number; evalu
     const i = evaluation.versions.findIndex((v) => v.id === last);
     const v = evaluation.versions[(i + 1) % evaluation.versions.length];
     setTicks({});
-    setStored((s) => {
-      const drafts = Object.fromEntries(Object.entries(s.drafts).filter(([k]) => !k.startsWith("exam:")));
-      return { ...s, drafts, exam: { lesson, version: v.id, startedAt: Date.now(), quiz: {}, explain: {} } };
-    });
+    saveDrafts(Object.fromEntries(Object.keys(getProgress().drafts).filter((k) => k.startsWith("exam:")).map((k) => [k, null])));
+    setExam({ lesson, version: v.id, startedAt: Date.now(), quiz: {}, explain: {} });
     window.scrollTo(0, 0);
   }
 
@@ -95,8 +98,10 @@ export function Evaluation({ lesson, evaluation, base }: { lesson: number; evalu
     const total = PARTS.reduce((sum, x) => sum + parts[x.key] * WEIGHTS[x.key], 0);
     // Rounded first, so 80% on screen is always 80% for the rule.
     const score: EvalScore = { ...r, explain, total, passed: Math.round(total * 100) >= 80 && Object.values(parts).every((x) => Math.round(x * 100) >= 60) && r.access };
+    // The id stops one evaluation, open on two devices, from counting twice.
+    record({ type: "eval", score }, `eval-${lesson}-${exam!.startedAt}`);
+    saveAttempt("evaluation", `${lesson}:evaluation-${r.version}`, "", { answers: { cause: exam!.cause, quiz: exam!.quiz, explain: exam!.explain }, marks: ticks, score });
     setExam(null);
-    record({ type: "eval", score });
     window.scrollTo(0, 0);
   }
 

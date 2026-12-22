@@ -22,7 +22,7 @@ export function Frame({ skills }: { skills: SkillOutline[] }) {
       <nav aria-label="Main">
         {link("/today", <>Today{due > 0 && <span className="count">{due}<span className="sr"> {due === 1 ? "review" : "reviews"} due</span></span>}</>)}
         {link("/progress", "Progress")}
-        {link("/account", !p?.owner ? "Sign in" : status === "expired" ? "Sign in again" : status === "offline" || status === "refused" ? `${p.owner.name}: not synced` : p.owner.name)}
+        {link("/account", !p?.owner || p.owner.guest ? (status === "offline" || status === "refused" ? "Not saved to the database" : "Sign in") : status === "expired" ? "Sign in again" : status === "offline" || status === "refused" ? `${p.owner.name}: not synced` : p.owner.name)}
       </nav>
     </header>
   );

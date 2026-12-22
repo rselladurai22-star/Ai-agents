@@ -26,20 +26,25 @@ export function Account() {
   };
   const alert = <div aria-live="polite">{problem && <p className="status bad">{problem}</p>}</div>;
 
-  if (!p.owner || status === "expired") return (
+  const guest = !p.owner || p.owner.guest;
+  if (guest || status === "expired") return (
     <>
-      {p.owner && <p className="status bad">{MESSAGES.expired}</p>}
-      {!p.owner && <p className="lead">You can use the whole course without an account. With one, your work and review schedule follow you to any device.</p>}
+      {guest
+        ? <p className="lead">Your work is already being saved in the site’s database, without an account. Choose a name and password to reach it from another browser or device.</p>
+        : <p className="status bad">{MESSAGES.expired}</p>}
+      {guest && p.owner && status !== "saved" && <p aria-live="polite">{MESSAGES[status]}</p>}
       {alert}
       <div className="pair">
-        <Form title="Sign in" button="Sign in" busy={busy} name={p.owner?.name} onSubmit={(name, password, keep) => act(async () => {
-          if (p.owner && name.trim().toLowerCase() !== p.owner.name && !confirm(`This browser holds work by ${p.owner.name}. Signing in as someone else removes it from here, including anything not yet saved. Continue?`)) return;
+        <Form title="Sign in" button="Sign in" busy={busy} name={guest ? undefined : p.owner!.name} onSubmit={(name, password, keep) => act(async () => {
+          if (!guest && p.owner && name.trim().toLowerCase() !== p.owner.name && !confirm(`This browser holds work by ${p.owner.name}. Signing in as someone else removes it from here, including anything not yet saved. Continue?`)) return;
           await signIn(false, name, password, keep);
         })} />
-        {!p.owner && <Form title="Create an account" button="Create account" create busy={busy} onSubmit={(name, password, keep) => act(() => signIn(true, name, password, keep))} />}
+        {guest && <Form title="Create an account" button="Create account" create busy={busy} onSubmit={(name, password, keep) => act(() => signIn(true, name, password, keep))} />}
       </div>
+      {p.owner && guest && <p><a href="/api/export">Download everything saved for you</a></p>}
     </>
   );
+  if (!p.owner) return null;
   return (
     <>
       <div className="panel">
@@ -53,6 +58,7 @@ export function Account() {
             if (!lost || confirm(`${lost} Sign out anyway?`)) await signOut();
           })}>Sign out</button>
         </div>
+        <p><a href="/api/export">Download everything saved for you</a></p>
         <p className="note">Signing out removes your work from this browser. It stays in your account.</p>
       </div>
       <details>
