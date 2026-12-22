@@ -1,0 +1,13 @@
+---
+name: review-lesson
+description: Run the course's fixed four-round review of a lesson with four independent reviewers (business analyst, product owner, architect, QA) and a QA lead who gives the verdict. Use before any lesson is called finished, after large changes to a finished lesson, and whenever the user asks for a review of course content.
+---
+# Review a lesson
+
+The argument is the lesson number. The team and its rounds are fixed. Don't shorten or skip any. The person who asked for this review has agreed to a workflow with about 14 agents in total.
+
+1. **Automatic checks first.** Run `npm run typecheck`, `npm test`, `npm run check:content`, then `npm run build` and `npm run check:browser` against the built site. Fix failures. Reviewers' time is for what these can't see. Commit, so that there is a clean starting point, and note the commit.
+2. **Rounds 1 to 3, the audit.** Run the workflow `review-lesson` (`.claude/workflows/review-lesson.js`) with `{ "mode": "audit", "lesson": N, "scratch": "<absolute scratch folder>", "date": "<today>" }`. Change nothing in the repository while it runs.
+3. **Fix.** Fix every critical and major defect in `docs/reviews/lesson-NN.md`, and the minor ones unless there is a reason not to. Write that reason in the report. Where possible, add an automatic check that would have caught the defect. Run step 1 again and commit.
+4. **Round 4, the retest.** Run the workflow with `"mode": "retest"` and `"base"` set to the commit from step 1. If the verdict isn't PASS, fix and repeat this step.
+5. **Report** the verdict, what was found and fixed, and anything not tested. Never call a lesson finished without a PASS. You wrote the fixes, so you don't decide that they work.
