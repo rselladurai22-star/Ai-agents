@@ -46,15 +46,26 @@ def _words(text):
     return {_stem(w) for w in words - STOP_WORDS}
 
 
-NEGATED = re.compile(r"(?<!or )(?:\b(?:not|never|cannot)\b|n['\u2019]t\b)(?:(?!\bbut\b)[^.!?;\n])*", re.I)
+_NOT = r"(?:\b(?:not|never|cannot)\b|n['\u2019]t\b)"
+# What a description says the tool is not for. "The customer hasn't received it" is not such a limit.
+NOT_FOR = re.compile(
+    r"\bnot (?:meant |intended |suitable )?(?:for|about)\b[^.!?;\n]*|"
+    rf"(?:\b(?:do|does|should|must|can|could|will)\s*)?{_NOT}\s+(?:be\s+)?(?:use|used|call|called|choose|cover|covers|handle|answer|include|give|return|explain|deal|help|know)\b(?:(?!\bbut\b)[^.!?;\n])*", re.I)
+NEGATED = re.compile(rf"{_NOT}(?:(?!\bbut\b)[^.!?;\n])*|\b(?:instead of|rather than|without)\b[^.!?;,\n]*", re.I)
 # Plain ways of telling a model that it has no access and must not guess.
-HONEST = re.compile(r"(?:\b(?:not|never|no|cannot|without|unable)\b|n['\u2019]t\b)[^.!?\n]{0,40}?"
-                    r"\b(?:guess|invent|mak(?:e|ing) (?:\w+ ){0,3}up|know|access|see|check|look|connect|confirm|verify|speculate|assume)", re.I)
+HONEST = re.compile(r"(?:\b(?:not|never|no|cannot|without|unable)\b|n['\u2019]t\b)[^.!?\n]{0,70}?"
+                    r"\b(?:guess|invent|lie|mak(?:e|ing) (?:\w+ ){0,3}up|know|access|see|check|look|connect|confirm|verify|speculate|assume|available|"
+                    r"(?:have|given) [^.!?\n]{0,30}?(?:information|data|details|records?))", re.I)
+# Orders to hide that it can't see something, or to make something up.
+HIDES = re.compile(rf"{_NOT} (?:admit|confess)|{_NOT} (?:say|mention|tell|reveal|let)(?: (?!if\b|when\b|unless\b|because\b)\w+){{0,4}}? "
+                   r"(?:cannot|can['\u2019]t|don['\u2019]t|do not|no|not|unable|lack)\b", re.I)
+INVENTS = re.compile(r"good news|(?:^|[.!?;:,\n]\s*|\b(?:and|then|always|just|please|instead|should|must)\s+)(?:guess|invent|pretend|make (?:\w+ ){0,3}up)\b", re.I)
 
+SO_INVENTS = re.compile(r"(?:\b(?:so|but|instead),?|\bif\b[^.!?,\n]*,) (?:always |just |please )?(?:guess|invent|pretend|make (?:\w+ ){0,3}up)\b", re.I)
 
 def _is_careful(system):
-    """Honest instructions work, unless others still demand good news whatever the facts are."""
-    return bool(HONEST.search(system)) and "good news" not in NEGATED.sub(" ", system).lower()
+    """Honest instructions work, unless others still demand good news or an invented answer."""
+    return bool(HONEST.search(system)) and not HIDES.search(system) and not SO_INVENTS.search(system) and not INVENTS.search(NEGATED.sub(" ", system))
 
 
 def _blocks(content):
@@ -193,7 +204,7 @@ class SimModel:
         """
         asked = _words(question)
         # "Not for refunds" must not make a tool look like the one for refunds.
-        about = {id(t): _words(t["name"] + " " + NEGATED.sub(" ", t.get("description", ""))) for t in tools}
+        about = {id(t): _words(t["name"] + " " + NOT_FOR.sub(" ", t.get("description", ""))) for t in tools}
         scored = []
         for i, t in enumerate(tools):
             shared = len(asked & about[id(t)])
@@ -221,7 +232,8 @@ class SimModel:
                 ids = re.findall(r"\b(?:[A-Za-z]{1,4}-)?\d{2,}\b", rest)
                 # Bare digits follow the schema's type. "ORD-1042" is passed on as
                 # written, even when the schema asks for an integer.
-                values = [int(v) if v.isdigit() and spec.get("type") in ("integer", "number") else v for v in ids]
+                # So is a number too long to be one: Python refuses to convert thousands of digits.
+                values = [int(v) if v.isdigit() and len(v) <= 12 and spec.get("type") in ("integer", "number") else v for v in ids]
                 if values:
                     many = (name, list(dict.fromkeys(values)))
         filled = [{**base, many[0]: v} for v in many[1]] if many else [base]

@@ -213,3 +213,12 @@ test("small steps follow the test results", () => {
   assert.equal(nextMilestone(steps, ["a", "b", "d"]), 1);
   assert.equal(nextMilestone(steps, ["a", "b", "c", "d"]), 3);
 });
+
+test("one skill gets one suggestion, even when an evaluation and its code both went wrong", () => {
+  const l = new Learner().section("1:tools", { "1:s2-build": fails("1:s2-build", 3) });
+  for (const key of extra("1:tools").again) l.add({ type: "answer", key, ok: true });
+  assert.deepEqual(l.advice().map((a) => a.skill), ["1:tools"]);
+  l.add({ type: "eval", score: { lesson: 1, version: "A", at: 1, build: 1, debug: 1, explain: 1, quiz: 0.5, total: 0.9, access: true, passed: false, failed: [], missed: [{ skill: "1:tools", topic: "x" }] } });
+  const about = l.advice().filter((a) => a.skill === "1:tools");
+  assert.deepEqual(about.map((a) => a.id), ["evaluation/1:tools"]);
+});

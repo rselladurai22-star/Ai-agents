@@ -1,8 +1,8 @@
 "use client";
 import { useSyncExternalStore } from "react";
 import { getStored, setStored, subscribe, tooLong } from "./progress";
-import { EMPTY, type Stored, asideCount, batchSize, have, nextBatch, retryAside, sendAll, sent, setAside } from "./stored";
-import { validDraft, validEvent, wellFormed } from "./valid";
+import { type Answer, EMPTY, type Stored, asideCount, batchSize, have, nextBatch, receive, retryAside, sendAll, setAside } from "./stored";
+import { wellFormed } from "./valid";
 
 /** Copies work between this browser and the database. Nobody has to sign in for that. */
 type Status = "saved" | "saving" | "offline" | "expired" | "refused";
@@ -48,7 +48,7 @@ async function run() {
       const long = batch.drafts.filter((d) => d.text !== null && tooLong(d.text));
       if (long.length) { setStored((s) => setAside(s, { events: [], drafts: long, attempts: [] })); continue; }
       const ids = new Set(batch.events);
-      let got;
+      let got: Answer;
       try {
         got = await call("POST", "/api/sync", { account: owner.id, cursor, events: state.events.filter((e) => ids.has(e.id)), drafts: batch.drafts, attempts: batch.attempts, have: have(state) });
       } catch (e) {
@@ -69,17 +69,9 @@ async function run() {
       }
       setStored((s) => {
         if (s.owner?.id !== owner.id) return s; // signed out while waiting
-        const known = new Set(s.events.map((e) => e.id));
-        const added = got.events.filter((e: { id: string }) => validEvent(e) && !known.has(e.id));
-        const merged = { ...s.drafts };
-        for (const d of got.drafts) if (validDraft(d) && d.at > (merged[d.key]?.at ?? -1)) merged[d.key] = { text: d.text, at: d.at };
-        return sent({
-          ...s, cursor: Math.max(s.cursor, got.cursor), drafts: merged,
-          // Every device replays in the same order, so they all agree on what is due.
-          events: added.length ? [...s.events, ...added].sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1)) : s.events,
-        }, batch);
+        return receive(s, batch, got);
       });
-      // It has less than it once confirmed, so it was restored from an older copy.
+      // It no longer holds what it once confirmed, so it was restored from an older copy.
       if (got.lost && !restarted) restart(owner.id, owner);
     } while (pending());
     setStatus("saved");
@@ -120,15 +112,16 @@ export function startSync() {
 /** Work done here before signing in. */
 export const hasGuestWork = () => { const s = getStored(); return (!s.owner || !!s.owner.guest) && s.events.length + Object.keys(s.drafts).length > 0; };
 
-export async function signIn(create: boolean, name: string, password: string, keepGuestWork: boolean) {
+export async function signIn(create: boolean, name: string, password: string, keep: boolean) {
   await running;
   await syncNow();
-  const { account } = await call("POST", create ? "/api/account" : "/api/session", { name, password, keep: keepGuestWork });
+  const { account } = await call("POST", create ? "/api/account" : "/api/session", { name, password, keep });
   await running;
   setStored((s) => {
     if (s.owner?.id === account.id) return { ...s, owner: account };
-    // Another person's work must never be added to this account.
-    if ((s.owner && !s.owner.guest) || !keepGuestWork) return { ...EMPTY, resets: s.resets + 1, owner: account };
+    // Another person's work must never be added to an account. The one exception is a new account made for the
+    // learner whose work this is, after the site was restored from a copy that didn't have their old one.
+    if (!keep || (s.owner && !s.owner.guest && !create)) return { ...EMPTY, resets: s.resets + 1, owner: account };
     return sendAll(s, account);
   });
   await syncNow();

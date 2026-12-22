@@ -8,5 +8,10 @@
   "name": "extra fields sent",
   "find": "{\"status\": order[\"status\"],",
   "replace": "{\"items\": order[\"items\"], \"status\": order[\"status\"],"
+ },
+ {
+  "name": "a message for each result",
+  "find": "messages.append({\"role\": \"user\", \"content\": results})",
+  "replace": "messages += [{\"role\": \"user\", \"content\": [r]} for r in results]"
  }
 ]

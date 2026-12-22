@@ -2,7 +2,7 @@ import json
 
 import shop
 import your_code as m
-from checks import check_error
+from checks import check_error, check_outage
 from sim_model import SimModel, call
 
 FACTS = ["processing", "shipped", "cancelled", "delivered", "2027-"]
@@ -23,11 +23,9 @@ def test_flag():
 
 def test_outage():
     """An outage gives a clear error that differs from a missing order"""
-    missing = m.lookup(call("get_order", {"order_id": 9999}))["content"]
     shop.set_outage(True)
     r = m.lookup(call("get_order", {"order_id": 1042}))
-    check_error(r, *FACTS)
-    assert r["content"] != missing, "An outage is not a missing order. Say something different."
+    check_outage(r, "order", *FACTS)
 
 
 def test_no_internals():
@@ -35,7 +33,7 @@ def test_no_internals():
     shop.set_outage(True)
     model = SimModel()
     m.ask(model, "Where is order 1042?")
-    assert "internal" not in json.dumps(model.requests), "The raw exception text names a private server."
+    assert ".internal" not in json.dumps(model.requests), "The raw exception text names a private server."
 
 
 def test_still_works():

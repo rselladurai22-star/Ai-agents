@@ -27,4 +27,4 @@ def test_outage():
     """An outage is reported without naming a server"""
     garage.set_outage(True)
     data, ok = m.repair_result({"job_id": 2201}, "O-7")
-    assert ok is False and "unavailable" in data["error"].lower() and "internal" not in data["error"], f"Got: {data!r}"
+    assert ok is False and "unavailable" in data["error"].lower() and ".internal" not in data["error"], f"Got: {data!r}"

@@ -43,6 +43,15 @@ export function Account() {
         })} />
         {guest && <Form title="Create an account" button="Create account" create busy={busy} onSubmit={(name, password, keep) => act(() => signIn(true, name, password, keep))} />}
       </div>
+      {!guest && <details>
+        <summary>I’m sure of my password, but it no longer works</summary>
+        <p>That happens when this site was restored from a copy made before you had an account. Your work is still in this browser. Create the account again to save it.</p>
+        <Form title="Create my account again" button="Create account" create busy={busy} name={p.owner!.name} work={`by ${p.owner!.name} `}
+          onSubmit={(name, password, keep) => act(async () => {
+            if (!keep && !confirm(`Without the tick, the work by ${p.owner!.name} is removed from this browser. Continue?`)) return;
+            await signIn(true, name, password, keep);
+          })} />
+      </details>}
       {p.owner && guest && <p><a href="/api/export">Download everything saved for you</a></p>}
     </>
   );
@@ -80,8 +89,8 @@ export function Account() {
   );
 }
 
-function Form({ title, button, create, busy, name, onSubmit }: {
-  title: string; button: string; create?: boolean; busy: boolean; name?: string; onSubmit: (name: string, password: string, keepGuestWork: boolean) => void;
+function Form({ title, button, create, busy, name, work, onSubmit }: {
+  title: string; button: string; create?: boolean; busy: boolean; name?: string; /** Whose work is here, when it isn’t a guest’s. */ work?: string; onSubmit: (name: string, password: string, keep: boolean) => void;
 }) {
   return (
     <form className="panel" onSubmit={(e) => {
@@ -93,7 +102,7 @@ function Form({ title, button, create, busy, name, onSubmit }: {
       <label className="field">Name<input name="name" defaultValue={name} required autoComplete="username" autoCapitalize="none" spellCheck={false} /></label>
       <label className="field">Password<input name="password" type="password" required minLength={create ? 10 : undefined} autoComplete={create ? "new-password" : "current-password"} /></label>
       {create && <p className="note">At least 10 characters. There is no email reset yet, so keep it somewhere safe.</p>}
-      {hasGuestWork() && <label className="keep"><input type="checkbox" name="keep" defaultChecked /> Add the work in this browser to {create ? "my new" : "my"} account. If you untick this, it is deleted.</label>}
+      {(work || hasGuestWork()) && <label className="keep"><input type="checkbox" name="keep" defaultChecked /> Add the work {work}in this browser to {create ? "my new" : "my"} account. {work ? "Untick this if you are someone else." : "If you untick this, it is deleted."}</label>}
       <button className="primary" disabled={busy}>{button}</button>
     </form>
   );

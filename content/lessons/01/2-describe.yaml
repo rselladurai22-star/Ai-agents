@@ -13,7 +13,7 @@ steps:
     options:
       - "It connects to your database using the tool's description, and runs the function itself."
       - "It returns a structured request, and your code decides whether to run it."
-      - "It writes Python code, which the API runs for you."
+      - "It writes Python code for the task, which the API runs for you before it replies."
     answer: 1
     why: |
       The model can only produce output. A tool call is a piece of structured output that says *"please run get_order with 1042"*. **Your code** receives that request, checks it and runs it, or refuses. This one fact drives most of the design and security decisions in this course.
@@ -26,7 +26,7 @@ steps:
       ```json
       {
         "name": "get_order",
-        "description": "Look up one shop order by its number. Returns its status and expected delivery date. Use it when a customer asks where an order is or when it will arrive.",
+        "description": "Look up one shop order by its number. Returns its status and expected delivery date. Use it when a customer asks where an order is, whether it has shipped or when it will arrive.",
         "input_schema": {
           "type": "object",
           "properties": {
@@ -116,7 +116,7 @@ steps:
     hints:
       - "Rename the tool and its input so that they make sense without any other context."
       - "Use the customers' words: status, shipped, arrive."
-      - "Leave out words such as 'refund' and 'policy', and the word 'any'. Say that it needs an order number."
+      - "Say that it needs an order number, and leave out the word 'any'. You can also say what it is not for, such as 'Not for refunds or opening hours.'"
   - kind: quiz
     id: 2-describe-4
     phase: Section check
@@ -138,7 +138,7 @@ steps:
     options:
       - "\"Calls GET /v2/orders/{id} on the order service using the shared client.\""
       - "\"Order function.\""
-      - "\"Returns the status and delivery date of one order. Use it when a customer asks where an order is.\""
+      - "\"Returns the status and delivery date of one order. Use it when a customer asks if an order has shipped or when it will arrive.\""
     answer: 2
     why: "The first describes how it works inside, which the model can't use. The third says what comes back and when to use it."
   - kind: explain

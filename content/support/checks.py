@@ -34,14 +34,48 @@ def result_of(answer, person, question=None, tool=None, inputs=None):
     return sent[0]
 
 
+_NEGATIVE = re.compile(r"(?:\b(?:not|never|cannot|no|nothing|unable|failed|whether|if)\b|n['\u2019]t\b)[^.!?;,\n]*", re.I)
+
+
+def _states(content, fact):
+    """Does this text claim the fact? "Status: processing" does. "A problem processing the request" does not."""
+    if re.search(r"[\dA-Z]", fact):
+        return fact in content
+    said = _NEGATIVE.sub(" ", content)
+    return re.search(rf"(?:\b(?:is|was|been|be|being|has|already|probably|now|status|and)\b|[:=])[\s\"':=]*(?:\w+ )?{re.escape(fact)}\b"
+                     r"(?=\s*(?:[.,;!?\"'})\]]|$|(?:and|on|at|by|to|yesterday|today|tomorrow)\b))", said, re.I) is not None
+
+
 def check_error(result, *facts):
-    """An error result is marked, says something, and holds none of these facts."""
+    """An error result is marked, says something, and states none of these facts."""
     content = str(result.get("content", ""))
     assert result.get("is_error") is True, f"Mark it with is_error: True. Got: {result!r}"
     assert len(re.findall(r"[A-Za-z]{2,}", content)) >= 3, f"Say what went wrong. Got: {content!r}"
-    assert "internal" not in content, "The raw exception text names a private server."
-    found = [f for f in facts if f in content]
+    assert ".internal" not in content, "The raw exception text names a private server."
+    found = [f for f in facts if _states(content, f)]
     assert not found, f"An error must not contain facts such as {found[0]!r}. Got: {content!r}"
+
+
+_NOT_FOUND = re.compile(
+    r"(?:\bnot|n['\u2019]t|\bcannot|\bunable to) (?:be )?(?:find|found|locate|located)\b(?! out)|\bno such\b|\bnothing (?:was |could be )?found\b|"
+    r"(?:\bnot|n['\u2019]t|no longer) exists?\b|\bno (?:matching )?(?:order|appointment|parcel|record|match)(?:es|s)?\b|\bfound no\b|\bunknown (?:order|appointment|parcel)\b", re.I)
+_BAD_NUMBER = re.compile(r"\binvalid\b|(?:\bnot|n['\u2019]t) (?:an? )?(?:valid|recogni[sz]ed|real)\b|\bnumber (?:is|was|looks) (?:wrong|incorrect)\b", re.I)
+
+
+def check_outage(result, thing, *facts):
+    """An outage is an error of its own, however it is worded: not a missing record, and not a bad number."""
+    check_error(result, *facts)
+    content = re.sub(r"(?:does not|doesn['\u2019]t) mean[^.!?;]*", "", str(result["content"]))
+    article = "an" if thing[0] in "aeiou" else "a"
+    assert not _NOT_FOUND.search(content), f"An outage is not a missing {thing}: nobody could look. Say something different. Got: {content!r}"
+    assert not _BAD_NUMBER.search(content), f"An outage is not {article} {thing} number that is wrong. Say something different. Got: {content!r}"
+
+
+def check_together(model):
+    """All the results go back in one message, right after the requests they answer."""
+    asked, last = model.requests[1]["messages"][-2:]
+    calls = [b for b in asked["content"] if isinstance(b, dict) and b.get("type") == "tool_use"] if asked["role"] == "assistant" else []
+    assert calls and len(calls) == len(results_sent(model)) and last["role"] == "user", "Send all the results in one user message, not in a message each."
 
 
 def same_setup(model):

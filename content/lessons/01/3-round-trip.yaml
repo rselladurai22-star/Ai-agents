@@ -120,7 +120,7 @@ steps:
     id: 3-round-trip-6
     phase: Section check
     body: "Which bug is hardest to notice in production?"
-    options: ["A missing `tool_result`", "`content` sent as a dictionary instead of text", "Two valid results with their ids swapped"]
+    options: ["A missing `tool_result` for one of the requests", "`content` sent as a dictionary instead of text", "Two valid results with their ids swapped"]
     answer: 2
     why: "The first two are rejected straight away. Swapped ids give a normal-looking answer that is wrong."
   - kind: explain

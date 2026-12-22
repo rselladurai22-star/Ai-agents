@@ -41,7 +41,7 @@ Then open http://localhost:3000. No API key is needed: the model in Lesson 1 is 
 
 Everything a learner does is saved in a database, from the first click and without signing in: every answer, every run and check with the code as it was, evaluation answers, review results and unfinished work. A copy in the browser keeps the site working offline. Choosing a name and password lets the learner reach the same work from another device. The Account page has a link that downloads it all.
 
-The database is created the first time it is needed, in the `.data` folder, with nothing to install. Back that folder up while the site is stopped. After you restore an older copy, each browser notices that newer answers and code are missing and sends its own copy again. The history of runs and checks since the backup is lost, because browsers don't keep it. To use a PostgreSQL server instead, set `DATABASE_URL` before you start the site. Do that for any host that does not keep files between restarts. Tables are created on first use.
+The database is created the first time it is needed, in the `.data` folder, with nothing to install. Back that folder up while the site is stopped. After you restore an older copy, each browser notices that newer answers and code are missing and sends its own copy again. Someone whose account is newer than the copy can create it again on the Account page, with the work in their browser. The history of runs and checks since the backup is lost, because browsers don't keep it. To use a PostgreSQL server instead, set `DATABASE_URL` before you start the site. Do that for any host that does not keep files between restarts. Tables are created on first use.
 
 There is no reset by email. To give someone a new password (stop the site first if it uses `.data`):
 
@@ -63,7 +63,7 @@ Simulates learners over several weeks and checks that the right review comes bac
 npm run check:content
 ```
 
-Runs every exercise with Python 3: solutions must pass, starters must fail, and each deliberate mistake in `mutants.json` must be caught, while right answers in other words must pass. The right option may not be the longest one too often. Partly written versions must have blanks, and a replacement project must ask for the same things as the original.
+Runs every exercise with Python 3: solutions must pass, starters must fail, and each deliberate mistake in `mutants.json` must be caught, while right answers in other words must pass. The right option may not be the longest, the shortest or the one in between too often, in any file or review level. Partly written versions must have blanks, and a replacement project must ask for the same things as the original.
 
 ```bash
 npm run check:browser

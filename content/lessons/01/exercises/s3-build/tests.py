@@ -1,7 +1,7 @@
 import json
 
 import your_code as m
-from checks import results_sent, same_setup
+from checks import check_together, results_sent, same_setup
 from sim_model import SimModel
 
 
@@ -23,8 +23,10 @@ def test_conversation():
 
 def test_two_orders():
     """Two orders in one question both get answered"""
-    answer = m.ask(SimModel(), "Where are orders 1042 and 1001?")
+    model = SimModel()
+    answer = m.ask(model, "Where are orders 1042 and 1001?")
     assert answer and "shipped" in answer and "processing" in answer, f"Got: {answer!r}"
+    check_together(model)
 
 
 def test_private():

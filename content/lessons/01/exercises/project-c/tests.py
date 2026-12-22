@@ -2,7 +2,7 @@ import json
 
 import parcels
 import your_code as m
-from checks import check_error, result_of, results_sent, same_setup
+from checks import check_error, check_outage, check_together, result_of, results_sent, same_setup
 from sim_model import ScriptedModel, SimModel, call
 
 ME = "C-5"
@@ -24,8 +24,10 @@ def test_valid():
 
 def test_two():
     """Answers a question about two parcels at once"""
-    text = _text("Where are parcels PK-501 and PK-502?")
+    model = SimModel()
+    text = _text("Where are parcels PK-501 and PK-502?", model=model)
     assert "in transit" in text and "held at customs" in text, f"Got: {text!r}"
+    check_together(model)
 
 
 def test_missing():
@@ -57,13 +59,9 @@ def test_unknown_tool():
 
 def test_outage():
     """Explains an outage: not a missing parcel, not a bad number, no server names"""
-    missing = result_of(m.answer, ME, "Where is parcel PK-999?")["content"]
-    invalid = result_of(m.answer, ME, tool="get_parcel", inputs={"parcel_id": "banana"})["content"]
     parcels.set_outage(True)
     r = result_of(m.answer, ME, "Where is parcel PK-501?")
-    check_error(r, *['in transit', 'Leeds depot', 'delivered'])
-    assert r["content"] != missing, "An outage is not the same as a missing parcel. Say something different."
-    assert r["content"] != invalid, "An outage is not the same as a bad number. Say something different."
+    check_outage(r, "parcel", *['in transit', 'Leeds depot', 'delivered'])
 
 
 def test_access():

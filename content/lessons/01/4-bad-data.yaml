@@ -89,7 +89,7 @@ steps:
     id: 4-bad-data-4
     phase: Section check
     body: "The model sends `order_id: \"10 or 42\"`. What should your code do?"
-    options: ["Use 10, because the first number is usually the one that was meant", "Look up both", "Return an error saying it needs one order number"]
+    options: ["Use 10, because the first number is usually the one that was meant", "Look up both orders, and return the two results together", "Return an error saying it needs one order number"]
     answer: 2
     why: "Choosing would be a guess, and a wrong guess shows the wrong order. The error lets the model ask the customer."
   - kind: quiz

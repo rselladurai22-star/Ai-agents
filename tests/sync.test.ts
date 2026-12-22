@@ -11,6 +11,8 @@ else delete process.env.DATABASE_URL;
 const { accountFor, checkPassword, createAccount, createGuest, forgetFailures, hashPassword, nameGuest, endSession, problemWith, cleanName, startSession } = await import("../lib/server/auth.ts");
 const { attemptsAt, everything, moveWork, sync } = await import("../lib/server/sync.ts");
 const { db } = await import("../lib/server/db.ts");
+const { EMPTY, fingerprint, have, nextBatch, receive, sendAll } = await import("../lib/stored.ts");
+type Stored = import("../lib/stored.ts").Stored;
 
 const event = (id: string, extra = {}) => ({ id, at: 1, day: "2027-03-01", type: "check", key: "1:s1-build", ok: true, ...extra });
 const newUser = async (name: string) => (await createAccount(name, "correct horse"))!;
@@ -38,6 +40,14 @@ test("guessing in parallel gets no more tries than guessing one by one", async (
   assert.equal(await checkPassword("hedy", "correct horse"), "wait");
   await forgetFailures("hedy");
   assert.equal((await checkPassword("hedy", "correct horse") as any).name, "hedy", "a reset lifts the lock");
+});
+
+test("a good sign-in clears earlier wrong ones", async () => {
+  await newUser("annie");
+  for (let round = 0; round < 3; round++) {
+    for (let i = 0; i < 6; i++) assert.equal(await checkPassword("annie", `bad guess ${i}`), "wrong");
+    assert.equal((await checkPassword("annie", "correct horse") as any).name, "annie", `round ${round + 1}`);
+  }
 });
 
 test("a burst of sign-ins is turned away instead of holding up the site", async () => {
@@ -119,6 +129,8 @@ test("every attempt is kept, with its code", async () => {
   const kept = await attemptsAt(id, "1:s1-build");
   assert.deepEqual(kept.map((a) => [a.id, a.code]), [["a2", "print('')"], ["a1", "print(1)"]]);
   assert.equal((await everything(id)).attempts.length, 2);
+  await sync(id, { attempts: [attempt("a3", { at: 7, result: { "a\0b": ["x\0", { "\0": 1 }] } })] });
+  assert.deepEqual((await attemptsAt(id, "1:s1-build"))[0].result, { ab: ["x", { "": 1 }] }, "a zero in a field's name");
 });
 
 test("half of a character pair doesn't stop anything from being saved", async () => {
@@ -128,15 +140,66 @@ test("half of a character pair doesn't stop anything from being saved", async ()
   assert.deepEqual([all.results.length, all.drafts[0].text, all.attempts[0].code, all.attempts[0].result], [1, "print('\ufffd')", "x\ufffd", { output: "\ufffd" }]);
 });
 
-test("a database restored from an older copy is noticed", async () => {
+test("a database that no longer matches the browser is noticed", async () => {
   const { id } = await newUser("restored");
-  await sync(id, { events: [event("e1"), event("e2")], drafts: [{ key: "k", text: "x", at: 5 }] });
-  const now = { events: 2, drafts: { k: 5 } };
-  assert.equal((await sync(id, { have: now })).lost, false);
-  assert.equal((await sync(id, { have: { events: 1, drafts: { k: 4 } } })).lost, false, "another device may have added more");
-  assert.equal((await sync(id, { events: [event("e4")], have: { events: 3, drafts: {} } })).lost, true, "new work sent in the same request doesn't hide it");
-  assert.equal((await sync(id, { have: { events: 0, drafts: { k: 6 } } })).lost, true, "an older draft");
-  assert.equal((await sync(id, { have: { events: 0, drafts: { gone: 1 } } })).lost, true, "a missing draft");
+  const { cursor } = await sync(id, { events: [event("e1"), event("e2")], drafts: [{ key: "k", text: "x", at: 5 }] });
+  const lost = async (events: string[], drafts: Record<string, number>, changed: string[] = [], extra = {}) => (await sync(id, { cursor, have: { events: fingerprint(events), drafts, changed }, ...extra })).lost;
+  assert.equal(await lost(["e2", "e1"], { k: 5 }), false, "the order doesn't matter");
+  assert.equal(await lost(["e1", "e2"], {}, ["k"]), false, "a draft that is still changing");
+  assert.equal(await lost(["e1", "e2", "e3"], { k: 5 }, [], { events: [event("e4")] }), true, "new work sent in the same request doesn't hide it");
+  assert.equal(await lost(["e1", "other"], { k: 5 }), true, "as many answers, but not the same ones");
+  assert.equal(await lost(["e1", "e2"], { k: 6 }), true, "an older draft");
+  assert.equal(await lost(["e1", "e2"], { k: 5, gone: 1 }), true, "a missing draft");
+  assert.equal(await lost(["e1", "e2"], {}), true, "a draft this browser should have had");
+  await sync(id, { events: [event("later")], drafts: [{ key: "k", text: "y", at: 9 }] });
+  assert.equal(await lost(["e1", "e2"], { k: 5 }), false, "newer work from another device is not a loss");
+});
+
+/** One browser, copying its work the way lib/sync.ts does. */
+class Device {
+  s: Stored;
+  rounds = 0;
+  constructor(owner: Stored["owner"]) { this.s = { ...EMPTY, owner }; }
+  answer(id: string, at: number) { this.s = { ...this.s, events: [...this.s.events, event(id, { at }) as any], unsent: [...this.s.unsent, id] }; }
+  write(key: string, text: string, at: number) { this.s = { ...this.s, drafts: { ...this.s.drafts, [key]: { text, at } }, unsentDrafts: [...new Set([...this.s.unsentDrafts, key])] }; }
+  async sync() {
+    let restarted = false;
+    do {
+      assert.ok(++this.rounds < 50, "it never ends");
+      const b = nextBatch(this.s), got = await sync(this.s.owner!.id, { cursor: this.s.cursor, events: this.s.events.filter((e) => b.events.includes(e.id)), drafts: b.drafts, attempts: b.attempts, have: have(this.s) });
+      this.s = receive(this.s, b, got as any);
+      if (got.lost && !restarted) { restarted = true; this.s = sendAll(this.s, this.s.owner); }
+    } while (this.s.unsent.length + this.s.unsentDrafts.length);
+  }
+  get ids() { return this.s.events.map((e) => e.id).sort().join(" "); }
+}
+test("after a restore, two devices bring everything back between them, whoever comes first", async () => {
+  for (const first of ["phone", "laptop"]) {
+    const user = await newUser(`owner-${first}`), laptop = new Device(user), phone = new Device(user);
+    laptop.answer("old", 1); laptop.write("k", "old", 1);
+    await laptop.sync(); await phone.sync();
+    const { query } = await db(), [{ last_value: before }] = await query("select last_value from change_seq");
+    // Work that the copy doesn't have, and then going back to the copy, with its numbers used again.
+    for (const n of [1, 2, 3]) laptop.answer(`L${n}`, 10 + n);
+    laptop.write("k", "from the laptop", 14); laptop.write("k2", "only on the laptop", 15);
+    await laptop.sync();
+    await query("delete from events where user_id = $1 and seq > $2", [user.id, before]);
+    await query("delete from drafts where user_id = $1", [user.id]);
+    await query("insert into drafts (user_id, key, text, at, seq) values ($1, 'k', 'old', 1, $2)", [user.id, before]);
+    await query("select setval('change_seq', $1)", [before]);
+
+    for (const n of [1, 2, 3]) phone.answer(`P${n}`, 20 + n);
+    phone.write("k3", "only on the phone", 24);
+    laptop.answer("L4", 30);
+    const order = first === "phone" ? [phone, laptop] : [laptop, phone];
+    for (const d of [...order, ...order]) await d.sync();
+    const all = "L1 L2 L3 L4 P1 P2 P3 old", kept = await everything(user.id) as any;
+    assert.deepEqual([laptop.ids, phone.ids, kept.results.map((e: any) => e.id).sort().join(" ")], [all, all, all], `${first} first`);
+    for (const d of [laptop, phone]) assert.deepEqual(["k", "k2", "k3"].map((k) => d.s.drafts[k]?.text), ["from the laptop", "only on the laptop", "only on the phone"]);
+    const rounds = laptop.rounds;
+    await laptop.sync();
+    assert.equal(laptop.rounds, rounds + 1, "and then it is quiet again");
+  }
 });
 
 test("a guest's work is kept when they choose a name", async () => {

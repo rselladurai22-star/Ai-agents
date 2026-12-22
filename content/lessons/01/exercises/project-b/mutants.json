@@ -73,5 +73,30 @@
   "name": "second tool ignores outages",
   "find": "def run_tool(block, patient_id):\n    try:\n",
   "replace": "def run_tool(block, patient_id):\n    if block[\"name\"] == \"get_opening_hours\":\n        return get_opening_hours(block[\"input\"])\n    try:\n"
+ },
+ {
+  "name": "outage: was not found",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "That appointment was not found."
+ },
+ {
+  "name": "outage: no such",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "There is no such appointment."
+ },
+ {
+  "name": "outage: couldn't find",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "We couldn't find your appointment. Try again later."
+ },
+ {
+  "name": "outage: not a valid number",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "That isn't a valid appointment number."
+ },
+ {
+  "name": "a message for each result",
+  "find": "{\"role\": \"user\", \"content\": results}]",
+  "replace": "*({\"role\": \"user\", \"content\": [r]} for r in results)]"
  }
 ]

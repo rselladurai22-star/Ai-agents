@@ -50,10 +50,13 @@ const SCHEMA = [
   `create index if not exists attempts_key on attempts (user_id, key, at)`,
 ];
 
+/** How long to wait for a database server before giving up, in milliseconds. */
+export const WAIT = { connect: 5000, query: 10_000 };
+
 async function open(): Promise<Db> {
   if (process.env.DATABASE_URL) {
     const { default: pg } = await import("pg");
-    const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 5000, query_timeout: 10_000 });
+    const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: WAIT.connect, query_timeout: WAIT.query });
     // Without a listener, a dropped idle connection would end the whole process.
     pool.on("error", (e) => console.error("Database connection lost:", e.message));
     const transaction: Db["transaction"] = async (work) => {

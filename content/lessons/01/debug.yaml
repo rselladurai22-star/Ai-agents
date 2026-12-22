@@ -88,6 +88,6 @@ steps:
     skills: [failures]
     phase: Ticket 3
     body: "Would adding \"never reveal other customers' orders\" to the system text have fixed ticket 3?"
-    options: ["Yes, if it is worded firmly and placed at the very beginning of the system text", "No. The code would still accept an identity that the customer supplied", "Yes, but only with a better model"]
+    options: ["Yes, if it is worded firmly and placed at the very beginning of the system text", "No. The code would still accept an identity that the customer supplied", "Yes, but only with a better model that follows its instructions more closely"]
     answer: 1
     why: "Instructions influence the model. Access rules must be enforced where the data is read."

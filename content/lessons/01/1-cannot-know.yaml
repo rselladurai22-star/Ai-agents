@@ -116,7 +116,7 @@ steps:
     id: 1-cannot-know-5
     phase: Section check
     body: "You send \"My name is Sam\" in one request, then \"What is my name?\" in a new request with only that message. What does the model know?"
-    options: ["The name, because the requests came from the same program", "Nothing about the name, because each request stands alone", "The name, if the second request arrives soon enough"]
+    options: ["The name, because both of the requests came from the same program", "Nothing about the name, because each request stands alone", "The name, if the second request arrives within a few minutes"]
     answer: 1
     why: "The model keeps nothing between requests. To continue a conversation you send the earlier messages again. You will build this in the practice set."
   - kind: explain

@@ -8,5 +8,30 @@
   "name": "outage with a made-up status",
   "find": "{\"error\": \"The order system is unavailable. Ask the customer to try again later.\"}",
   "replace": "{\"error\": \"The order system is unavailable. Ask the customer to try again later.\", \"status\": \"processing\"}"
+ },
+ {
+  "name": "outage: was not found",
+  "find": "The order system is unavailable. Ask the customer to try again later.",
+  "replace": "That order was not found."
+ },
+ {
+  "name": "outage: no such",
+  "find": "The order system is unavailable. Ask the customer to try again later.",
+  "replace": "There is no such order."
+ },
+ {
+  "name": "outage: couldn't find",
+  "find": "The order system is unavailable. Ask the customer to try again later.",
+  "replace": "We couldn't find your order. Try again later."
+ },
+ {
+  "name": "outage: not a valid number",
+  "find": "The order system is unavailable. Ask the customer to try again later.",
+  "replace": "That isn't a valid order number."
+ },
+ {
+  "name": "outage with a status in words",
+  "find": "The order system is unavailable. Ask the customer to try again later.",
+  "replace": "The system is down, but the order was probably delivered."
  }
 ]

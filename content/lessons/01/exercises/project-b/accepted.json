@@ -18,5 +18,30 @@
   "name": "description with a limit",
   "find": "Get the opening hours of the clinic: when it opens and closes on a type of day.",
   "replace": "Returns the opening hours of the clinic. Use it for questions about opening hours, not about appointments."
+ },
+ {
+  "name": "outage: could not finish processing",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "We could not finish processing that request. Try again later."
+ },
+ {
+  "name": "outage: a problem processing",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "There was a problem processing the request. Try again later."
+ },
+ {
+  "name": "outage: could not be confirmed",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "Your appointment could not be confirmed because the system is down. Try again later."
+ },
+ {
+  "name": "outage: internal problem",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "An internal problem stopped the lookup. Try again later."
+ },
+ {
+  "name": "outage: can't tell",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "The system is down, so I can't tell whether the appointment exists. Try again later."
  }
 ]

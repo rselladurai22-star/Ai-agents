@@ -3,5 +3,10 @@
   "name": "status never checked",
   "find": "\"shipped\" in answer and ",
   "replace": ""
+ },
+ {
+  "name": "only two wrong statuses ruled out",
+  "find": "assert \"shipped\" in answer and \"2027-03-14\" in answer, answer\n    assert \"delivered\" not in answer, answer",
+  "replace": "assert \"2027-03-14\" in answer, answer\n    assert \"delivered\" not in answer and \"cancelled\" not in answer, answer"
  }
 ]

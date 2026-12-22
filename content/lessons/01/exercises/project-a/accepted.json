@@ -13,5 +13,30 @@
   "name": "results as plain text",
   "find": "\"content\": json.dumps(data), \"is_error\"",
   "replace": "\"content\": \", \".join(f\"{k}: {v}\" for k, v in data.items()), \"is_error\""
+ },
+ {
+  "name": "outage: could not finish processing",
+  "find": "The order system is unavailable. Please try again later.",
+  "replace": "We could not finish processing that request. Try again later."
+ },
+ {
+  "name": "outage: a problem processing",
+  "find": "The order system is unavailable. Please try again later.",
+  "replace": "There was a problem processing the request. Try again later."
+ },
+ {
+  "name": "outage: could not be confirmed",
+  "find": "The order system is unavailable. Please try again later.",
+  "replace": "Your order could not be confirmed because the system is down. Try again later."
+ },
+ {
+  "name": "outage: internal problem",
+  "find": "The order system is unavailable. Please try again later.",
+  "replace": "An internal problem stopped the lookup. Try again later."
+ },
+ {
+  "name": "outage: can't tell",
+  "find": "The order system is unavailable. Please try again later.",
+  "replace": "The system is down, so I can't tell whether the order exists. Try again later."
  }
 ]

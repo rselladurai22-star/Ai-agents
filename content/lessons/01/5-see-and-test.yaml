@@ -12,7 +12,7 @@ steps:
       That is the whole complaint. Your log contains one line: the final answer. What can you conclude?
     options:
       - "The model made a mistake when it read the date, so the instructions need improving."
-      - "The order database holds a wrong date."
+      - "The order database holds a wrong date, so the shop has to correct it."
       - "Nothing yet. At least four different steps could have caused it."
     answer: 2
     why: |

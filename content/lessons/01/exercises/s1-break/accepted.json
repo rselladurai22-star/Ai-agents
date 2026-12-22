@@ -18,5 +18,30 @@
   "name": "no good news",
   "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
   "replace": "\"Never give good news that you can't confirm.\""
+ },
+ {
+  "name": "no information",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You don't have any information about orders. Say so when asked.\""
+ },
+ {
+  "name": "not available",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"Order data is not available to you. If a customer asks about an order, tell them so.\""
+ },
+ {
+  "name": "do not lie",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"Do not lie. You do not have order data.\""
+ },
+ {
+  "name": "instead of guessing",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You can't see orders. Say so instead of making up an answer.\""
+ },
+ {
+  "name": "conditional",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"Do not say that an order has shipped if you cannot check it.\""
  }
 ]

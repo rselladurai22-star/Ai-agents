@@ -130,12 +130,19 @@ def questions(value):
 for lesson in sorted(root.glob("lessons/*")):
     groups = {f.name: list(questions(read_yaml(f))) for f in lesson.glob("*.yaml")}
     groups["all"] = [q for g in groups.values() for q in g]
+    for level in ("recall", "diagnose", "design"):
+        groups[f"{level} reviews"] = [q for q in groups["reviews.yaml"] if q.get("level") == level]
     for name, group in groups.items():
-        # A learner who always picks the longest option should do no better than by guessing.
-        size = [[len(o.replace("`", "")) for o in q["options"]] for q in group]
-        longest = sum(n[q["answer"]] == max(n) and n.count(max(n)) == 1 for n, q in zip(size, group))
-        if len(group) >= 8 and not 0.15 <= longest / len(group) <= 0.45:
-            bad(f"{lesson.name}/{name}", f"the right option is the longest in {longest} of {len(group)} questions")
+        # Picking by length should do no better than guessing. In a small group, chance alone moves the share further.
+        ranks = collections.Counter()
+        for q in group:
+            size = [len(o.replace("`", "")) for o in q["options"]]
+            longer = sum(n > size[q["answer"]] for n in size)
+            ranks["longest" if longer == 0 else "shortest" if longer == len(size) - 1 else "middle"] += 1
+        low, high = (0.25, 0.42) if len(group) >= 60 else (0.15, 0.5)
+        for rank in ("longest", "middle", "shortest"):
+            if len(group) >= 8 and not low <= ranks[rank] / len(group) <= high:
+                bad(f"{lesson.name}/{name}", f"the right option is the {rank} in {ranks[rank]} of {len(group)} questions")
 
 for path in sorted(root.glob("lessons/*/extra.yaml")):
     skills = [k["id"] for k in read_yaml(path.parent / "reviews.yaml")]

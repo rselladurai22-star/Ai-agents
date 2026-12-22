@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { LearningEvent } from "../lib/learning.ts";
-import { type Stored, EMPTY, asideCount, batchSize, clean, have, merge, nextBatch, readExam, retryAside, sameWork, sendAll, sent, setAside } from "../lib/stored.ts";
+import { type Stored, EMPTY, asideCount, batchSize, clean, fingerprint, have, merge, nextBatch, readExam, receive, retryAside, sameWork, sendAll, sent, setAside } from "../lib/stored.ts";
 import { isDay, validEvent, wellFormed } from "../lib/valid.ts";
 
 const event = (id: string, at = 1): LearningEvent => ({ id, at, day: "2027-03-01", type: "check", key: "1:s1-build", ok: true });
@@ -98,6 +98,13 @@ test("one thing that is refused doesn't hold up the rest", () => {
 
 test("only confirmed work counts as held by the database", () => {
   const s = draft(sent(add(add({ ...EMPTY, owner }, "a"), "b"), { events: ["a"], drafts: [], attempts: [] }), "k", "x", 5);
-  assert.deepEqual(have(s), { events: 1, drafts: {} });
-  assert.deepEqual(have(sent(s, nextBatch(s))), { events: 2, drafts: { k: 5 } });
+  assert.deepEqual(have(s), { events: fingerprint(["a"]), drafts: {}, changed: ["k"] });
+  assert.deepEqual(have(sent(s, nextBatch(s))), { events: fingerprint(["b", "a"]), drafts: { k: 5 }, changed: [] });
+  assert.equal(new Set([[], ["a"], ["b"], ["a", "b"], ["ab"], ["a", "a"]].map(fingerprint)).size, 6);
+});
+
+test("what the database already has is not sent to it again", () => {
+  const s = add(add({ ...EMPTY, owner }, "a"), "b", 2);
+  const next = receive(s, { events: [], drafts: [], attempts: [] }, { lost: false, events: [event("a"), event("c", 3)], drafts: [], cursor: 7 });
+  assert.deepEqual([next.unsent, next.events.map((e) => e.id), next.cursor], [["b"], ["a", "b", "c"], 7]);
 });

@@ -66,7 +66,7 @@ steps:
     id: practice-7
     skills: [round-trip]
     body: "**Find the bug.**\n\n```python\nresults = [tool_result(c) for c in calls]\nfor r in results:\n    messages.append({\"role\": \"user\", \"content\": [r]})\n```\n\nThere are two calls. The API joins the two messages and accepts them. What is still wrong?"
-    options: ["Split results teach the model to ask for one thing at a time", "The role should be `assistant`", "Nothing, because the API ends up with the same single message in both cases"]
+    options: ["Split results teach the model to ask for one thing at a time", "The role should be `assistant`, since the results belong to its request", "Nothing, because the API ends up with the same single message in both cases"]
     answer: 0
     why: "Anthropic's documentation asks for all the results in one message. Separate messages teach the model to stop asking for several tools at once, which makes later questions slower."
   - kind: quiz

@@ -1,16 +1,25 @@
 import { Refused } from "./refused.ts";
-import { db } from "./db.ts";
+import { type Query, db } from "./db.ts";
+import { type Have, fingerprint } from "../stored.ts";
 import { MAX_CODE, isText, isTime, validAttempt, validDraft, validEvent, wellFormed } from "../valid.ts";
 
 export const MAX_EVENTS = 500, MAX_DRAFTS = 50, MAX_ATTEMPTS = 50;
 /** Postgres can't store the zero character, which a program may well print. */
-const withoutZeros = (value: unknown) => JSON.stringify(value, (_, v) => (typeof v === "string" ? v.replaceAll("\0", "") : v));
+const withoutZeros = (value: unknown) => JSON.stringify(value, (_, v) => typeof v === "string" ? v.replaceAll("\0", "")
+  : v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k.replaceAll("\0", ""), x])) : v);
 
-/** What a browser says this database already holds: a number of events, and the time of each draft. */
-type Have = { events: number; drafts: Record<string, number> };
+/** Is what the browser holds up to its cursor different from what is here? */
+async function differs(q: Query, userId: string, cursor: number, have: Have) {
+  const ids = await q("select id from events where user_id = $1 and seq <= $2", [userId, cursor]);
+  if (fingerprint(ids.map((r) => r.id)) !== have.events) return true;
+  const drafts = await q("select key, at, seq from drafts where user_id = $1", [userId]);
+  const times = new Map(drafts.map((r) => [r.key, Number(r.at)])), told = have.drafts ?? {}, changed = Array.isArray(have.changed) ? have.changed : [];
+  return Object.entries(told).some(([key, at]) => (times.get(key) ?? -1) < at) ||
+    drafts.some((d) => Number(d.seq) <= cursor && !changed.includes(d.key) && told[d.key] !== Number(d.at));
+}
 /**
  * Stores what the browser sends, and returns whatever it has not seen yet.
- * `lost` means that work the browser had already sent is missing here, which
+ * `lost` means that the two no longer agree on what was already copied, which
  * happens when the database was restored from an older copy.
  */
 export async function sync(userId: string, input: Record<string, unknown>) {
@@ -27,12 +36,7 @@ export async function sync(userId: string, input: Record<string, unknown>) {
   return (await db()).transaction(async (q) => {
     // One sync at a time for each learner, so a change can't slip in behind the cursor.
     await q("select 1 from users where id = $1 for update", [userId]);
-    let lost = false;
-    if (have) {
-      const [{ n }] = await q("select count(*)::int as n from events where user_id = $1", [userId]);
-      const times = new Map((await q("select key, at from drafts where user_id = $1", [userId])).map((r) => [r.key, Number(r.at)]));
-      lost = n < Number(have.events) || Object.entries(have.drafts ?? {}).some(([key, at]) => (times.get(key) ?? -1) < at);
-    }
+    const lost = have && typeof have === "object" ? await differs(q, userId, cursor, have) : false;
     if (events.length)
       await q("insert into events (user_id, id, data) select $1, x->>'id', x from jsonb_array_elements($2::jsonb) x on conflict do nothing", [userId, JSON.stringify(events)]);
     for (const d of drafts)

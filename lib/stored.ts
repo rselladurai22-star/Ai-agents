@@ -147,10 +147,44 @@ export const sendAll = (s: Stored, owner: Stored["owner"]): Stored => ({
   ...s, owner, cursor: 0, resends: s.resends + 1, unsent: s.events.map((e) => e.id), unsentDrafts: Object.keys(s.drafts),
   aside: { ...NOTHING_ASIDE, attempts: s.aside.attempts },
 });
-/** What this browser believes the database has. If the database has less, it was restored from an older copy. */
-export function have(s: Stored) {
-  const waiting = new Set([...s.unsent, ...s.aside.events]), later = new Set([...s.unsentDrafts, ...s.aside.drafts]);
-  return { events: s.events.filter((e) => !waiting.has(e.id)).length, drafts: Object.fromEntries(Object.entries(s.drafts).filter(([k]) => !later.has(k)).map(([k, d]) => [k, d.at])) };
+/** A short fingerprint of a set of ids, in any order. Two different sets as good as never share one. */
+export function fingerprint(ids: string[]): string {
+  let a = 0, b = 0;
+  for (const id of ids) {
+    let x = 0x811c9dc5, y = 0x9e3779b9;
+    for (let i = 0; i < id.length; i++) { const c = id.charCodeAt(i); x = Math.imul(x ^ c, 0x01000193); y = Math.imul(y ^ c, 0x85ebca6b); y ^= y >>> 13; }
+    a = (a + (x >>> 0)) >>> 0; b = (b + (y >>> 0)) >>> 0;
+  }
+  return `${ids.length}-${a}-${b}`;
+}
+/**
+ * What this browser believes the database holds up to its cursor. A count is not
+ * enough: after a restore, other work from another device can take the place of
+ * what went missing.
+ */
+export type Have = { events: string; drafts: Record<string, number>; /** Drafts that changed here, so they can't be compared. */ changed: string[] };
+export function have(s: Stored): Have {
+  const waiting = new Set([...s.unsent, ...s.aside.events]), changed = [...new Set([...s.unsentDrafts, ...s.aside.drafts])];
+  return {
+    events: fingerprint(s.events.filter((e) => !waiting.has(e.id)).map((e) => e.id)), changed,
+    drafts: Object.fromEntries(Object.entries(s.drafts).filter(([k]) => !changed.includes(k)).map(([k, d]) => [k, d.at])),
+  };
+}
+
+export type Answer = { lost: boolean; events: LearningEvent[]; drafts: { key: string; text: string | null; at: number }[]; cursor: number };
+/** Takes in the server's answer to a batch. */
+export function receive(s: Stored, batch: Batch, got: Answer): Stored {
+  const known = new Set(s.events.map((e) => e.id)), there = new Set(got.events.map((e) => e.id));
+  const added = got.events.filter((e) => validEvent(e) && !known.has(e.id));
+  const drafts = { ...s.drafts };
+  for (const d of got.drafts) if (validDraft(d) && d.at > (drafts[d.key]?.at ?? -1)) drafts[d.key] = { text: d.text, at: d.at };
+  return sent({
+    ...s, cursor: Math.max(s.cursor, got.cursor), drafts,
+    // What came back from the database doesn't have to be sent to it.
+    unsent: s.unsent.filter((id) => !there.has(id)), aside: { ...s.aside, events: s.aside.events.filter((id) => !there.has(id)) },
+    // Every device replays in the same order, so they all agree on what is due.
+    events: added.length ? [...s.events, ...added].sort(order) : s.events,
+  }, batch);
 }
 
 /** An evaluation is stored as text, and may be damaged like anything else. */

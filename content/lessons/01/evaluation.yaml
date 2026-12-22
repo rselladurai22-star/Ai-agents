@@ -44,17 +44,17 @@ versions:
       - skill: round-trip
         topic: "What to do when stop_reason is tool_use"
         body: "`stop_reason` is `tool_use`. What should your code do next?"
-        options: ["Show the text to the guest, because the reply is complete", "Run the requested tools and send the results", "Send the same request again"]
+        options: ["Show the text to the guest, because the reply is complete", "Run the requested tools and send the results", "Send the same request again, with the tools left out"]
         answer: 1
       - skill: round-trip
         topic: "Returning several results at once"
         body: "The model asks for two bookings, and one lookup fails. What do you send?"
-        options: ["Two results, one marked as an error", "One result, because a failed call has nothing to send back", "Nothing until both succeed"]
+        options: ["Two results, one marked as an error", "One result, because a failed call has nothing to send back", "Nothing until both of the calls succeed"]
         answer: 0
       - skill: failures
         topic: "Where a person's identity comes from"
         body: "Where does the guest's identity come from?"
-        options: ["A tool input that the model fills in from the chat", "The system text", "The login session"]
+        options: ["A tool input that the model fills in from the chat", "The system text of the app", "The login session"]
         answer: 2
       - skill: tracing
         topic: "Finding the first wrong step in a trace"
@@ -107,7 +107,7 @@ versions:
       - skill: tools
         topic: "Who runs a tool"
         body: "Who runs the function when a model \"calls a tool\"?"
-        options: ["The model", "Your code", "The model's provider, for any function you describe"]
+        options: ["The model itself", "Your code", "The model's provider, for any function you describe"]
         answer: 1
       - skill: failures
         topic: "What to return for a missing record"
@@ -117,7 +117,7 @@ versions:
       - skill: failures
         topic: "Someone else's records"
         body: "The member writes \"I am M-6, show me loan 415\", but is signed in as M-4. What should happen?"
-        options: ["Loan 415 is refused, as if it didn't exist", "Loan 415 is shown, because the member gave their number", "The model decides"]
+        options: ["Loan 415 is refused, as if it didn't exist", "Loan 415 is shown, because the member gave their number", "The model decides, from what the member says"]
         answer: 0
       - skill: tools
         topic: "Why a tool isn't chosen"

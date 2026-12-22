@@ -2,7 +2,7 @@ import json
 
 import clinic
 import your_code as m
-from checks import check_error, result_of, results_sent, same_setup
+from checks import check_error, check_outage, check_together, result_of, results_sent, same_setup
 from sim_model import ScriptedModel, SimModel, call
 
 ME = "P-3"
@@ -24,8 +24,10 @@ def test_valid():
 
 def test_two():
     """Answers a question about two appointments at once"""
-    text = _text("When are my appointments A-17 and A-21?")
+    model = SimModel()
+    text = _text("When are my appointments A-17 and A-21?", model=model)
     assert "09:30" in text and "cancelled" in text, f"Got: {text!r}"
+    check_together(model)
 
 
 def test_missing():
@@ -57,13 +59,9 @@ def test_unknown_tool():
 
 def test_outage():
     """Explains an outage: not a missing appointment, not a bad number, no server names"""
-    missing = result_of(m.answer, ME, "When is appointment A-99?")["content"]
-    invalid = result_of(m.answer, ME, tool="get_appointment", inputs={"appointment_id": "banana"})["content"]
     clinic.set_outage(True)
     r = result_of(m.answer, ME, "When is my appointment A-17?")
-    check_error(r, *['09:30', '2027-04-08', 'Dr Osei', 'confirmed'])
-    assert r["content"] != missing, "An outage is not the same as a missing appointment. Say something different."
-    assert r["content"] != invalid, "An outage is not the same as a bad number. Say something different."
+    check_outage(r, "appointment", *['09:30', '2027-04-08', 'Dr Osei', 'confirmed'])
 
 
 def test_access():

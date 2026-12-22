@@ -26,7 +26,7 @@ async function learner(alsoExpected = []) {
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("console", (m) => m.type() === "error" && ![...expected, ...alsoExpected].some((e) => m.text().includes(e)) && errors.push(m.text()));
   page.on("dialog", (d) => d.accept());
-  const shot = async (name) => { if (shots) { mkdirSync(shots, { recursive: true }); await page.screenshot({ path: `${shots}/${name}.png`, fullPage: true }); } };
+  const shot = async (name, p = page) => { if (shots) { mkdirSync(shots, { recursive: true }); await p.screenshot({ path: `${shots}/${name}.png`, fullPage: true }); } };
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("course-progress-v2")));
   const open = (part) => page.goto(`${site}/lessons/1${part ? `/${part}` : ""}`);
   const type = async (id, code) => {
@@ -340,17 +340,17 @@ async function faults({ page, open, saved, type, press }) {
   const bodies = [];
   let told = false;
   await page.route("**/api/sync", async (r) => {
-    bodies.push(JSON.parse(r.request().postData()));
     const answer = await r.fetch();
     const json = await answer.json();
     if (!told) { told = true; json.lost = true; }
     await r.fulfill({ response: answer, json });
+    bodies.push(JSON.parse(r.request().postData()));
   });
   await page.reload();
   const total = (await saved()).events.length;
-  for (let i = 0; i < 50 && bodies.length < 2; i++) await page.waitForTimeout(100);
+  for (let i = 0; i < 100 && bodies.length < 2; i++) await page.waitForTimeout(100);
   check("after a restore, everything is sent again", bodies[1]?.events.length === total && bodies[0].events.length === 0, bodies.map((b) => b.events.length).join());
-  await page.unroute("**/api/sync");
+  await page.unrouteAll({ behavior: "wait" });
 
   // Two tabs typing at the same moment
   await fresh();
@@ -362,9 +362,10 @@ async function faults({ page, open, saved, type, press }) {
   await type("s1-build", "# "); await two.locator("#s2-build .cm-content").click(); await two.keyboard.press("ControlOrMeta+a");
   await page.locator("#s1-build .cm-content").click(); await page.keyboard.press("ControlOrMeta+a");
   await Promise.all([page.keyboard.type(a, { delay: 5 }), two.keyboard.type(b, { delay: 5 })]);
-  await page.waitForTimeout(500);
-  const drafts = (await saved()).drafts;
-  check("two tabs typing at once lose nothing", drafts["1:s1-build"]?.text === a && drafts["1:s2-build"]?.text === b, JSON.stringify(drafts));
+  const complete = (d) => d["1:s1-build"]?.text === a && d["1:s2-build"]?.text === b;
+  let drafts = (await saved()).drafts;
+  for (let i = 0; i < 100 && !complete(drafts); i++) { await page.waitForTimeout(100); drafts = (await saved()).drafts; }
+  check("two tabs typing at once lose nothing", complete(drafts), JSON.stringify(drafts));
   await two.close();
 
   // Damaged data in the browser
@@ -468,6 +469,23 @@ async function accounts({ page, shot, type, press }) {
   await page.getByRole("heading", { name: "Create an account" }).waitFor();
   await form(page, "Sign in", `${name}-b`);
   check("a deleted account is gone", await page.getByText("don't match").waitFor().then(() => true));
+
+  // The database no longer knows this person, as after restoring a copy from before they signed up. The other device still has their work.
+  await form(page, "Sign in");
+  await savedText(page);
+  await page.getByText("Delete my account", { exact: true }).first().click();
+  await page.getByLabel("Your password").fill(password);
+  await page.getByRole("button", { name: "Delete my account" }).click();
+  await page.getByRole("heading", { name: "Create an account" }).waitFor();
+  await other.page.goto(`${site}/account`);
+  await other.page.getByText("it no longer works").click();
+  const again = other.page.locator("form").filter({ has: other.page.getByRole("heading", { name: "Create my account again" }) });
+  await again.getByLabel("Password").fill(password);
+  await shot("account-again", other.page);
+  await again.getByRole("button").click();
+  await savedText(other.page);
+  const back = await (await other.page.request.get(`${site}/api/export`)).json();
+  check("an account that the database lost can be made again, with its work", back.name === name && back.results.length > 0 && back.drafts.some((d) => d.text?.includes("written offline")), JSON.stringify(back).slice(0, 300));
   await other.page.goto(`${site}/account`);
   await savedText(other.page);
   await other.page.getByText("Delete my account", { exact: true }).first().click();

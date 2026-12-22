@@ -2,7 +2,7 @@ import json
 
 import shop
 import your_code as m
-from checks import check_error, result_of, results_sent, same_setup
+from checks import check_error, check_outage, check_together, result_of, results_sent, same_setup
 from sim_model import ScriptedModel, SimModel, call
 
 ME = "C-1"
@@ -24,8 +24,10 @@ def test_valid():
 
 def test_two():
     """Answers a question about two orders at once"""
-    text = _text("Where are orders 1042 and 1001?")
+    model = SimModel()
+    text = _text("Where are orders 1042 and 1001?", model=model)
     assert "shipped" in text and "processing" in text, f"Got: {text!r}"
+    check_together(model)
 
 
 def test_missing():
@@ -57,13 +59,9 @@ def test_unknown_tool():
 
 def test_outage():
     """Explains an outage: not a missing order, not a bad number, no server names"""
-    missing = result_of(m.answer, ME, "Where is order 9999?")["content"]
-    invalid = result_of(m.answer, ME, tool="get_order", inputs={"order_id": "banana"})["content"]
     shop.set_outage(True)
     r = result_of(m.answer, ME, "Where is order 1042?")
-    check_error(r, *['shipped', '2027-03-14', 'processing', 'delivered'])
-    assert r["content"] != missing, "An outage is not the same as a missing order. Say something different."
-    assert r["content"] != invalid, "An outage is not the same as a bad number. Say something different."
+    check_outage(r, "order", *['shipped', '2027-03-14', 'processing', 'delivered'])
 
 
 def test_access():

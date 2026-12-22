@@ -25,6 +25,8 @@ def test_wrong_status():
     """Rejects a wrong status"""
     assert not _passes("Your order 1042 has been delivered."), "Your test accepted 'delivered' for a shipped order."
     assert not _passes("Order 1042 was cancelled, 2027-03-14."), "Your test accepted 'cancelled', because the date was right."
+    # Not named in the message, so that the test looks for the right status instead of a list of wrong ones.
+    assert not _passes("Order 1042 is processing, 2027-03-14."), "Your test accepted a third wrong status. Check that the right one is there."
 
 
 def test_wrong_date():

@@ -271,3 +271,13 @@ test("a wrong answer about a bug is not practice, and a right one is", () => {
   right.add(START, { type: "answer", key: "bug", ok: true });
   assert.equal(statusOf(right, START), "Practising");
 });
+
+test("seeing the solution is remembered, and is not the same as other help", () => {
+  const l = new Learner("a");
+  l.add(START, { type: "hint", key: "a-c" });
+  assert.equal(l.state.steps["a-c"].solution, undefined);
+  l.add(START, { type: "solution", key: "a-c" });
+  l.add(START, { type: "check", key: "a-c", ok: true });
+  const { solution, helped, ok } = l.state.steps["a-c"];
+  assert.deepEqual([solution, helped, ok], [true, true, false]);
+});

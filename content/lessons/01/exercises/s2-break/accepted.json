@@ -3,5 +3,25 @@
   "name": "says what it is not for",
   "find": "Not for general shop questions.",
   "replace": "Do not use it for refund or policy questions."
+ },
+ {
+  "name": "customer hasn't received it",
+  "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
+  "replace": "\"Use this when a customer hasn't received an order and asks where it is, whether it shipped or when it will arrive.\""
+ },
+ {
+  "name": "the example in the reading",
+  "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
+  "replace": "\"Returns the status and delivery date of one order. Use it when a customer asks if an order has shipped or when it will arrive.\""
+ },
+ {
+  "name": "does not cover",
+  "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
+  "replace": "\"Finds one order by number: where it is, if it shipped and when it will arrive. Does not cover refunds or opening hours.\""
+ },
+ {
+  "name": "the example in Section 2",
+  "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
+  "replace": "\"Look up one shop order by its number. Returns its status and expected delivery date. Use it when a customer asks where an order is, whether it has shipped or when it will arrive.\""
  }
 ]
