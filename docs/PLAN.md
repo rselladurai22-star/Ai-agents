@@ -17,7 +17,8 @@ A website that takes a working software developer from no AI experience to being
 | Learner | Developer who knows Git, APIs, SQL and testing | Basic programming is skipped |
 | Exercise language | Python | Most AI tooling and examples use it |
 | First users | You, then a small pilot group | Prove that people learn before scaling |
-| Pace | 10–12 hours a week, about 28 weeks in total | From your syllabus; the diagnostic can shorten it |
+| Depth | About 10 hours per lesson and 30 per stage finish, roughly 680 hours in total | Deep, practical lessons with several projects each |
+| Pace | About 62 weeks at 11 hours a week, or 34 weeks at 20 | Planning estimate; the diagnostic can shorten it. The earlier 28 weeks no longer fits this depth |
 | Frameworks | Direct APIs first, frameworks from Stage 4 | You can debug a framework once you know what it hides |
 
 ## 3. Curriculum
@@ -34,8 +35,6 @@ This merges your 25-module syllabus into six stages and 48 lessons. The skill li
 7. Failures: timeouts, retries, refusals, wrong but fluent answers
 8. First evaluation set and a logged baseline
 
-**Milestone project:** support assistant that uses three tools and passes 20 evaluation cases.
-
 ### Stage 2: Retrieval and context (12 lessons)
 9. RAG, long context, fine-tuning or a plain query: choosing
 10. Extracting documents: PDF, HTML, tables, code
@@ -50,8 +49,6 @@ This merges your 25-module syllabus into six stages and 48 lessons. The skill li
 19. Grounded answers, citations and saying "I don't know"
 20. Permissions and hostile instructions inside documents
 
-**Milestone project:** requirements assistant that handles an outdated document, a conflict and a missing fact.
-
 ### Stage 3: Evaluation and diagnosis (7 lessons)
 21. Designing evaluation sets and held-out data
 22. Retrieval metrics: precision, recall, MRR, nDCG
@@ -60,8 +57,6 @@ This merges your 25-module syllabus into six stages and 48 lessons. The skill li
 25. Variability, small samples and fair comparisons
 26. Failure analysis: finding which stage broke
 27. Evaluation gates in CI
-
-**Milestone project:** improve a weak assistant and prove the gain on held-out cases.
 
 ### Stage 4: Agent execution (8 lessons)
 28. Workflow or agent: when each is justified
@@ -73,8 +68,6 @@ This merges your 25-module syllabus into six stages and 48 lessons. The skill li
 34. Orchestration frameworks (LangGraph) compared with your own loop
 35. Evaluating agents: tool choice, arguments, path and outcome
 
-**Milestone project:** investigation agent that is killed halfway and resumes correctly.
-
 ### Stage 5: Advanced systems (6 lessons)
 36. Working context, compaction and what gets lost
 37. Long-term memory: source, expiry, correction, isolation
@@ -82,8 +75,6 @@ This merges your 25-module syllabus into six stages and 48 lessons. The skill li
 39. Knowledge graphs and GraphRAG: when they earn their cost
 40. Multimodal documents
 41. Multiple agents: when one agent is not enough
-
-**Milestone project:** change-impact assistant, comparing hybrid and graph-assisted retrieval.
 
 ### Stage 6: Production delivery (7 lessons)
 42. Tracing and observability
@@ -94,39 +85,122 @@ This merges your 25-module syllabus into six stages and 48 lessons. The skill li
 47. Incident response
 48. Architecture decisions and explaining trade-offs
 
-**Capstone:** QA knowledge and investigation assistant, delivered with an evaluation report, cost and latency report, architecture decisions and an operating guide.
-
 ## 4. How a lesson works
+
+A lesson is a small workshop of about 10 hours, not an article. It has 4–6 sections, then a lesson finish.
+
+### Every section (about 1 hour)
 
 | Step | Learner does | Checked by |
 |---|---|---|
-| Recall | Answers questions from earlier lessons | Fixed answers or rubric |
-| Discover | Predicts what happens in a realistic problem | Prediction recorded, then revealed |
-| Learn | Reads a short explanation and worked example | Not scored |
-| Reason | Explains why, compares options | Rubric |
-| Practise | Completes a small coding task | Automated tests |
-| Debug | Fixes a broken implementation and names the cause | Tests plus explanation |
-| Build | Finishes a mini-project | Acceptance tests |
-| Reflect | States choices, limits and confidence | Compared with actual results |
+| Problem | Predicts what happens in a realistic situation | Prediction compared with the result |
+| Under the hood | Reads how it works, following the actual data at each step | Not scored |
+| Build it | Writes the code in small runnable steps | Automated tests |
+| Break it | Causes a failure on purpose, reads the evidence and fixes it | Tests plus stated cause |
+| Section check | 3–5 questions and one small unaided change | Tests and rubric |
 
-**Question types:** recall, predict the output, explain why, compare approaches, find the bug, fix the code, choose the design, and "what changes if…". Questions from different topics are mixed in later sessions so the learner has to pick the approach.
+### Every lesson finish (about 5 hours)
 
-**Debug challenges look like work:** a failing trace, a log extract, a user complaint or a cost spike, without being told which part is broken.
+| Part | Content | Required |
+|---|---|---|
+| Practice set | 10–15 mixed questions and coding tasks, including earlier lessons | Yes |
+| Debug lab | 2–3 broken applications, with no hint about which part failed | Yes |
+| Project A: guided | Real-world brief with starter code and acceptance tests | Yes |
+| Project B: independent | Different domain, requirements only, no starter code | Yes |
+| Project C: reserve | Third domain, used as a replacement or an extra challenge | If needed |
+| Lesson evaluation | Unseen task, explanation and debug, all without help | Yes |
 
-### Lesson 1 in detail
+### Every stage finish (about 30 hours)
+
+| Part | Content |
+|---|---|
+| Two required projects | Chosen from three real-world briefs covering the whole stage |
+| Change request | A new requirement or API change arrives after a project is "finished" |
+| Incident | A live-style failure to diagnose from logs, traces and complaints |
+| Stage evaluation | Unseen build, debugging and design defence; hidden tests and a rubric |
+| Delayed check | A new problem 2–4 weeks later, before skills count as retained |
+
+### What "deep" means: the standard every lesson must meet
+
+A lesson is not published unless it:
+
+1. Shows the real data (requests, responses, scores, state), not only a diagram.
+2. Builds the mechanism by hand before using a library that hides it.
+3. Covers at least five realistic failures, with their symptoms, causes and fixes.
+4. Measures something: correctness, time, tokens or cost.
+5. Compares at least two approaches and says when not to use each.
+6. Includes production concerns that apply, such as retries, permissions, logging and tests.
+7. Spends at least 70% of learner time on doing rather than reading.
+8. Has been completed from start to finish by a reviewer who ran every piece of code.
+
+**Question types:** recall, predict the output, explain why, compare approaches, read a trace, find the bug, fix the code, estimate the cost, choose the design, and "what changes if…".
+
+### Projects at the end of each stage
+
+| Stage | Project 1 | Project 2 | Project 3 |
+|---|---|---|---|
+| 1. Foundations | Customer support assistant with orders, refunds and policy | Expense checker that reads claims and applies rules | Meeting-to-tasks assistant with validated output |
+| 2. Retrieval | Requirements assistant with outdated and conflicting documents | HR policy assistant with per-user access | Product manual troubleshooter with tables and error codes |
+| 3. Evaluation | Rescue a weak assistant and prove the gain | Build an evaluation service with a CI gate | Audit an AI judge against human labels |
+| 4. Agents | Test-failure investigator that survives being killed | Refund agent with human approval and no duplicate payments | Release-readiness agent using MCP tools |
+| 5. Advanced | Change-impact assistant, hybrid compared with graph retrieval | Database analyst agent with restricted queries | Long-running account assistant with correctable memory |
+| 6. Production | Take over and stabilise an unfamiliar, failing agent | Halve an assistant's cost without losing quality | Release a risky model change with shadow run and rollback |
+
+Stage 6 also ends with the **capstone**: a QA knowledge and investigation assistant, delivered with an evaluation report, cost and latency report, architecture decisions and an operating guide. It is extra to the hours above, at about 40 hours.
+
+### Stage 1 projects, lesson by lesson
+
+| Lesson | Project A: guided | Project B: independent | Project C: reserve |
+|---|---|---|---|
+| 1. First tool | Order status assistant | Clinic appointment assistant | Parcel tracker |
+| 2. Tokens and cost | Cost meter for a chat application | Long-report summariser within a fixed budget | Conversation trimmer that keeps key facts |
+| 3. Instructions | Support reply writer with tone and policy rules | Bug report triage assistant | Release note writer |
+| 4. Structured output | Invoice extractor | CV-to-profile parser | Incident email to ticket converter |
+| 5. Tool design | Redesign a confusing set of calendar tools | Inventory tools with useful errors | Library booking tools |
+| 6. Agent loop | Travel planner with a step limit | Log investigator using three tools | Purchase comparison agent |
+| 7. Failures | Make a fragile weather assistant reliable | Payment status assistant with slow, failing services | Currency converter with stale data |
+| 8. Evaluation | 20-case test set for the Lesson 1 assistant | Regression suite for the Lesson 4 extractor | Compare two prompts fairly |
+
+The same table is written and agreed for each later stage before that stage is built.
+
+### Lesson 1 in depth
 
 *Turn a language model into a tool-using application*
 
-- **Recall:** none yet; three warm-up questions on APIs and JSON.
-- **Discover:** a customer asks "Where is order 1042?" Predict what a model says with no access to orders.
-- **Learn:** the model only *requests* a tool. Your code runs it and sends back the result.
-- **Reason:** who executes the call? What if the result never goes back? Why might a confident answer still be wrong?
-- **Practise:** connect the supplied model client to a simulated order-status API.
-- **Debug:** the order number arrives in the wrong format, and a missing order is reported as "delivered".
-- **Build:** a small order assistant covering a valid order, a missing order and a question that needs no tool.
-- **Reflect:** name two requests your assistant still gets wrong.
-- **Equivalent projects:** clinic appointments or parcel tracking.
-- **Returns later in:** lesson 5 (tool design), 7 (retries), 20 (permissions), 31 (duplicate actions).
+| Section | Learner builds | Learner breaks and fixes |
+|---|---|---|
+| 1. What a model cannot know | A direct question about order 1042, with the raw request and response | A confident invented answer |
+| 2. Describing a tool | An order-status tool definition with typed inputs | A vague description, so the tool is never chosen |
+| 3. The round trip | Code that reads the tool request, runs it and returns the result | A result linked to the wrong request |
+| 4. Bad inputs and missing data | Input validation and clear error results | `"ORD-1042"` sent instead of `1042`; a missing order reported as "delivered" |
+| 5. Seeing and testing it | A step-by-step trace and six automated tests | A test that passes although the answer is wrong |
+
+**Practice set, sample questions**
+- *Predict:* the tool returns an empty object. What will the user probably be told?
+- *Explain:* who runs the tool, the model or your code? What follows for security?
+- *Read a trace:* the tool succeeded but the answer is wrong. At which step did it fail?
+- *Design:* "Hi, how are you?" triggers an order lookup. Give two fixes and the drawback of each.
+- *Code:* support a question about two orders at once.
+
+**Debug lab**
+1. Every order is reported as "processing", whatever the customer asks.
+2. The assistant works for one question and fails on the second in the same conversation.
+3. A customer can see another customer's order.
+
+**Projects:** order status (A), clinic appointments (B), parcel tracking (C). Each must handle a valid item, a missing item, bad input, a failing service, a question that needs no tool, and another user's data.
+
+**Lesson evaluation (60 minutes, no help)**
+
+| Part | Weight | Pass condition |
+|---|---|---|
+| Add a tool to an unfamiliar assistant | 40% | Hidden tests pass |
+| Diagnose a broken trace | 25% | Correct cause and working fix |
+| Explain the round trip and its risks | 20% | Meets rubric |
+| Recall and prediction questions | 15% | At least 80% |
+
+Pass is 80% overall with no part below 60%, and the access test must pass. Anything missed creates targeted practice, then a different version of the evaluation.
+
+**Returns later in:** lesson 5 (tool design), 7 (retries), 20 (permissions), 31 (duplicate actions).
 
 ## 5. How it adapts
 
@@ -138,7 +212,7 @@ This merges your 25-module syllabus into six stages and 48 lessons. The skill li
 |---|---|
 | Learning | Lesson started |
 | Practising | Some checks passed, or passed with help |
-| Demonstrated | Explain, implement and debug all passed without help |
+| Demonstrated | Project B and the lesson evaluation passed without help |
 | Retained | Unfamiliar problem passed without help at least 14 days later |
 | Needs review | Latest review failed or is well overdue |
 
@@ -149,7 +223,7 @@ This merges your 25-module syllabus into six stages and 48 lessons. The skill li
 | Explanation wrong | Different explanation, simpler example, new check |
 | Explanation right, code failing | Starter code, with help removed step by step |
 | Code passes, cannot explain it | Prediction questions and a small modification |
-| Project unfinished | Ask why, then choose: smaller steps, a different domain, or resume later |
+| Project unfinished | Ask why, then choose: smaller steps, reserve project C, or resume later |
 | Same skill fails twice | Go back to the weakest prerequisite |
 | Setup or environment error | Setup help; no effect on the skill score |
 
@@ -157,7 +231,7 @@ A replacement project tests the same skills with the same acceptance criteria. O
 
 **Review schedule.** 1, 3, 7, 14, then 30 days. Pass without help: move to the next interval. Pass with help: repeat the interval. Fail: return to 1 day and diagnose. Each review uses a new situation.
 
-**Today's session.** Due reviews first, capped at about a quarter of the session, then unfinished work, then the next lesson whose prerequisites are met.
+**Today's session.** Due reviews first, capped at about a quarter of the session, then unfinished work, then the next section or lesson whose prerequisites are met.
 
 These decisions use plain, testable rules rather than a model, so the site can always say why it chose something: *"You can make tool calls, but need practice handling failed ones."*
 
@@ -168,7 +242,7 @@ These decisions use plain, testable rules rather than a model, so the site can a
 | Skills, prerequisites, objectives | Alternative explanations |
 | Core explanation and worked example | Hints and feedback |
 | Rubrics and acceptance criteria | Review questions in new situations |
-| Milestone projects | Project domains, data and bug variants |
+| Lesson, stage and evaluation projects | Extra project domains, data and bug variants |
 
 **Safety check for generated exercises:** the reference solution must pass the tests, and the broken or empty version must fail them. Anything that fails this check is discarded and a reviewed exercise is used instead.
 
@@ -196,10 +270,10 @@ These decisions use plain, testable rules rather than a model, so the site can a
 
 | Step | Deliver | Done when |
 |---|---|---|
-| 1. Lesson 1 | Complete lesson with code editor, tests, debug task and project | A developer can finish it in the browser without assistance |
+| 1. Lesson 1 | All five sections, practice set, debug lab, three projects and evaluation | It meets the depth standard and a developer can finish it in the browser |
 | 2. Memory | Accounts, saved attempts, skill status, reviews, Today screen | Simulated learners get the right review on the right day |
 | 3. Adaptation | Diagnosis rules, help levels, equivalent projects | Each row of the "goes wrong" table has a passing test |
-| 4. Stage 1 | Lessons 2–8, diagnostic, milestone project | A learner can start at the right place and complete the stage |
+| 4. Stage 1 | Lessons 2–8, diagnostic, three stage projects, incident and stage evaluation | A learner can start at the right place and complete the stage |
 | 5. AI personalisation | Generated reviews, hints, explanation grading | Generated items pass checks; grades agree with human review |
 | 6. Pilot | A few developers complete Stage 1 | Unseen problems tested 2–4 weeks later |
 | 7. Stages 2–6 | One stage at a time | Each stage passes the same delayed test |
@@ -217,7 +291,8 @@ Steps 1–6 are version one. Stage 2 starts only after the pilot results are rev
 | Learner relies on hints | Record help; require an unaided pass |
 | AI tools and libraries change | Teach principles first; pin versions; date and recheck lessons |
 | Model cost grows | Simulated model, per-learner limits, reuse checked exercises |
-| Writing 48 lessons is the largest job | Prove Stage 1 first, then reuse its templates |
+| Writing is the largest job: 48 deep lessons and about 160 projects | Build one stage at a time; share test harnesses and simulated services between projects |
+| Learner gives up on a long course | Sections of about an hour, visible progress, a usable result in every lesson |
 
 ## 10. Decisions to confirm
 
