@@ -1,0 +1,22 @@
+[
+ {
+  "name": "does not exist",
+  "find": "No appointment was found with that number.",
+  "replace": "That appointment does not exist. Ask the customer to check the number."
+ },
+ {
+  "name": "outage in other words",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "We can't reach our records at the moment."
+ },
+ {
+  "name": "results as plain text",
+  "find": "\"content\": json.dumps(data), \"is_error\"",
+  "replace": "\"content\": \", \".join(f\"{k}: {v}\" for k, v in data.items()), \"is_error\""
+ },
+ {
+  "name": "description with a limit",
+  "find": "Get the opening hours of the clinic: when it opens and closes on a type of day.",
+  "replace": "Returns the opening hours of the clinic. Use it for questions about opening hours, not about appointments."
+ }
+]

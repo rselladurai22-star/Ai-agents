@@ -14,6 +14,17 @@ TOOL = {
 }
 
 
+def look_up(order_id):
+    """Return (data, ok). A lookup that fails must still give the model a result."""
+    try:
+        order = shop.find_order(order_id)
+    except shop.ServiceUnavailable:
+        return {"error": "The order system is unavailable. Try again later."}, False
+    if order is None:
+        return {"error": "No order was found with that number."}, False
+    return {"status": order["status"], "eta": order["eta"]}, True
+
+
 class Chat:
     def __init__(self, model):
         self.model = model
@@ -27,9 +38,8 @@ class Chat:
         if calls:
             results = []
             for c in calls:
-                order = shop.find_order(c["input"]["order_id"])
-                data = {"status": order["status"], "eta": order["eta"]} if order else {"error": "No such order."}
-                results.append({"type": "tool_result", "tool_use_id": c["id"], "content": json.dumps(data)})
+                data, ok = look_up(c["input"]["order_id"])
+                results.append({"type": "tool_result", "tool_use_id": c["id"], "content": json.dumps(data), "is_error": not ok})
             follow_up = self.history + [{"role": "user", "content": results}]
             response = self.model.create(tools=[TOOL], messages=follow_up)
         return " ".join(b["text"] for b in response["content"] if b["type"] == "text")

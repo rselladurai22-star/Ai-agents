@@ -1,0 +1,7 @@
+[
+ {
+  "name": "status never checked",
+  "find": "\"shipped\" in answer and ",
+  "replace": ""
+ }
+]

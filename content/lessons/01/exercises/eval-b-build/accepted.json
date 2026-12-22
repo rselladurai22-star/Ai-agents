@@ -1,0 +1,12 @@
+[
+ {
+  "name": "formatted text",
+  "find": "\"pounds\": library.daily_fine_pence(item_type) / 100",
+  "replace": "\"pounds\": f\"£{library.daily_fine_pence(item_type) / 100:.2f}\""
+ },
+ {
+  "name": "two decimals without a sign",
+  "find": "\"pounds\": library.daily_fine_pence(item_type) / 100",
+  "replace": "\"pounds\": f\"{library.daily_fine_pence(item_type) / 100:.2f}\""
+ }
+]

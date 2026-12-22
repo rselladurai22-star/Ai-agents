@@ -1,0 +1,12 @@
+[
+ {
+  "name": "outage reported as missing",
+  "find": "The order system is unavailable. Ask the customer to try again later.",
+  "replace": "No order was found with that number."
+ },
+ {
+  "name": "outage with a made-up status",
+  "find": "{\"error\": \"The order system is unavailable. Ask the customer to try again later.\"}",
+  "replace": "{\"error\": \"The order system is unavailable. Ask the customer to try again later.\", \"status\": \"processing\"}"
+ }
+]

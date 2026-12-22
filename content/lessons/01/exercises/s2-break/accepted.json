@@ -1,0 +1,7 @@
+[
+ {
+  "name": "says what it is not for",
+  "find": "Not for general shop questions.",
+  "replace": "Do not use it for refund or policy questions."
+ }
+]

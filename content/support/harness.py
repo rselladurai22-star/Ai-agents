@@ -3,13 +3,36 @@ import contextlib
 import importlib
 import io
 import json
+import math
 import re
 import sys
 import traceback
 import types
 
-SUPPORT = ["sim_model", "shop", "clinic", "parcels", "hotel", "library"]
+SUPPORT = ["sim_model", "shop", "clinic", "parcels", "hotel", "library", "garage", "checks"]
 LIMIT = 20000
+
+
+def _cut(text):
+    return text if len(text) <= LIMIT else text[:LIMIT] + f"\n... The rest was left out. Only the first {LIMIT:,} characters are shown."
+
+
+def _plain(value, depth=0):
+    """Turn anything a learner can build into something JSON can carry."""
+    if value is None or isinstance(value, (bool, str)):
+        return value
+    if depth > 30:
+        return "..."
+    if isinstance(value, dict):
+        return {str(_plain(k, depth + 1)): _plain(v, depth + 1) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_plain(v, depth + 1) for v in value]
+    if isinstance(value, float) and math.isfinite(value) or isinstance(value, int) and abs(value) < 2**53:
+        return value
+    try:
+        return str(value)
+    except Exception:
+        return f"<{type(value).__name__} that can't be shown>"
 
 
 def _fresh():
@@ -23,7 +46,7 @@ def _error(exc):
         return f"Line {exc.lineno}: {type(exc).__name__}: {exc.msg}"
     where = [f for f in traceback.extract_tb(exc.__traceback__) if f.filename == "your_code.py"]
     prefix = f"Line {where[-1].lineno}: " if where else ""
-    return f"{prefix}{type(exc).__name__}: {exc}"
+    return f"{prefix}{type(exc).__name__}: {_plain(exc)}"
 
 
 def _load(name, source):
@@ -43,7 +66,7 @@ def run_code(source):
             exec(compile(source, "your_code.py", "exec"), {"__name__": "__main__"})
         except BaseException as exc:
             error = _error(exc)
-    return json.dumps({"stdout": out.getvalue()[:LIMIT], "error": error, "trace": _trace()}, default=str)
+    return json.dumps(_plain({"stdout": _cut(out.getvalue()), "error": error, "trace": _trace()}))
 
 
 def _trace():
@@ -73,5 +96,5 @@ def run_tests(source, tests):
             found = re.search(rf'^def {name}\(.*?\):\n    """(.*?)"""', tests, re.M | re.S)
             label = found[1] if found else name
         results.append({"name": name, "label": label, "ok": message is None, "message": message,
-                        "stdout": out.getvalue()[:LIMIT], "trace": [] if message is None else _trace()})
-    return json.dumps({"results": results}, default=str)
+                        "stdout": _cut(out.getvalue()), "trace": [] if message is None else _trace()})
+    return json.dumps(_plain({"results": results}))

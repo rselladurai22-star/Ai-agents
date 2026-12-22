@@ -28,5 +28,50 @@
   "name": "day type not checked",
   "find": "if day_type not in (\"weekday\", \"saturday\", \"sunday\"):",
   "replace": "if False:"
+ },
+ {
+  "name": "outage reported as a bad number",
+  "find": "{\"error\": \"The appointment system is unavailable. Please try again later.\"}",
+  "replace": "{\"error\": \"That is not a valid appointment number.\"}"
+ },
+ {
+  "name": "outage reported as missing",
+  "find": "{\"error\": \"The appointment system is unavailable. Please try again later.\"}",
+  "replace": "{\"error\": \"No appointment was found with that number.\"}"
+ },
+ {
+  "name": "is_error left out",
+  "find": ", \"is_error\": not ok",
+  "replace": ""
+ },
+ {
+  "name": "input missing from the trace",
+  "find": ", \"input\": c[\"input\"]}",
+  "replace": "}"
+ },
+ {
+  "name": "answer missing from the trace",
+  "find": "trace.append({\"step\": \"answer\", \"text\": text})",
+  "replace": "trace.append({\"step\": \"answer\", \"text\": \"\"})"
+ },
+ {
+  "name": "no tools in the second request",
+  "find": "        response = model.create(system=SYSTEM, tools=TOOLS, messages=messages)\n    text",
+  "replace": "        response = model.create(system=SYSTEM, messages=messages)\n    text"
+ },
+ {
+  "name": "private id sent too",
+  "find": "for k in (\"status\",",
+  "replace": "for k in (\"patient_id\", \"status\","
+ },
+ {
+  "name": "second tool crashes without its input",
+  "find": "inputs.get(\"day_type\")",
+  "replace": "inputs[\"day_type\"]"
+ },
+ {
+  "name": "second tool ignores outages",
+  "find": "def run_tool(block, patient_id):\n    try:\n",
+  "replace": "def run_tool(block, patient_id):\n    if block[\"name\"] == \"get_opening_hours\":\n        return get_opening_hours(block[\"input\"])\n    try:\n"
  }
 ]

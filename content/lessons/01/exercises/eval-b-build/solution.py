@@ -25,17 +25,21 @@ TOOLS = [
 ]
 
 
+class Problem(Exception):
+    """Something the user can be told about."""
+
+
 def get_loan(inputs, member_id):
     record = library.find_loan(inputs.get("loan_id"))
     if record is None or record["member_id"] != member_id:
-        raise LookupError("No loan was found with that number.")
+        raise Problem("No loan was found with that number.")
     return {k: record[k] for k in ("title", "due_date")}
 
 
 def get_daily_fine(inputs, member_id):
     item_type = inputs.get("item_type")
     if item_type not in ["book", "film", "magazine"]:
-        raise LookupError("Choose one of: book, film, magazine.")
+        raise Problem("Choose one of: book, film, magazine.")
     return {"item_type": item_type, "pounds": library.daily_fine_pence(item_type) / 100}
 
 
@@ -43,10 +47,13 @@ HANDLERS = {"get_loan": get_loan, "get_daily_fine": get_daily_fine}
 
 
 def run_tool(block, member_id):
-    """Return a tool_result. LookupError means a problem the user can be told about."""
+    """Return a tool_result. Raise Problem for anything the user can be told about."""
     try:
-        data, failed = HANDLERS[block["name"]](block["input"], member_id), False
-    except LookupError as exc:
+        handler = HANDLERS.get(block["name"])
+        if handler is None:
+            raise Problem(f"Unknown tool: {block['name']}")
+        data, failed = handler(block["input"], member_id), False
+    except Problem as exc:
         data, failed = {"error": str(exc)}, True
     except library.ServiceUnavailable:
         data, failed = {"error": "That information is unavailable right now."}, True

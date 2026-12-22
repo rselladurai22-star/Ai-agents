@@ -21,7 +21,7 @@ def run_tool(block):
     function = ___   # find it by name, or None
     if function is None:
         return {**result, "content": f"Unknown tool: {block['name']}", "is_error": True}
-    return {**result, "content": json.dumps(___   # call it with the inputs)}
+    return {**result, "content": json.dumps(___)}   # call it with the inputs
 
 
 if __name__ == "__main__":

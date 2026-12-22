@@ -23,5 +23,50 @@
   "name": "only first call handled",
   "find": "for c in calls:",
   "replace": "for c in calls[:1]:"
+ },
+ {
+  "name": "outage reported as a bad number",
+  "find": "{\"error\": \"The parcel system is unavailable. Please try again later.\"}",
+  "replace": "{\"error\": \"That is not a valid parcel number.\"}"
+ },
+ {
+  "name": "outage reported as missing",
+  "find": "{\"error\": \"The parcel system is unavailable. Please try again later.\"}",
+  "replace": "{\"error\": \"No parcel was found with that number.\"}"
+ },
+ {
+  "name": "is_error left out",
+  "find": ", \"is_error\": not ok",
+  "replace": ""
+ },
+ {
+  "name": "input missing from the trace",
+  "find": ", \"input\": c[\"input\"]}",
+  "replace": "}"
+ },
+ {
+  "name": "answer missing from the trace",
+  "find": "trace.append({\"step\": \"answer\", \"text\": text})",
+  "replace": "trace.append({\"step\": \"answer\", \"text\": \"\"})"
+ },
+ {
+  "name": "no tools in the second request",
+  "find": "        response = model.create(system=SYSTEM, tools=TOOLS, messages=messages)\n    text",
+  "replace": "        response = model.create(system=SYSTEM, messages=messages)\n    text"
+ },
+ {
+  "name": "private id sent too",
+  "find": "for k in (\"status\",",
+  "replace": "for k in (\"customer_id\", \"status\","
+ },
+ {
+  "name": "second tool crashes without its input",
+  "find": "inputs.get(\"size\")",
+  "replace": "inputs[\"size\"]"
+ },
+ {
+  "name": "second tool ignores outages",
+  "find": "def run_tool(block, customer_id):\n    try:\n",
+  "replace": "def run_tool(block, customer_id):\n    if block[\"name\"] == \"get_sending_price\":\n        return get_sending_price(block[\"input\"])\n    try:\n"
  }
 ]

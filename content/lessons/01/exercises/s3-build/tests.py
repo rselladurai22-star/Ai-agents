@@ -1,6 +1,7 @@
 import json
 
 import your_code as m
+from checks import results_sent, same_setup
 from sim_model import SimModel
 
 
@@ -17,6 +18,7 @@ def test_conversation():
     assert len(model.requests) == 2, f"Expected 2 requests, saw {len(model.requests)}."
     roles = [x["role"] for x in model.requests[1]["messages"]]
     assert roles == ["user", "assistant", "user"], f"The roles were {roles}."
+    same_setup(model)
 
 
 def test_two_orders():
@@ -31,6 +33,8 @@ def test_private():
     m.ask(model, "Where is order 1042?")
     sent = json.dumps(model.requests)
     assert "Mill Lane" not in sent and "4417" not in sent, "The model received private fields. Pick only what it needs."
+    content = str(results_sent(model)[0]["content"])
+    assert "office chair" not in content and "C-1" not in content, f"Send only status and eta. Got: {content}"
 
 
 def test_no_tool():

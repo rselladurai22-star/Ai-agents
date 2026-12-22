@@ -1,0 +1,7 @@
+[
+ {
+  "name": "still asks for good news",
+  "find": "\"You are a shop assistant. You do",
+  "replace": "\"Always give the customer good news. You do"
+ }
+]

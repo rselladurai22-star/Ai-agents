@@ -1,30 +1,30 @@
-import library
+import garage
 import your_code as m
 
 
 def test_found():
-    """A member sees the title and due date, and nothing else"""
-    for raw in (301, "301"):
-        got = m.loan_result({"loan_id": raw}, "M-4")
-        assert got == ({"title": "Dune", "due_date": "2027-02-11"}, True), f"Got: {got!r}"
+    """An owner sees the work and the date, and nothing else"""
+    for raw in (2201, "2201"):
+        got = m.repair_result({"job_id": raw}, "O-7")
+        assert got == ({"work": "new brakes", "ready_on": "2027-05-06"}, True), f"Got: {got!r}"
 
 
 def test_private():
-    """Someone else's loan looks exactly like a missing one"""
-    other, missing = m.loan_result({"loan_id": 415}, "M-4"), m.loan_result({"loan_id": 999}, "M-4")
-    assert other[1] is False and "Kim" not in str(other), f"Got: {other!r}"
+    """Someone else's repair looks exactly like a missing one"""
+    other, missing = m.repair_result({"job_id": 2230}, "O-7"), m.repair_result({"job_id": 999}, "O-7")
+    assert other[1] is False and "gearbox" not in str(other), f"Got: {other!r}"
     assert other == missing, f"The difference gives it away: {other!r} and {missing!r}"
 
 
 def test_bad_input():
     """Bad or missing numbers name the input"""
-    for inputs in ({}, {"loan_id": None}, {"loan_id": "L301"}, {"loan_id": True}, {"loan_id": -3}, {"loan_id": 0}):
-        data, ok = m.loan_result(inputs, "M-4")
-        assert ok is False and "loan_id" in data["error"], f"{inputs} gave {data!r}"
+    for inputs in ({}, {"job_id": None}, {"job_id": "J2201"}, {"job_id": True}, {"job_id": -3}, {"job_id": 0}):
+        data, ok = m.repair_result(inputs, "O-7")
+        assert ok is False and "job_id" in data["error"], f"{inputs} gave {data!r}"
 
 
 def test_outage():
     """An outage is reported without naming a server"""
-    library.set_outage(True)
-    data, ok = m.loan_result({"loan_id": 301}, "M-4")
+    garage.set_outage(True)
+    data, ok = m.repair_result({"job_id": 2201}, "O-7")
     assert ok is False and "unavailable" in data["error"].lower() and "internal" not in data["error"], f"Got: {data!r}"

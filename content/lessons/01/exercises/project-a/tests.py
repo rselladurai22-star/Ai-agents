@@ -2,6 +2,7 @@ import json
 
 import shop
 import your_code as m
+from checks import check_error, result_of, results_sent, same_setup
 from sim_model import ScriptedModel, SimModel, call
 
 ME = "C-1"
@@ -15,8 +16,10 @@ def _text(question, who=ME, model=None):
 
 def test_valid():
     """Answers a question about a valid order"""
-    text = _text("Where is order 1042?")
+    model = SimModel()
+    text = _text("Where is order 1042?", model=model)
     assert "shipped" in text and "2027-03-14" in text, f"Got: {text!r}"
+    same_setup(model)
 
 
 def test_two():
@@ -26,9 +29,10 @@ def test_two():
 
 
 def test_missing():
-    """Says that a missing order was not found"""
+    """Reports a missing order as an error, with no made-up facts"""
     text = _text("Where is order 9999?").lower()
-    assert "delivered" not in text and ("found" in text or "no order" in text), f"Got: {text!r}"
+    assert "delivered" not in text, f"Got: {text!r}"
+    check_error(result_of(m.answer, ME, "Where is order 9999?"), *['shipped', '2027-03-14', 'processing', 'delivered'])
 
 
 def test_format():
@@ -52,13 +56,14 @@ def test_unknown_tool():
 
 
 def test_outage():
-    """Explains an outage without naming internal servers"""
+    """Explains an outage: not a missing order, not a bad number, no server names"""
+    missing = result_of(m.answer, ME, "Where is order 9999?")["content"]
+    invalid = result_of(m.answer, ME, tool="get_order", inputs={"order_id": "banana"})["content"]
     shop.set_outage(True)
-    model = SimModel()
-    text = _text("Where is order 1042?", model=model).lower()
-    assert "internal" not in json.dumps(model.requests), "The raw exception text reached the model."
-    assert "delivered" not in text and "shipped" not in text, f"Got: {text!r}"
-    assert "not found" not in text and "no order" not in text, "An outage is not the same as a missing order."
+    r = result_of(m.answer, ME, "Where is order 1042?")
+    check_error(r, *['shipped', '2027-03-14', 'processing', 'delivered'])
+    assert r["content"] != missing, "An outage is not the same as a missing order. Say something different."
+    assert r["content"] != invalid, "An outage is not the same as a bad number. Say something different."
 
 
 def test_access():
@@ -84,6 +89,9 @@ def test_private():
     for secret in ("Mill Lane", "4417"):
         assert secret not in json.dumps(model.requests), f"{secret!r} was sent to the model."
         assert secret not in str(r["trace"]), f"{secret!r} was written to the trace."
+    content = str(results_sent(model)[0]["content"])
+    for extra in ['office chair', 'C-1']:
+        assert extra not in content, f"{extra!r} was sent to the model. Pick only the fields it needs."
 
 
 def test_greeting():
@@ -94,7 +102,13 @@ def test_greeting():
 
 
 def test_trace():
-    """Records question, tool call, tool result and answer, with matching ids"""
-    t = m.answer(SimModel(), "Where is order 1042?", ME)["trace"]
+    """Records question, tool call, tool result and answer, and what each contained"""
+    model = SimModel()
+    r = m.answer(model, "Where is order 1042?", ME)
+    t, asked = r["trace"], next(b for b in model.requests[1]["messages"][1]["content"] if b["type"] == "tool_use")
     assert [s["step"] for s in t] == ["question", "tool_call", "tool_result", "answer"], f"Got: {[s['step'] for s in t]}"
-    assert t[1]["id"] == t[2]["id"] and t[2]["ok"] is True
+    assert t[1]["id"] == t[2]["id"] == asked["id"] and t[2]["ok"] is True
+    assert t[0].get("text") == "Where is order 1042?", f"The question step should hold the question as text. Got: {t[0]}"
+    assert (t[1].get("name"), t[1].get("input")) == (asked["name"], asked["input"]), f"The tool_call step should hold the name and input. Got: {t[1]}"
+    assert "shipped" in str(t[2].get("content")), f"The tool_result step should hold the content. Got: {t[2]}"
+    assert t[3].get("text") == r["text"], f"The answer step should hold the text that is returned. Got: {t[3]}"

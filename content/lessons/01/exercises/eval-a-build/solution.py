@@ -25,17 +25,21 @@ TOOLS = [
 ]
 
 
+class Problem(Exception):
+    """Something the user can be told about."""
+
+
 def get_booking(inputs, guest_id):
     record = hotel.find_booking(inputs.get("booking_id"))
     if record is None or record["guest_id"] != guest_id:
-        raise LookupError("No booking was found with that number.")
+        raise Problem("No booking was found with that number.")
     return {k: record[k] for k in ("room_type", "check_in", "nights")}
 
 
 def get_room_price(inputs, guest_id):
     room_type = inputs.get("room_type")
     if room_type not in ["single", "double", "suite"]:
-        raise LookupError("Choose one of: single, double, suite.")
+        raise Problem("Choose one of: single, double, suite.")
     return {"room_type": room_type, "pounds": hotel.room_price_pence(room_type) / 100}
 
 
@@ -43,10 +47,13 @@ HANDLERS = {"get_booking": get_booking, "get_room_price": get_room_price}
 
 
 def run_tool(block, guest_id):
-    """Return a tool_result. LookupError means a problem the user can be told about."""
+    """Return a tool_result. Raise Problem for anything the user can be told about."""
     try:
-        data, failed = HANDLERS[block["name"]](block["input"], guest_id), False
-    except LookupError as exc:
+        handler = HANDLERS.get(block["name"])
+        if handler is None:
+            raise Problem(f"Unknown tool: {block['name']}")
+        data, failed = handler(block["input"], guest_id), False
+    except Problem as exc:
         data, failed = {"error": str(exc)}, True
     except hotel.ServiceUnavailable:
         data, failed = {"error": "That information is unavailable right now."}, True

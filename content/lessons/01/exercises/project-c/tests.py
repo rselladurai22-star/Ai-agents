@@ -2,6 +2,7 @@ import json
 
 import parcels
 import your_code as m
+from checks import check_error, result_of, results_sent, same_setup
 from sim_model import ScriptedModel, SimModel, call
 
 ME = "C-5"
@@ -15,8 +16,10 @@ def _text(question, who=ME, model=None):
 
 def test_valid():
     """Answers a question about a valid parcel"""
-    text = _text("Where is parcel PK-501?")
+    model = SimModel()
+    text = _text("Where is parcel PK-501?", model=model)
     assert "in transit" in text and "Leeds depot" in text, f"Got: {text!r}"
+    same_setup(model)
 
 
 def test_two():
@@ -26,9 +29,10 @@ def test_two():
 
 
 def test_missing():
-    """Says that a missing parcel was not found"""
+    """Reports a missing parcel as an error, with no made-up facts"""
     text = _text("Where is parcel PK-999?").lower()
-    assert "delivered" not in text and ("found" in text or "no parcel" in text), f"Got: {text!r}"
+    assert "delivered" not in text, f"Got: {text!r}"
+    check_error(result_of(m.answer, ME, "Where is parcel PK-999?"), *['in transit', 'Leeds depot', 'delivered'])
 
 
 def test_format():
@@ -52,13 +56,14 @@ def test_unknown_tool():
 
 
 def test_outage():
-    """Explains an outage without naming internal servers"""
+    """Explains an outage: not a missing parcel, not a bad number, no server names"""
+    missing = result_of(m.answer, ME, "Where is parcel PK-999?")["content"]
+    invalid = result_of(m.answer, ME, tool="get_parcel", inputs={"parcel_id": "banana"})["content"]
     parcels.set_outage(True)
-    model = SimModel()
-    text = _text("Where is parcel PK-501?", model=model).lower()
-    assert "internal" not in json.dumps(model.requests), "The raw exception text reached the model."
-    assert "delivered" not in text and "in transit" not in text, f"Got: {text!r}"
-    assert "not found" not in text and "no parcel" not in text, "An outage is not the same as a missing parcel."
+    r = result_of(m.answer, ME, "Where is parcel PK-501?")
+    check_error(r, *['in transit', 'Leeds depot', 'delivered'])
+    assert r["content"] != missing, "An outage is not the same as a missing parcel. Say something different."
+    assert r["content"] != invalid, "An outage is not the same as a bad number. Say something different."
 
 
 def test_access():
@@ -84,6 +89,9 @@ def test_private():
     for secret in ("0700",):
         assert secret not in json.dumps(model.requests), f"{secret!r} was sent to the model."
         assert secret not in str(r["trace"]), f"{secret!r} was written to the trace."
+    content = str(results_sent(model)[0]["content"])
+    for extra in ['C-5']:
+        assert extra not in content, f"{extra!r} was sent to the model. Pick only the fields it needs."
 
 
 def test_greeting():
@@ -94,19 +102,30 @@ def test_greeting():
 
 
 def test_trace():
-    """Records question, tool call, tool result and answer, with matching ids"""
-    t = m.answer(SimModel(), "Where is parcel PK-501?", ME)["trace"]
+    """Records question, tool call, tool result and answer, and what each contained"""
+    model = SimModel()
+    r = m.answer(model, "Where is parcel PK-501?", ME)
+    t, asked = r["trace"], next(b for b in model.requests[1]["messages"][1]["content"] if b["type"] == "tool_use")
     assert [s["step"] for s in t] == ["question", "tool_call", "tool_result", "answer"], f"Got: {[s['step'] for s in t]}"
-    assert t[1]["id"] == t[2]["id"] and t[2]["ok"] is True
+    assert t[1]["id"] == t[2]["id"] == asked["id"] and t[2]["ok"] is True
+    assert t[0].get("text") == "Where is parcel PK-501?", f"The question step should hold the question as text. Got: {t[0]}"
+    assert (t[1].get("name"), t[1].get("input")) == (asked["name"], asked["input"]), f"The tool_call step should hold the name and input. Got: {t[1]}"
+    assert "in transit" in str(t[2].get("content")), f"The tool_result step should hold the content. Got: {t[2]}"
+    assert t[3].get("text") == r["text"], f"The answer step should hold the text that is returned. Got: {t[3]}"
 
 
 def test_price():
     """Answers a question about the price of sending a parcel"""
-    text = _text("How much does it cost to send a medium parcel?")
+    model = SimModel()
+    text = _text("How much does it cost to send a medium parcel?", model=model)
+    chosen = [b["name"] for r in model.requests[1:2] for b in r["messages"][1]["content"] if b["type"] == "tool_use"]
+    assert chosen == ["get_sending_price"], f"Asked 'How much does it cost to send a medium parcel?', the model chose {chosen or 'no tool'}. Look at the names, the descriptions and the values the input allows."
     assert "5.90" in text, f"Got: {text!r}"
 
 
 def test_price_bad_size():
-    """An unknown size gives an error result, not a crash"""
-    r = m.answer(ScriptedModel([call("get_sending_price", {"size": "enormous"})]), "anything", ME)
-    assert [s["ok"] for s in r["trace"] if s["step"] == "tool_result"] == [False]
+    """A wrong or missing size, or an outage, gives an error result, not a crash"""
+    for inputs in ({"size": "enormous"}, {"size": None}, {}):
+        check_error(result_of(m.answer, ME, tool="get_sending_price", inputs=inputs))
+    parcels.set_outage(True)
+    check_error(result_of(m.answer, ME, tool="get_sending_price", inputs={"size": "small"}))

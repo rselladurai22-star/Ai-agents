@@ -1,0 +1,7 @@
+[
+ {
+  "name": "an outage breaks the conversation",
+  "find": "except shop.ServiceUnavailable:\n        return {\"error\": \"The order system is unavailable. Try again later.\"}, False",
+  "replace": "except ZeroDivisionError:\n        pass"
+ }
+]

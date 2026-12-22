@@ -1,0 +1,12 @@
+[
+ {
+  "name": "crash on a missing order",
+  "find": " if o else {\"error\": \"No such order.\"}",
+  "replace": ""
+ },
+ {
+  "name": "missing order not marked",
+  "find": ", \"is_error\": \"error\" in data",
+  "replace": ""
+ }
+]

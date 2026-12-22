@@ -371,18 +371,18 @@
       why: "It says what happened and what can be done next, so the model can offer a real alternative."
     - id: r-fail-1
       level: code
-      title: A safe loan lookup
-      support: [library]
+      title: A safe repair lookup
+      support: [garage]
       body: |
-        The library wants a loan lookup that can't leak or crash.
+        A garage wants a lookup for repair jobs that can't leak or crash.
 
-        Write `loan_result(inputs, member_id)`. Return `(data, ok)`:
-        - Found, and theirs: `{"title", "due_date"}` only, with `True`
+        Write `repair_result(inputs, owner_id)`. Return `(data, ok)`:
+        - Found, and theirs: `{"work", "ready_on"}` only, with `True`
         - Missing, or somebody else's: the same error for both, with `False`
-        - `loan_id` missing or not a positive integer (`"L301"`, `True`, `-3`): an error containing `loan_id`, with `False`. Accept `"301"` as text
-        - Library system down: an error containing `unavailable` that names no server, with `False`
+        - `job_id` missing or not a positive integer (`"J2201"`, `True`, `-3`): an error containing `job_id`, with `False`. Accept `"2201"` as text
+        - Repair system down: an error containing `unavailable` that names no server, with `False`
 
-        Errors look like `{"error": "..."}`. Read `library.py` first.
+        Errors look like `{"error": "..."}`. Read `garage.py` first.
     - id: r-fail-2
       level: code
       title: One wrapper for every tool

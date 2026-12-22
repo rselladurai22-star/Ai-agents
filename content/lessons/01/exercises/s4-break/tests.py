@@ -2,14 +2,17 @@ import json
 
 import shop
 import your_code as m
+from checks import check_error
 from sim_model import SimModel, call
+
+FACTS = ["processing", "shipped", "cancelled", "delivered", "2027-"]
 
 
 def test_missing():
-    """A missing order is reported as not found"""
+    """A missing order is reported as an error, not as delivered"""
     answer = m.ask(SimModel(), "Where is order 9999?").lower()
     assert "delivered" not in answer, f"The customer was told: {answer!r}"
-    assert "found" in answer or "no order" in answer, f"Got: {answer!r}"
+    check_error(m.lookup(call("get_order", {"order_id": 9999})), *FACTS)
 
 
 def test_flag():
@@ -19,11 +22,12 @@ def test_flag():
 
 
 def test_outage():
-    """An outage gives a clear answer instead of a crash"""
+    """An outage gives a clear error that differs from a missing order"""
+    missing = m.lookup(call("get_order", {"order_id": 9999}))["content"]
     shop.set_outage(True)
-    answer = m.ask(SimModel(), "Where is order 1042?").lower()
-    assert "delivered" not in answer and "shipped" not in answer, f"Got: {answer!r}"
-    assert "not found" not in answer and "no order" not in answer, "An outage is not a missing order. Say something different."
+    r = m.lookup(call("get_order", {"order_id": 1042}))
+    check_error(r, *FACTS)
+    assert r["content"] != missing, "An outage is not a missing order. Say something different."
 
 
 def test_no_internals():

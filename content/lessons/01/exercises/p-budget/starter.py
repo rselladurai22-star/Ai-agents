@@ -10,6 +10,7 @@ def results_for(calls):
 
     Calls beyond the limit still need a result: an error explaining the limit.
     Asking for the same order twice must not cost a second lookup.
+    An order that does not exist gives an error result, as in Section 4.
     """
     ...
 

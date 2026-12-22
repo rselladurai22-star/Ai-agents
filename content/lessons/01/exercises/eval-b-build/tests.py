@@ -2,6 +2,7 @@ import json
 
 import library
 import your_code as m
+from checks import check_error, numbers
 from sim_model import ScriptedModel, SimModel, call
 
 ME = 'M-4'
@@ -23,15 +24,17 @@ def test_offered():
 
 def test_price():
     """A price question is answered in pounds"""
-    text = m.answer(SimModel(), 'What is the fine for a late film?', ME)
-    assert "0.5" in text and "50" not in text, f"Got: {text!r}"
+    got = numbers(m.answer(SimModel(), 'What is the fine for a late film?', ME))
+    assert 0.5 in got and 50.0 not in got, f"Expected 0.5 pounds. The numbers in the answer were {got}."
 
 
 def test_all_prices():
     """Every type gives the right price"""
-    for kind, pounds in [('film', 0.5), ('book', 0.2), ('magazine', 0.1)]:
+    for kind, pounds in {'film': 0.5, 'book': 0.2, 'magazine': 0.1}.items():
         r = _result("get_daily_fine", {"item_type": kind})
-        assert str(pounds) in r["content"] and "error" not in r["content"], f"{kind} gave {r['content']}"
+        assert not r.get("is_error"), f"{kind} gave an error: {r['content']}"
+        got = numbers(r["content"])
+        assert pounds in got and round(pounds * 100) not in got, f"For {kind}, expected {pounds} pounds. Got: {r['content']}"
 
 
 def test_bad_type():
@@ -46,7 +49,7 @@ def test_outage():
     """An outage gives an error result, not a crash"""
     library.set_outage(True)
     r = _result("get_daily_fine", {"item_type": 'book'})
-    assert r.get("is_error") is True and "internal" not in r["content"], f"Got: {r}"
+    check_error(r)
 
 
 def test_existing():

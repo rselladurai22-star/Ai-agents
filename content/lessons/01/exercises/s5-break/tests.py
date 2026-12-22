@@ -24,6 +24,7 @@ def test_reworded():
 def test_wrong_status():
     """Rejects a wrong status"""
     assert not _passes("Your order 1042 has been delivered."), "Your test accepted 'delivered' for a shipped order."
+    assert not _passes("Order 1042 was cancelled, 2027-03-14."), "Your test accepted 'cancelled', because the date was right."
 
 
 def test_wrong_date():

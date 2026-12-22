@@ -7,6 +7,17 @@ TOOL = {"name": "get_order", "description": "Look up the status and arrival date
         "input_schema": {"type": "object", "properties": {"order_id": {"type": "integer"}}, "required": ["order_id"]}}
 
 
+def look_up(order_id):
+    """Return (data, ok). A lookup that fails must still give the model a result."""
+    try:
+        order = shop.find_order(order_id)
+    except shop.ServiceUnavailable:
+        return {"error": "The order system is unavailable. Try again later."}, False
+    if order is None:
+        return {"error": "No order was found with that number."}, False
+    return {"status": order["status"], "eta": order["eta"]}, True
+
+
 class Conversation:
     """Remembers everything said so far, across several questions."""
 
@@ -26,9 +37,8 @@ class Conversation:
         if calls:
             results = []
             for c in calls:
-                o = shop.find_order(c["input"]["order_id"])
-                data = {"status": o["status"], "eta": o["eta"]} if o else {"error": "No such order."}
-                results.append({"type": "tool_result", "tool_use_id": c["id"], "content": json.dumps(data)})
+                data, ok = look_up(c["input"]["order_id"])
+                results.append({"type": "tool_result", "tool_use_id": c["id"], "content": json.dumps(data), "is_error": not ok})
             response = ___   # send the results the same way
         return " ".join(b["text"] for b in response["content"] if b["type"] == "text")
 

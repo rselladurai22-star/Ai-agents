@@ -1,12 +1,12 @@
-import library
+import garage
 
 
-def loan_result(inputs, member_id):
-    """Return (data, ok) for one loan."""
+def repair_result(inputs, owner_id):
+    """Return (data, ok) for one repair job."""
     ...
 
 
 if __name__ == "__main__":
-    print(loan_result({"loan_id": 301}, "M-4"))
-    print(loan_result({"loan_id": 415}, "M-4"))     # belongs to M-6
-    print(loan_result({"loan_id": "L301"}, "M-4"))
+    print(repair_result({"job_id": 2201}, "O-7"))
+    print(repair_result({"job_id": 2230}, "O-7"))     # belongs to O-9
+    print(repair_result({"job_id": "J2201"}, "O-7"))

@@ -18,6 +18,7 @@ class Conversation:
         """Add the question, complete any tool round trip, return the text.
 
         Everything must end up in self.messages, including the final answer.
+        A missing order or an outage must not stop the next question from working.
         """
         ...
 

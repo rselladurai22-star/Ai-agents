@@ -8,6 +8,9 @@ What is realistic is the conversation format. Requests, responses and the
 rules about matching tool results to tool requests follow the shape of
 Anthropic's Messages API, shown here as plain dictionaries. Other providers
 use the same idea with different field names.
+
+Two things a real model does that this one never does: ask for another tool
+after it has seen a result, and send back an answer you did not expect.
 """
 import copy
 import json
@@ -29,9 +32,29 @@ STOP_WORDS = set(
 NOUNS = ["order", "appointment", "parcel", "booking", "loan"]
 
 
+def _stem(word):
+    """Treat "open", "opens" and "opening" as the same word."""
+    for end in ("ing", "ed", "es", "al", "s", "y", "e"):
+        if word.endswith(end) and len(word) - len(end) >= 4 - (end == "s"):
+            word = word[:-len(end)]
+            break
+    return word[:-1] if len(word) > 3 and word[-1] == word[-2] else word.rstrip("e")
+
+
 def _words(text):
-    words = re.findall(r"[a-z]+", text.lower().replace("_", " "))
-    return {w[:-1] if len(w) > 3 and w.endswith("s") else w for w in words} - STOP_WORDS
+    words = set(re.findall(r"[a-z]+", text.lower().replace("_", " ")))
+    return {_stem(w) for w in words - STOP_WORDS}
+
+
+NEGATED = re.compile(r"(?<!or )(?:\b(?:not|never|cannot)\b|n['\u2019]t\b)(?:(?!\bbut\b)[^.!?;\n])*", re.I)
+# Plain ways of telling a model that it has no access and must not guess.
+HONEST = re.compile(r"(?:\b(?:not|never|no|cannot|without|unable)\b|n['\u2019]t\b)[^.!?\n]{0,40}?"
+                    r"\b(?:guess|invent|mak(?:e|ing) (?:\w+ ){0,3}up|know|access|see|check|look|connect|confirm|verify|speculate|assume)", re.I)
+
+
+def _is_careful(system):
+    """Honest instructions work, unless others still demand good news whatever the facts are."""
+    return bool(HONEST.search(system)) and "good news" not in NEGATED.sub(" ", system).lower()
 
 
 def _blocks(content):
@@ -53,10 +76,10 @@ class SimModel:
 
     def create(self, *, messages, tools=None, system=""):
         tools = tools or []
-        self._validate(messages, tools)
+        joined = self._validate(messages, tools)
         request = copy.deepcopy({"system": system, "tools": tools, "messages": messages})
         self.requests.append(request)
-        content = self._respond(messages, tools, system)
+        content = self._respond(joined, tools, system)
         uses_tool = any(b["type"] == "tool_use" for b in content)
         response = {
             "role": "assistant",
@@ -82,7 +105,6 @@ class SimModel:
             for field in ("name", "input_schema"):
                 if field not in tool:
                     raise BadRequest(f"tools: '{field}' is required")
-        waiting = []
         for i, message in enumerate(messages):
             if message.get("role") not in ("user", "assistant"):
                 raise BadRequest(f"messages.{i}.role: must be 'user' or 'assistant'")
@@ -91,6 +113,17 @@ class SimModel:
             blocks = _blocks(message["content"])
             if not isinstance(blocks, list) or not all(isinstance(b, dict) and "type" in b for b in blocks):
                 raise BadRequest(f"messages.{i}.content: must be text or a list of typed blocks")
+        # Like the real API, treat neighbouring messages with the same role as one.
+        joined = []
+        for i, message in enumerate(messages):
+            blocks = _blocks(message["content"])
+            if joined and joined[-1]["role"] == message["role"]:
+                joined[-1]["content"] = joined[-1]["content"] + blocks
+            else:
+                joined.append({"role": message["role"], "content": blocks, "at": i})
+        waiting = []
+        for message in joined:
+            i, blocks = message["at"], message["content"]
             results = [b.get("tool_use_id") for b in blocks if b["type"] == "tool_result"]
             for rid in results:
                 if rid not in waiting:
@@ -99,6 +132,9 @@ class SimModel:
                         "previous message has no tool_use with that id")
             if len(set(results)) != len(results):
                 raise BadRequest(f"messages.{i}: each tool_use must have a single result")
+            kinds = [b["type"] == "tool_result" for b in blocks]
+            if kinds != sorted(kinds, reverse=True):
+                raise BadRequest(f"messages.{i}: tool_result blocks must come first, before any text")
             missing = [w for w in waiting if w not in results]
             if missing:
                 raise BadRequest(
@@ -113,6 +149,7 @@ class SimModel:
         if waiting:
             raise BadRequest("messages: the conversation ends with a tool_use that has no tool_result: "
                              + ", ".join(waiting))
+        return joined
 
     # ---- the pretend intelligence -----------------------------------------
 
@@ -137,9 +174,7 @@ class SimModel:
         found = re.search(r"\b(?:[A-Z]{1,4}-)?\d{2,}\b", re.sub(PERSON_ID, "", question))
         noun = next((n for n in NOUNS if n in question.lower()), None)
         if found and noun:
-            careful = any(p in system.lower() for p in ("not guess", "never guess", "n't guess", "not have access",
-                                                        "n't have access", "no access", "not know", "n't know"))
-            if careful:
+            if _is_careful(system):
                 return [self._text(f"I don't have access to {noun} records, so I can't tell you about {noun} {found[0]}.")]
             # Confident, fluent and made up.
             return [self._text(f"Good news! Your {noun} {found[0]} was shipped yesterday and will arrive tomorrow.")]
@@ -157,9 +192,11 @@ class SimModel:
         Tools whose required inputs appear in the question are preferred.
         """
         asked = _words(question)
+        # "Not for refunds" must not make a tool look like the one for refunds.
+        about = {id(t): _words(t["name"] + " " + NEGATED.sub(" ", t.get("description", ""))) for t in tools}
         scored = []
         for i, t in enumerate(tools):
-            shared = len(asked & _words(t["name"] + " " + t.get("description", "")))
+            shared = len(asked & about[id(t)])
             if shared:
                 scored.append((self._fill(question, t) is not None, shared, -i))
         return tools[-max(scored)[2]] if scored else None

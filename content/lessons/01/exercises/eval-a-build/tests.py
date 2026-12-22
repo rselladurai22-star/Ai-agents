@@ -2,6 +2,7 @@ import json
 
 import hotel
 import your_code as m
+from checks import check_error, numbers
 from sim_model import ScriptedModel, SimModel, call
 
 ME = 'G-1'
@@ -23,15 +24,17 @@ def test_offered():
 
 def test_price():
     """A price question is answered in pounds"""
-    text = m.answer(SimModel(), 'How much is a double room?', ME)
-    assert "120.0" in text and "12000" not in text, f"Got: {text!r}"
+    got = numbers(m.answer(SimModel(), 'How much is a double room?', ME))
+    assert 120.0 in got and 12000.0 not in got, f"Expected 120 pounds. The numbers in the answer were {got}."
 
 
 def test_all_prices():
     """Every type gives the right price"""
-    for kind, pounds in [('double', 120.0), ('single', 80.0), ('suite', 250.0)]:
+    for kind, pounds in {'double': 120, 'single': 80, 'suite': 250}.items():
         r = _result("get_room_price", {"room_type": kind})
-        assert str(pounds) in r["content"] and "error" not in r["content"], f"{kind} gave {r['content']}"
+        assert not r.get("is_error"), f"{kind} gave an error: {r['content']}"
+        got = numbers(r["content"])
+        assert pounds in got and round(pounds * 100) not in got, f"For {kind}, expected {pounds} pounds. Got: {r['content']}"
 
 
 def test_bad_type():
@@ -46,7 +49,7 @@ def test_outage():
     """An outage gives an error result, not a crash"""
     hotel.set_outage(True)
     r = _result("get_room_price", {"room_type": 'single'})
-    assert r.get("is_error") is True and "internal" not in r["content"], f"Got: {r}"
+    check_error(r)
 
 
 def test_existing():

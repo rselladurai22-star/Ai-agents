@@ -1,0 +1,12 @@
+[
+ {
+  "name": "no tools in the second request",
+  "find": "return text_of(model.create(tools=[ORDER_TOOL], messages=messages))",
+  "replace": "return text_of(model.create(messages=messages))"
+ },
+ {
+  "name": "extra fields sent",
+  "find": "{\"status\": order[\"status\"],",
+  "replace": "{\"items\": order[\"items\"], \"status\": order[\"status\"],"
+ }
+]

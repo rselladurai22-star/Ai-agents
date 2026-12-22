@@ -22,3 +22,7 @@ def test_unknown():
     r = m.run_tool(call("delete_order", {}, "call_9"))
     assert r and r.get("is_error") is True and r["tool_use_id"] == "call_9", f"Got: {r!r}"
     assert "delete_order" in r["content"], "Name the unknown tool so the log is useful."
+    # A function that exists in your file but was never offered as a tool.
+    m.refund_everyone = lambda **inputs: {"refunded": "everyone"}
+    r = m.run_tool(call("refund_everyone", {}))
+    assert r and r.get("is_error") is True, "The model ran a function that is not in TOOLS. Look names up in TOOLS only."

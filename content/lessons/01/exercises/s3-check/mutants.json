@@ -1,0 +1,7 @@
+[
+ {
+  "name": "any function can be run",
+  "find": "TOOLS.get(block[\"name\"])",
+  "replace": "globals().get(block[\"name\"])"
+ }
+]

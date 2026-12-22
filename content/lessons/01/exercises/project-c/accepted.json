@@ -1,0 +1,17 @@
+[
+ {
+  "name": "does not exist",
+  "find": "No parcel was found with that number.",
+  "replace": "That parcel does not exist. Ask the customer to check the number."
+ },
+ {
+  "name": "outage in other words",
+  "find": "The parcel system is unavailable. Please try again later.",
+  "replace": "We can't reach our records at the moment."
+ },
+ {
+  "name": "results as plain text",
+  "find": "\"content\": json.dumps(data), \"is_error\"",
+  "replace": "\"content\": \", \".join(f\"{k}: {v}\" for k, v in data.items()), \"is_error\""
+ }
+]

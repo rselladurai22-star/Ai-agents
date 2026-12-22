@@ -1,0 +1,7 @@
+[
+ {
+  "name": "other words for the limit",
+  "find": "f\"Limit of {MAX_LOOKUPS} lookups per question reached.\"",
+  "replace": "\"Only three orders can be checked at once.\""
+ }
+]

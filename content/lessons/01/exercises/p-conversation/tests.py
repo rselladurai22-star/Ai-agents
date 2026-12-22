@@ -1,4 +1,6 @@
+import shop
 import your_code as m
+from checks import check_error, results_sent
 from sim_model import SimModel
 
 
@@ -17,6 +19,18 @@ def test_history():
     chat.ask("Hello!")
     roles = [x["role"] for x in chat.messages]
     assert roles == ["user", "assistant"] * 3, f"The roles were {roles}."
+
+
+def test_failures():
+    """The conversation goes on after a missing order and after an outage"""
+    model = SimModel()
+    m.Conversation(model).ask("Where is order 9999?")
+    check_error(results_sent(model)[0])
+    chat = m.Conversation(SimModel())
+    shop.set_outage(True)
+    chat.ask("Where is order 1042?")
+    shop.set_outage(False)
+    assert "shipped" in chat.ask("Where is order 1042?")
 
 
 def test_separate():

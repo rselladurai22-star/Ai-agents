@@ -1,0 +1,17 @@
+[
+ {
+  "name": "formatted text",
+  "find": "\"pounds\": hotel.room_price_pence(room_type) / 100",
+  "replace": "\"pounds\": f\"£{hotel.room_price_pence(room_type) / 100:.2f}\""
+ },
+ {
+  "name": "two decimals without a sign",
+  "find": "\"pounds\": hotel.room_price_pence(room_type) / 100",
+  "replace": "\"pounds\": f\"{hotel.room_price_pence(room_type) / 100:.2f}\""
+ },
+ {
+  "name": "whole pounds",
+  "find": " / 100",
+  "replace": " // 100"
+ }
+]

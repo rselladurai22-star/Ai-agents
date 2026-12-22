@@ -8,7 +8,8 @@ def parse_order_id(raw):
     if isinstance(raw, int):
         return raw if raw > 0 else None
     if isinstance(raw, str):
-        match = re.fullmatch(r"(?:ORD-|#|order )?([0-9]+)", raw.strip(), re.IGNORECASE)
+        # At most 12 digits: converting thousands of them raises an error.
+        match = re.fullmatch(r"(?:ORD-|#|order )?([0-9]{1,12})", raw.strip(), re.IGNORECASE)
         if match and int(match[1]) > 0:
             return int(match[1])
     return None

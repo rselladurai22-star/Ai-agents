@@ -9,9 +9,11 @@ def _input(question):
 
 def test_enum():
     """The schema only allows standard or express"""
-    schema = m.PRICE_TOOL["input_schema"]
-    assert sorted(schema["properties"]["delivery_speed"]["enum"]) == ["express", "standard"]
-    assert schema["required"] == ["delivery_speed"]
+    schema = m.PRICE_TOOL.get("input_schema", {})
+    speed = schema.get("properties", {}).get("delivery_speed")
+    assert speed, "input_schema needs a property named delivery_speed."
+    assert sorted(speed.get("enum", [])) == ["express", "standard"], "List the allowed values under 'enum', as in the Section 2 reading."
+    assert schema.get("required") == ["delivery_speed"], "List delivery_speed under 'required'."
 
 
 def test_express():

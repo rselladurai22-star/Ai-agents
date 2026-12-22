@@ -22,9 +22,10 @@ TOOLS = [
 
 def parse_id(raw):
     """Accept 1042, "1042" or "ORD-1042". Return an integer, or None."""
-    if isinstance(raw, bool) or not isinstance(raw, (int, str)):
-        return None
-    match = re.fullmatch(r"(?:ORD-)?([0-9]+)", str(raw).strip(), re.IGNORECASE)
+    if isinstance(raw, int) and not isinstance(raw, bool):
+        return raw if raw > 0 else None
+    # At most 12 digits: converting thousands of them raises an error.
+    match = re.fullmatch(r"(?:ORD-)?([0-9]{1,12})", raw.strip(), re.IGNORECASE) if isinstance(raw, str) else None
     return int(match[1]) if match else None
 
 

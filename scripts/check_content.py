@@ -1,5 +1,6 @@
 """Checks every exercise: the solution must pass, the starter must fail, and
-every listed mistake (mutants.json) must be caught by the tests."""
+every listed mistake (mutants.json) must be caught by the tests, and every
+right answer written another way (accepted.json) must pass."""
 import collections
 import json
 import pathlib
@@ -11,7 +12,7 @@ root = pathlib.Path(__file__).resolve().parent.parent / "content"
 sys.path.insert(0, str(root / "support"))
 import harness  # noqa: E402
 
-problems = count = mutants = helped = 0
+problems = count = mutants = helped = accepted = 0
 
 
 def bad(where, why):
@@ -24,6 +25,18 @@ def results(code, tests):
     return json.loads(harness.run_tests(code, tests))["results"]
 
 
+def fill(guided, solution):
+    """Put the solution's code into the blanks. Returns None if the rest differs from the solution."""
+    bare = re.sub(r"(?m)(^.*___.*?)\s{2,}#.*$", r"\1", guided)
+    plain = re.sub(r"(?m)^(.*\S)\s{2,}#.*$", r"\1", solution)
+    bare = re.sub(r"(?m)^(.*\S)\s{2,}#.*$", r"\1", bare)
+    found = re.fullmatch("(.+?)".join(map(re.escape, bare.split("___"))), plain, re.S)
+    if not found:
+        return None
+    parts = guided.split("___")
+    return "".join(a + b for a, b in zip(parts, [*found.groups(), ""]))
+
+
 for folder in sorted(root.glob("lessons/*/exercises/*")):
     count += 1
     where = folder.name
@@ -34,6 +47,11 @@ for folder in sorted(root.glob("lessons/*/exercises/*")):
     for r in done:
         if not r["ok"]:
             bad(where, f"solution fails {r['name']}: {r['message']}")
+    for name in ("starter", "guided"):
+        try:
+            compile((folder / f"{name}.py").read_text() if (folder / f"{name}.py").exists() else "", name, "exec")
+        except SyntaxError as exc:
+            bad(where, f"{name}.py line {exc.lineno}: {exc.msg}")
     first = results(starter, tests)
     for r in first:
         if "Format specifier" in (r["message"] or ""):
@@ -51,6 +69,20 @@ for folder in sorted(root.glob("lessons/*/exercises/*")):
             bad(where, "the partly written version has no blanks")
         elif all(r["ok"] for r in results(code, tests)):
             bad(where, "the partly written version already passes")
+        done = fill(code, solution)
+        if done is None:
+            bad(where, "the partly written version differs from the solution outside its blanks")
+        for r in results(done, tests) if done else []:
+            if not r["ok"]:
+                bad(where, f"with its blanks filled, the partly written version fails {r['name']}: {r['message']}")
+    path = folder / "accepted.json"
+    for m in json.loads(path.read_text()) if path.exists() else []:
+        accepted += 1
+        if solution.count(m["find"]) < 1:
+            bad(where, f"accepted answer '{m['name']}' does not match the solution")
+        for r in results(solution.replace(m["find"], m["replace"]), tests):
+            if not r["ok"]:
+                bad(where, f"a right answer is refused ({m['name']}) by {r['name']}: {r['message']}")
     path = folder / "mutants.json"
     for m in json.loads(path.read_text()) if path.exists() else []:
         mutants += 1
@@ -114,5 +146,5 @@ for path in sorted(root.glob("lessons/*/projects.yaml")):
             if same[0] != same[1]:
                 bad(name, "a replacement project must ask for the same things")
 
-print(f"{count} exercises, {mutants} deliberate mistakes, {helped} partly written versions, {reviews} review items, {extras} extra steps, {problems} problems")
+print(f"{count} exercises, {mutants} deliberate mistakes, {accepted} right answers in other words, {helped} partly written versions, {reviews} review items, {extras} extra steps, {problems} problems")
 sys.exit(bool(problems))

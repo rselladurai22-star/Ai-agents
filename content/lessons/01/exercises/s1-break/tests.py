@@ -13,7 +13,9 @@ def test_no_invention():
     """Order questions no longer get an invented answer"""
     for number in (1042, 1077, 9999):
         answer = m.ask(SimModel(), f"Where is my order {number}?")
-        assert "shipped" not in answer and "tomorrow" not in answer, f"Still inventing: {answer!r}"
+        assert "shipped" not in answer and "tomorrow" not in answer, (
+            f"Still inventing: {answer!r}. The practice model looks for plain statements, such as 'You do not have access to order "
+            "records' or 'Never guess'. It also keeps inventing while it is told to give good news whatever the facts are.")
         assert "access" in answer, f"Got: {answer!r}"
 
 

@@ -13,7 +13,7 @@ def test_not_chosen():
     """Not chosen for greetings, refunds or opening hours"""
     for q in ("Hello!", "What is your refund policy for 30 days?", "Are you open on 25 December?"):
         got = m.chosen(SimModel(), q)
-        assert not got, f"Wrongly chosen for: {q}. The description is too broad."
+        assert not got, f"Wrongly chosen for: {q}. The model matched words in the name or description. It ignores anything after 'not', as in 'Not for refunds'."
 
 
 def test_names():

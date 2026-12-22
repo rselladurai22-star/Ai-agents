@@ -17,7 +17,8 @@ def results_for(calls):
                 continue
             o = shop.find_order(order_id)
             seen[order_id] = {"status": o["status"], "eta": o["eta"]} if o else {"error": "No such order."}
-        results.append({"type": "tool_result", "tool_use_id": c["id"], "content": json.dumps(seen[order_id])})
+        data = seen[order_id]
+        results.append({"type": "tool_result", "tool_use_id": c["id"], "content": json.dumps(data), "is_error": "error" in data})
     return results
 
 
