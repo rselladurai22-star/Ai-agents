@@ -1,33 +1,25 @@
 import { Refused } from "./refused.ts";
 import { db } from "./db.ts";
+import { MAX_CODE, isText, isTime, validAttempt, validDraft, validEvent, wellFormed } from "../valid.ts";
 
-const TYPES = ["answer", "check", "hint", "solution", "guided", "retry", "stuck", "skip", "eval", "review-help", "review"];
-const NEEDS_RESULT = ["answer", "check"], STUCK = ["steps", "swap", "time"];
 export const MAX_EVENTS = 500, MAX_DRAFTS = 50, MAX_ATTEMPTS = 50;
-const isText = (v: unknown, max: number): v is string => typeof v === "string" && v.length > 0 && v.length <= max && !v.includes("\0");
-const isTime = (v: unknown) => typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
-
-/** Rejects anything the learning rules could not replay. */
-function validEvent(e: any) {
-  if (!e || !isText(e.id, 64) || !isTime(e.at) || !/^\d{4}-\d{2}-\d{2}$/.test(e.day) || !TYPES.includes(e.type)) return false;
-  const text = JSON.stringify(e);
-  if (text.length > 8000 || text.includes("\\u0000")) return false;
-  if (e.type === "eval") return typeof e.score === "object" && !!e.score && typeof e.score.passed === "boolean" && Array.isArray(e.score.failed);
-  if (e.type === "review" || e.type === "review-help") return isText(e.skill, 100) && isText(e.item, 100) && (e.type === "review-help" || typeof e.ok === "boolean");
-  return isText(e.key, 100) && (!NEEDS_RESULT.includes(e.type) || typeof e.ok === "boolean") && (e.type !== "stuck" || STUCK.includes(e.why));
-}
-
-const validAttempt = (a: any) => a && isText(a.id, 64) && isTime(a.at) && isText(a.key, 100) && ["run", "check", "evaluation"].includes(a.kind) &&
-  typeof a.code === "string" && a.code.length <= 100_000 && !!a.result && typeof a.result === "object" && JSON.stringify(a.result).length <= 200_000;
 /** Postgres can't store the zero character, which a program may well print. */
 const withoutZeros = (value: unknown) => JSON.stringify(value, (_, v) => (typeof v === "string" ? v.replaceAll("\0", "") : v));
 
-/** Stores what the browser sends, and returns whatever it has not seen yet. */
+/** What a browser says this database already holds: a number of events, and the time of each draft. */
+type Have = { events: number; drafts: Record<string, number> };
+/**
+ * Stores what the browser sends, and returns whatever it has not seen yet.
+ * `lost` means that work the browser had already sent is missing here, which
+ * happens when the database was restored from an older copy.
+ */
 export async function sync(userId: string, input: Record<string, unknown>) {
-  const { events = [], drafts = [], attempts = [], cursor = 0 } = input as { events?: any[]; drafts?: any[]; attempts?: any[]; cursor?: number };
+  let whole: Record<string, unknown>;
+  try { whole = wellFormed(input); } catch { throw new Refused(400, "The request was not valid."); } // nested too deeply
+  const { events = [], drafts = [], attempts = [], cursor = 0, have } = whole as { events?: any[]; drafts?: any[]; attempts?: any[]; cursor?: number; have?: Have };
   if (!Array.isArray(events) || events.length > MAX_EVENTS || !events.every(validEvent)) throw new Refused(400, "Some progress could not be saved.");
   if (!Array.isArray(drafts) || drafts.length > MAX_DRAFTS ||
-    !drafts.every((d) => d && isText(d.key, 100) && isTime(d.at) && (d.text === null || (typeof d.text === "string" && d.text.length <= 100_000))))
+    !drafts.every((d) => validDraft(d) && isText(d.key, 100) && (d.text?.length ?? 0) <= MAX_CODE))
     throw new Refused(400, "Some code could not be saved.");
   if (!Array.isArray(attempts) || attempts.length > MAX_ATTEMPTS || !attempts.every(validAttempt)) throw new Refused(400, "Some attempts could not be saved.");
   if (!isTime(cursor)) throw new Refused(400, "The request was not valid.");
@@ -35,6 +27,12 @@ export async function sync(userId: string, input: Record<string, unknown>) {
   return (await db()).transaction(async (q) => {
     // One sync at a time for each learner, so a change can't slip in behind the cursor.
     await q("select 1 from users where id = $1 for update", [userId]);
+    let lost = false;
+    if (have) {
+      const [{ n }] = await q("select count(*)::int as n from events where user_id = $1", [userId]);
+      const times = new Map((await q("select key, at from drafts where user_id = $1", [userId])).map((r) => [r.key, Number(r.at)]));
+      lost = n < Number(have.events) || Object.entries(have.drafts ?? {}).some(([key, at]) => (times.get(key) ?? -1) < at);
+    }
     if (events.length)
       await q("insert into events (user_id, id, data) select $1, x->>'id', x from jsonb_array_elements($2::jsonb) x on conflict do nothing", [userId, JSON.stringify(events)]);
     for (const d of drafts)
@@ -47,6 +45,7 @@ export async function sync(userId: string, input: Record<string, unknown>) {
     const newEvents = await q("select data, seq from events where user_id = $1 and seq > $2 order by seq", [userId, cursor]);
     const newDrafts = await q("select key, text, at, seq from drafts where user_id = $1 and seq > $2", [userId, cursor]);
     return {
+      lost,
       events: newEvents.map((r) => r.data),
       drafts: newDrafts.map((r) => ({ key: r.key, text: r.text, at: Number(r.at) })),
       cursor: Math.max(cursor, ...[...newEvents, ...newDrafts].map((r) => Number(r.seq))),

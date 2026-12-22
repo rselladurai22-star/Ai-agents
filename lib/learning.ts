@@ -52,11 +52,16 @@ export const STAGES: { days: number; slots: Level[] }[] = [
   { days: 30, slots: ["design", "design"] },
 ];
 const RETENTION_DAYS = 14;
+/** After this long a question counts as new again. Otherwise a few misses would use them all up. */
+const FORGOTTEN_DAYS = 60;
+const isNew = (r: SkillReview, item: string, day: string) => !r.seen[item] || daysBetween(r.seen[item].day, day) >= FORGOTTEN_DAYS;
 const MINUTES: Record<Level, number> = { recall: 2, diagnose: 3, code: 12, design: 3 };
 
 export type SkillStep = {
   key: string; dimension: Dimension; optional?: boolean;
   kind: "quiz" | "explain" | "code"; title: string; href: string;
+  /** There is a partly written version to start from. */
+  guided?: boolean;
   /** Points available for an explanation. */
   points?: number;
 };
@@ -65,6 +70,8 @@ export type SkillExtra = { href: string; understandHref: string; needs: string[]
 /** What the rules need to know about a skill. Built from the course content. */
 export type SkillOutline = {
   id: string; name: string; lesson: number;
+  /** The section that teaches it. */
+  href: string;
   /** The lesson's independent projects. Any one of them counts. */
   projects: string[];
   /** Finishing these steps starts the reviews. */
@@ -81,7 +88,8 @@ export type SkillReview = {
   due: string;
   /** Items answered so far in the review that is under way. */
   round: { item: string; ok: boolean; helped: boolean; fresh: boolean }[];
-  seen: Record<string, number>;
+  /** When each question was last seen. */
+  seen: Record<string, { order: number; day: string }>;
   results: ReviewResult[];
   retained: boolean;
   longest: number;
@@ -108,9 +116,9 @@ export function replay(events: LearningEvent[], skills: SkillOutline[]): Learnin
           : { ...r, passed: e.passed, attempts: (r.attempts ?? 0) + 1 });
         break;
       case "hint": step(e.key, (r) => ({ ...r, hints: (r.hints ?? 0) + 1, helped: true })); break;
-      case "solution": step(e.key, (r) => ({ ...r, helped: true })); break;
+      case "solution": step(e.key, (r) => ({ ...r, helped: true, solution: true })); break;
       case "guided": step(e.key, (r) => ({ ...r, helped: true, guided: true })); break;
-      case "retry": step(e.key, (r) => ({ ...r, retry: true, helped: false, guided: false, hints: 0, attempts: 0 })); break;
+      case "retry": step(e.key, (r) => ({ ...r, retry: true, helped: false, guided: false, hints: 0, attempts: 0, stuck: undefined, passed: undefined })); break;
       // Small steps are help. Swapping or waiting is not.
       case "stuck": step(e.key, (r) => ({ ...r, helped: r.helped || e.why === "steps", stuck: { why: e.why, day: e.day } })); break;
       case "skip": s.skipped[e.key] = e.day; break;
@@ -132,8 +140,8 @@ export function replay(events: LearningEvent[], skills: SkillOutline[]): Learnin
     if (!bySkill.has(e.skill)) return;
     begin(e.skill, e.day, e.day);
     const r = s.reviews[e.skill];
-    const fresh = !(e.item in r.seen);
-    r.seen[e.item] = order;
+    const fresh = isNew(r, e.item, e.day);
+    r.seen[e.item] = { order, day: e.day };
     const asked = `${e.skill}/${e.item}`;
     const helped = !!s.helpAsked[asked];
     delete s.helpAsked[asked];
@@ -164,8 +172,13 @@ export function replay(events: LearningEvent[], skills: SkillOutline[]): Learnin
 export function nextItem(r: SkillReview, items: ReviewItem[]): ReviewItem | undefined {
   const level = STAGES[r.stage].slots[r.round.length];
   const choices = items.filter((i) => i.level === level && !r.round.some((x) => x.item === i.id));
-  return choices.find((i) => !(i.id in r.seen)) ?? choices.sort((a, b) => r.seen[a.id] - r.seen[b.id])[0];
+  return choices.find((i) => !(i.id in r.seen)) ?? choices.sort((a, b) => r.seen[a.id].order - r.seen[b.id].order)[0];
 }
+/** Will the next review bring only questions that were never seen? */
+export const hasNewQuestions = (r: SkillReview, items: ReviewItem[]) => {
+  const { slots } = STAGES[r.stage];
+  return items.filter((i) => i.level === slots[0] && !(i.id in r.seen)).length >= slots.length;
+};
 
 const length = (slots: Level[]) => slots.reduce((sum, l) => sum + MINUTES[l], 0);
 const reviewMinutes = (r: SkillReview) => length(STAGES[r.stage].slots.slice(r.round.length));
@@ -215,7 +228,8 @@ export function skillStatus(l: Learning, skill: SkillOutline, today: string): Sk
   if (builtAlone(l, skill.projects) && passedEvaluation(l, skill.lesson)) return r?.retained ? "Retained" : "Demonstrated";
   const touched = skill.steps.filter((s) => l.steps[s.key]);
   if (!touched.length) return "Not started";
-  return touched.some((s) => l.steps[s.key].done && s.dimension !== "understanding") ? "Practising" : "Learning";
+  // Finishing a task shows practice, even with help. A wrong answer to a question doesn't.
+  return touched.some((s) => l.steps[s.key].done && s.dimension !== "understanding" && (s.kind === "code" || l.steps[s.key].ok)) ? "Practising" : "Learning";
 }
 /** How many of a skill's steps were done without help, for each kind of evidence. */
 export function evidence(l: Learning, skill: SkillOutline, dimension: Dimension) {

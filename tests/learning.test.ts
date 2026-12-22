@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type LearningEvent, type NewEvent, type SkillOutline, addDays, dayOf, daysBetween, evidence, nextItem, planReviews, replay, skillStatus } from "../lib/learning.ts";
+import { type LearningEvent, type NewEvent, type SkillOutline, addDays, dayOf, daysBetween, evidence, hasNewQuestions, nextItem, planReviews, replay, skillStatus } from "../lib/learning.ts";
 
 const items = [
   ...["r1", "r2", "r3", "r4", "r5", "r6"].map((id) => ({ id, level: "recall" as const })),
@@ -8,7 +8,7 @@ const items = [
   ...["c1", "c2"].map((id) => ({ id, level: "code" as const })),
   ...["g1", "g2", "g3"].map((id) => ({ id, level: "design" as const })),
 ];
-const skill = (id: string): SkillOutline => ({ id, name: id, lesson: 1, projects: ["1:project-b", "1:project-c"], section: [`${id}-q`, `${id}-c`], items,
+const skill = (id: string): SkillOutline => ({ id, name: id, lesson: 1, href: "", projects: ["1:project-b", "1:project-c"], section: [`${id}-q`, `${id}-c`], items,
   steps: [{ key: `${id}-q`, dimension: "understanding", kind: "quiz", title: "", href: "" }, { key: `${id}-c`, dimension: "implementation", kind: "code", title: "", href: "" }],
   extra: { href: "", understandHref: "", needs: [], again: [], understand: [] } });
 const START = "2027-03-01";
@@ -182,4 +182,92 @@ test("evidence counts only what was done without help", () => {
   l.add(START, { type: "answer", key: "a-q", ok: true });
   assert.deepEqual(evidence(l.state, l.skills[0], "implementation"), { alone: 0, of: 1 });
   assert.deepEqual(evidence(l.state, l.skills[0], "understanding"), { alone: 0, of: 1 }, "the first answer counts");
+});
+
+const evaluated = (passed: boolean): NewEvent => ({ type: "eval", score: { lesson: 1, version: "A", at: 0, build: 1, debug: 1, explain: 1, quiz: 1, access: passed, total: 1, passed, failed: [] } });
+const demonstrated = () => { const l = new Learner("a"); l.finishSection("a"); l.add(START, { type: "check", key: "1:project-b", ok: true }); l.add(START, evaluated(true)); return l; };
+const statusOf = (l: Learner, day: string) => skillStatus(l.state, l.skills[0], day);
+
+test("passing the evaluation without a project is not Demonstrated", () => {
+  const l = new Learner("a");
+  l.finishSection("a");
+  l.add(START, evaluated(true));
+  assert.equal(statusOf(l, START), "Practising");
+});
+
+test("a failed evaluation starts no reviews", () => {
+  const l = new Learner("a");
+  l.add(START, evaluated(false));
+  assert.equal(l.due("a"), undefined);
+});
+
+test("a review done before it is due doesn't count", () => {
+  const l = new Learner("a");
+  l.finishSection("a");
+  for (const item of ["r1", "r2"]) l.add(START, { type: "review", skill: "a", item, ok: true });
+  assert.equal(l.due("a"), "2027-03-02");
+  assert.equal(l.state.reviews.a.results.length, 0);
+});
+
+test("a question seen lately doesn't show that a skill is Retained", () => {
+  const l = demonstrated();
+  for (let i = 0; i < 3; i++) l.review("a", l.due("a"));
+  const day = l.due("a");
+  // The only change: this coding task was already seen the week before.
+  l.add(addDays(day, -7), { type: "review", skill: "a", item: "c1", ok: true });
+  l.add(day, { type: "review", skill: "a", item: "c1", ok: true });
+  assert.equal(l.state.reviews.a.results.at(-1)!.outcome, "passed");
+  assert.equal(statusOf(l, day), "Demonstrated");
+});
+
+test("a long gap alone is not Retained: recall questions don't show it", () => {
+  const l = demonstrated();
+  l.review("a", "2027-04-15");
+  assert.ok(l.state.reviews.a.longest >= 14);
+  assert.equal(statusOf(l, "2027-04-15"), "Demonstrated");
+});
+
+test("a skill can still become Retained after many misses", () => {
+  const l = demonstrated();
+  for (let round = 0; round < 4; round++) {
+    for (let i = 0; i < 4; i++) l.review("a", l.due("a"));
+    l.review("a", l.due("a"), "wrong");
+  }
+  assert.equal(statusOf(l, l.due("a")), "Needs review");
+  for (let i = 0; i < 5; i++) l.review("a", l.due("a"));
+  assert.equal(statusOf(l, l.due("a")), "Retained");
+});
+
+test("new questions are promised only while there are some", () => {
+  const l = new Learner("a");
+  l.finishSection("a");
+  const fresh = () => hasNewQuestions(l.state.reviews.a, items);
+  l.review("a", l.due("a"), "wrong");
+  assert.equal(fresh(), true);
+  l.review("a", l.due("a"), "wrong");
+  l.review("a", l.due("a"), "wrong");
+  assert.equal(fresh(), false, "all six recall questions have been seen");
+});
+
+test("doing a project again hides the small steps, and asking for them again is help", () => {
+  const l = new Learner("a"), key = "1:project-b";
+  l.add(START, { type: "stuck", key, why: "steps" });
+  l.add(START, { type: "check", key, ok: false, passed: ["test_greeting"] });
+  l.add(START, { type: "check", key, ok: true, passed: ["test_greeting"] });
+  l.add("2027-03-02", { type: "retry", key });
+  assert.deepEqual([l.state.steps[key].stuck, l.state.steps[key].passed], [undefined, undefined]);
+  l.add("2027-03-02", { type: "stuck", key, why: "steps" });
+  l.add("2027-03-02", { type: "check", key, ok: true });
+  assert.ok(!l.state.steps[key].ok);
+});
+
+test("a wrong answer about a bug is not practice, and a right one is", () => {
+  const l = new Learner("a");
+  l.skills[0].steps.push({ key: "bug", dimension: "debugging", kind: "quiz", title: "", href: "" });
+  l.add(START, { type: "answer", key: "bug", ok: false });
+  assert.equal(statusOf(l, START), "Learning");
+  const right = new Learner("a");
+  right.skills[0].steps.push({ key: "bug", dimension: "debugging", kind: "quiz", title: "", href: "" });
+  right.add(START, { type: "answer", key: "bug", ok: true });
+  assert.equal(statusOf(right, START), "Practising");
 });

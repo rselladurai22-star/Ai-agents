@@ -2,12 +2,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import { canRetry, codeHelp } from "@/lib/adapt";
-import { getProgress, record as save, saveAttempt, saveDraft, useProgress, useToday } from "@/lib/progress";
+import { getProgress, record as save, saveAttempt, saveDraft, tooLong, useProgress, useToday } from "@/lib/progress";
+import { MAX_CODE } from "@/lib/valid";
 import { SetupError, runCode, runTests } from "@/lib/runner";
 import type { Code, RunResult, TestResult } from "@/lib/types";
 import { Attempts } from "./Attempts";
 import { Conversation } from "./Conversation";
 import { Editor } from "./Editor";
+import { Guard } from "./Guard";
 import { Html } from "./Html";
 import { type Other, ProjectHelp } from "./ProjectHelp";
 
@@ -54,6 +56,8 @@ export function CodeStep({ code, exam, review, other }: { code: Code; exam?: boo
       const problem = (e as Error).message;
       if (e instanceof SetupError) { setOut({ problem, setup: true }); setBusy(""); return; }
       saveAttempt(kind, code.key, text, { error: problem });
+      // Code that never ends, or that stops Python, has failed the check like any other wrong answer.
+      if (kind === "check" && lesson) save({ type: "check", key: code.key, ok: false });
       setOut({ problem });
     }
     setBusy("");
@@ -124,6 +128,8 @@ export function CodeStep({ code, exam, review, other }: { code: Code; exam?: boo
         {lesson && !record.retry && <Attempts taskKey={code.key} onUse={(text) => saveDraft(draftKey, text)} />}
         {code.support.map((f) => <details key={f.name} className="file"><summary>{f.name} (read only)</summary><pre tabIndex={0}>{f.source}</pre></details>)}
         <Editor value={source} onChange={(v) => { if (v !== source) saveDraft(draftKey, v); }} onRun={() => go("run")} label={`Python code for ${code.title}. Press Escape, then Tab, to leave the editor.`} />
+        <p className="note">To leave the editor with the keyboard, press Escape and then Tab.</p>
+        {tooLong(source) && <p className="status bad">This code is longer than {MAX_CODE.toLocaleString("en")} characters. It stays in this browser, but the database can’t keep it until it is shorter.</p>}
         <div className="actions">
           <button onClick={() => go("run")} disabled={!!busy}>Run</button>
           {!exam && <button className="primary" onClick={() => go("check")} disabled={!!busy}>Check</button>}
@@ -144,12 +150,13 @@ export function CodeStep({ code, exam, review, other }: { code: Code; exam?: boo
               {out.tests.map((t) => (
                 <li key={t.name} className={t.ok ? "good" : "bad"}>
                   <span aria-hidden="true">{t.ok ? "✓" : "✗"}</span>
-                  <div><span className="sr">{t.ok ? "Passed: " : "Failed: "}</span><b>{t.label}</b>{t.message && <p>{t.message}</p>}</div>
+                  <div><span className="sr">{t.ok ? "Passed: " : "Failed: "}</span><b>{t.label}</b>{t.message && <p>{t.message}</p>}
+                    {!t.ok && t.stdout && <details><summary>What your code printed</summary><pre tabIndex={0}>{t.stdout}</pre></details>}</div>
                 </li>
               ))}
             </ul>
           </>}
-          {trace && <details open={!!out.run}><summary>{out.run ? "Conversation" : `Conversation in the failed test: ${firstFailure!.label}`}</summary><Conversation trace={trace} /></details>}
+          {trace && <details open={!!out.run}><summary>{out.run ? "Conversation" : `Conversation in the failed test: ${firstFailure!.label}`}</summary><Guard message="The conversation can’t be drawn. Print the messages to see what was sent."><Conversation trace={trace} /></Guard></details>}
         </div>
       </div>
     </div>

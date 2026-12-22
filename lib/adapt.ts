@@ -7,6 +7,7 @@
  */
 import { type Learning, type SkillOutline, type SkillStep, addDays, builtAlone, daysBetween, passedEvaluation } from "./learning.ts";
 import type { LessonOutline } from "./status.ts";
+import type { EvalScore } from "./types.ts";
 
 export type Advice = {
   id: string;
@@ -29,6 +30,12 @@ const main = (skill: SkillOutline, kind: SkillStep["kind"]) => skill.steps.filte
 export function strength(l: Learning, skill: SkillOutline) {
   const tried = skill.steps.filter((s) => l.steps[s.key]?.done);
   return tried.length ? tried.filter((s) => l.steps[s.key].ok).length / tried.length : 0;
+}
+
+/** The skill with the least success, only when it really is behind all the others. */
+export function weakestOf(l: Learning, list: SkillOutline[]): SkillOutline | undefined {
+  const [first, second] = [...list].sort((a, b) => strength(l, a) - strength(l, b));
+  return first && strength(l, first) < (second ? strength(l, second) : 1) ? first : undefined;
 }
 
 /** Where in the events a skill was missed for the second time, or -1. */
@@ -62,7 +69,7 @@ function forSkill(l: Learning, skill: SkillOutline, all: SkillOutline[], today: 
       const weakest = earlier.filter((k) => !finished(l, k.extra.again)).sort((a, b) => strength(l, a) - strength(l, b))[0];
       if (weakest) return make("earlier-skill", {
         title: `Go back to “${weakest.name}”`, action: "Go back a step", href: weakest.extra.href,
-        reason: `You have missed “${name}” twice. It builds on this skill, which is the weakest one underneath it.`,
+        reason: `You have missed “${name}” twice. It builds on this skill${earlier.length > 1 && weakestOf(l, earlier) === weakest ? ", which is the weakest one underneath it" : ""}.`,
       });
     }
   }
@@ -81,7 +88,7 @@ function forSkill(l: Learning, skill: SkillOutline, all: SkillOutline[], today: 
   const failing = main(skill, "code").find((s) => s.dimension !== "transfer" && codeHelp(l, s.key));
   if (failing) return make("code", {
     title: `Finish “${failing.title}”`, action: "Carry on", href: failing.href,
-    reason: "You understand the idea, but the code isn’t passing yet. You can start from a partly written version.",
+    reason: `You understand the idea, but the code isn’t passing yet. ${failing.guided ? "You can start from a partly written version." : "The hints can help with the next step."}`,
   }, failing.key);
   const helped = main(skill, "code").find((s) => { const r = l.steps[s.key]; return s.dimension !== "transfer" && r?.done && !r.ok && canRetry(l, s.key, today); });
   if (helped) return make("alone", {
@@ -93,7 +100,7 @@ function forSkill(l: Learning, skill: SkillOutline, all: SkillOutline[], today: 
 /** At least one of the skill's own coding tasks passes. */
 const codeWorks = (l: Learning, skill: SkillOutline) => main(skill, "code").some((s) => skill.section.includes(s.key) && l.steps[s.key]?.done);
 
-/** Is it time to offer the partly written version of this task? */
+/** Is it time to offer more help with this task? */
 export const codeHelp = (l: Learning, key: string) => { const r = l.steps[key]; return !!r && !r.guided && (!r.done || !!r.retry) && (r.attempts ?? 0) >= CHECKS_BEFORE_HELP; };
 /** Repeating a task on the same day shows only short-term memory. */
 export const canRetry = (l: Learning, key: string, today: string) => { const r = l.steps[key]; return !!r?.done && !r.ok && r.day! < today; };
@@ -122,25 +129,38 @@ function forProject(l: Learning, lesson: LessonOutline, today: string): Advice |
   return again ? make(again, (n) => `Build ${n} again, without help`, "You finished it with help. Building it alone is what shows the skill.", "Open the project", "alone") : null;
 }
 
-/** After a failed evaluation, go to the weakest skill that has practice left. */
+const PART_NAMES = { build: "Add a tool", debug: "Diagnose", explain: "Explain" } as const;
+/** The skills behind what went wrong in an evaluation, most important first, each with the reason. */
+export function missedIn(score: EvalScore, practise: LessonOutline["practise"]): { skill: string; reason: string }[] {
+  const parts = (Object.keys(PART_NAMES) as (keyof typeof PART_NAMES)[]).filter((k) => Math.round(score[k] * 100) < 80).sort((a, b) => score[a] - score[b]);
+  const all = [
+    ...(score.access ? [] : [{ skill: practise.privacy, reason: "A test that keeps one person’s data private failed in the evaluation. That has to pass, whatever the total." }]),
+    ...parts.map((k) => ({ skill: practise[k], reason: `You scored ${Math.round(score[k] * 100)}% on “${PART_NAMES[k]}” in the evaluation, and this skill is behind it.` })),
+    ...(score.missed ?? []).map((m) => ({ skill: m.skill, reason: `You missed an evaluation question about this: ${m.topic}.` })),
+  ];
+  return all.filter((x, i) => all.findIndex((y) => y.skill === x.skill) === i);
+}
+/** After a failed evaluation, practise what was missed in it. */
 function forEvaluation(l: Learning, lesson: LessonOutline, skills: SkillOutline[]): Advice | null {
-  if (!l.evals.some((e) => e.lesson === lesson.number) || passedEvaluation(l, lesson.number)) return null;
-  const k = skills.filter((s) => s.lesson === lesson.number && !finished(l, s.extra.again)).sort((a, b) => strength(l, a) - strength(l, b))[0];
-  return k ? {
-    id: `explain/${k.id}`, kind: "explain", skill: k.id, title: `Practise “${k.name}” before you retake the evaluation`, action: "Show me", href: k.extra.href,
-    reason: "You haven’t passed yet, and this is your weakest skill in the lesson.",
-  } : null;
+  const last = l.evals.findLast((e) => e.lesson === lesson.number);
+  if (!last || passedEvaluation(l, lesson.number)) return null;
+  const missed = missedIn(last, lesson.practise).flatMap((m) => { const k = skills.find((s) => s.id === m.skill); return k ? [{ k, reason: m.reason }] : []; });
+  const next = missed.find((m) => !finished(l, m.k.extra.again)) ?? missed[0];
+  if (!next) return null;
+  const done = finished(l, next.k.extra.again);
+  return {
+    id: `evaluation/${next.k.id}`, kind: "explain", skill: next.k.id, title: `Practise “${next.k.name}” before you retake the evaluation`, reason: next.reason,
+    ...(done ? { action: "Go back to the section", href: next.k.href } : { action: "Show me", href: next.k.extra.href }),
+  };
 }
 
 /** Everything worth doing before new work, most useful first. At most one thing for each skill. */
 export function advise(l: Learning, skills: SkillOutline[], lessons: LessonOutline[], today: string): Advice[] {
-  const list = [...lessons.map((x) => forProject(l, x, today)), ...skills.map((k) => forSkill(l, k, skills, today))].filter((a) => a !== null);
-  if (!list.some((a) => a.kind === "earlier-skill" || a.kind === "explain"))
-    list.push(...lessons.map((x) => forEvaluation(l, x, skills)).filter((a) => a !== null));
-  return list
+  return [...lessons.map((x) => forEvaluation(l, x, skills)), ...lessons.map((x) => forProject(l, x, today)), ...skills.map((k) => forSkill(l, k, skills, today))]
+    .filter((a) => a !== null)
     .filter((a) => !l.skipped[a.id] || addDays(l.skipped[a.id], SKIP_DAYS) <= today)
-    .filter((a, i, all) => all.findIndex((b) => b.href === a.href) === i)
-    .sort((a, b) => PRIORITY.indexOf(a.kind) - PRIORITY.indexOf(b.kind));
+    .sort((a, b) => PRIORITY.indexOf(a.kind) - PRIORITY.indexOf(b.kind))
+    .filter((a, i, all) => all.findIndex((b) => b.href === a.href || (!!a.skill && b.skill === a.skill)) === i);
 }
 
 /** Which small step of a project comes next, from the latest test results. */

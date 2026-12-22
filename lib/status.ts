@@ -1,7 +1,8 @@
 import { type Learning, builtAlone, passedEvaluation } from "./learning.ts";
+import type { Practise } from "./types.ts";
 
 export type PartOutline = { slug: string; title: string; label: string; minutes: number; summary: string; steps: { key: string; anchor: string; counts: boolean; quiz: boolean; label: string; orKey?: string }[] };
-export type LessonOutline = { number: number; title: string; parts: PartOutline[]; projects: string[]; evalMinutes: number };
+export type LessonOutline = { number: number; title: string; parts: PartOutline[]; projects: string[]; evalMinutes: number; practise: Practise };
 
 export const partDone = (p: Pick<Learning, "steps">, part: PartOutline) => {
   const required = part.steps.filter((s) => s.counts);

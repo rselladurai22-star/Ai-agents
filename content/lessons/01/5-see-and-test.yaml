@@ -11,7 +11,7 @@ steps:
     body: |
       That is the whole complaint. Your log contains one line: the final answer. What can you conclude?
     options:
-      - "The model made a mistake, so the instructions need improving."
+      - "The model made a mistake when it read the date, so the instructions need improving."
       - "The order database holds a wrong date."
       - "Nothing yet. At least four different steps could have caused it."
     answer: 2
@@ -96,7 +96,7 @@ steps:
     id: 5-see-and-test-5
     phase: Section check
     body: "All tests pass with the simulated model. What have you shown?"
-    options: ["The assistant gives good answers to customers", "Your code handles the conversation and failures correctly", "A real model will choose the right tool"]
+    options: ["The assistant gives good answers to customers", "Your code handles the conversation and failures correctly", "A real model will choose the right tool for each question customers ask"]
     answer: 1
     why: "The simulator tests your code. How a real model behaves needs its own evaluation."
   - kind: explain
@@ -111,7 +111,6 @@ steps:
   - kind: code
     phase: Section check
     id: s5-check
-    help: false
     title: "On your own: six tests that catch six faults"
     support: [shop]
     body: |

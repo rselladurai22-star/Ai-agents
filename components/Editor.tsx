@@ -2,13 +2,17 @@
 import { useEffect, useRef } from "react";
 import { EditorView, basicSetup } from "codemirror";
 import { python } from "@codemirror/lang-python";
-import { indentUnit } from "@codemirror/language";
+import { HighlightStyle, defaultHighlightStyle, indentUnit, syntaxHighlighting } from "@codemirror/language";
 import { indentWithTab } from "@codemirror/commands";
 import { EditorState } from "@codemirror/state";
 import { keymap } from "@codemirror/view";
 
-export function Editor({ value, onChange, onRun, label, readOnly }: {
-  value: string; onChange?: (v: string) => void; onRun?: () => void; label: string; readOnly?: boolean;
+/** Two of the default colours are too pale on white to read easily. */
+const DARKER: Record<string, string> = { "#e40": "#b03000", "#f00": "#c00000" };
+const colours = HighlightStyle.define(defaultHighlightStyle.specs.map((s) => (DARKER[s.color as string] ? { ...s, color: DARKER[s.color as string] } : s)));
+
+export function Editor({ value, onChange, onRun, label }: {
+  value: string; onChange?: (v: string) => void; onRun?: () => void; label: string;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
@@ -22,8 +26,7 @@ export function Editor({ value, onChange, onRun, label, readOnly }: {
         doc: value,
         extensions: [
           keymap.of([{ key: "Mod-Enter", run: () => { handlers.current.onRun?.(); return true; } }, indentWithTab]),
-          basicSetup, python(), indentUnit.of("    "),
-          EditorState.readOnly.of(!!readOnly),
+          basicSetup, syntaxHighlighting(colours), python(), indentUnit.of("    "),
           EditorView.contentAttributes.of({ "aria-label": label }),
           EditorView.updateListener.of((u) => { if (u.docChanged) handlers.current.onChange?.(u.state.doc.toString()); }),
         ],
@@ -34,7 +37,7 @@ export function Editor({ value, onChange, onRun, label, readOnly }: {
     return () => view.current?.destroy();
     // The editor owns its text after it is created. Outside changes are applied below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [label, readOnly]);
+  }, [label]);
 
   useEffect(() => {
     const v = view.current;

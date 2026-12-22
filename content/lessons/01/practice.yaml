@@ -7,7 +7,7 @@ steps:
     id: practice-0
     skills: [failures]
     body: "**Predict.** A tool returns an empty object for an order that doesn't exist. What is the risk?"
-    options: ["The request is rejected", "The model fills the gap with something plausible", "The model repeats the call forever"]
+    options: ["The request is rejected, because a tool result must not be empty", "The model fills the gap with something plausible", "The model repeats the call forever"]
     answer: 1
     why: "An empty result doesn't say what happened. Send an explicit error."
   - kind: quiz
@@ -47,7 +47,7 @@ steps:
     id: practice-5
     skills: [limits]
     body: "**What changes if** two customers share one `messages` list on your server?"
-    options: ["Nothing, because the model keeps no memory", "Requests cost a little more", "One customer's data is sent with the other's questions"]
+    options: ["Nothing, because the model keeps no memory between one request and the next", "Requests cost a little more", "One customer's data is sent with the other's questions"]
     answer: 2
     why: "The model sees whatever is in the list. Keep one conversation per customer session."
   - kind: code
@@ -65,10 +65,10 @@ steps:
   - kind: quiz
     id: practice-7
     skills: [round-trip]
-    body: "**Find the bug.**\n\n```python\nresults = [tool_result(c) for c in calls]\nfor r in results:\n    messages.append({\"role\": \"user\", \"content\": [r]})\n```\n\nThere are two calls. What is wrong?"
-    options: ["The results are split over two messages, so the first leaves a request unanswered", "The role should be `assistant`", "Nothing is wrong"]
+    body: "**Find the bug.**\n\n```python\nresults = [tool_result(c) for c in calls]\nfor r in results:\n    messages.append({\"role\": \"user\", \"content\": [r]})\n```\n\nThere are two calls. The API joins the two messages and accepts them. What is still wrong?"
+    options: ["Split results teach the model to ask for one thing at a time", "The role should be `assistant`", "Nothing, because the API ends up with the same single message in both cases"]
     answer: 0
-    why: "All results belong in the one message that follows the tool requests."
+    why: "Anthropic's documentation asks for all the results in one message. Separate messages teach the model to stop asking for several tools at once, which makes later questions slower."
   - kind: quiz
     id: practice-8
     skills: [tools]

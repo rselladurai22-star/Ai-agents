@@ -14,7 +14,7 @@ export function Overview({ base, lesson }: { base: string; lesson: LessonOutline
       <div className="panel">
         <p><b>{status?.name ?? "…"}</b></p>
         <p>{status?.next}</p>
-        <Link className="button primary" href={next ? `${base}/${next.slug}` : `${base}/evaluation`}>
+        <Link className="button primary" href={!p ? `${base}/${parts[0].slug}` : next ? `${base}/${next.slug}` : `${base}/evaluation`}>
           {!p || status?.name === "Not started" ? "Start Section 1" : next ? `Continue: ${next.title}` : "Go to the evaluation"}
         </Link>
       </div>

@@ -2,7 +2,7 @@ export type Code = {
   id: string;
   /** Unique across the course: the lesson number and the id. */
   key: string; title: string; body: string; starter: string; solution: string; tests: string;
-  support: { name: string; source: string }[]; hints: string[]; stuck?: string; optional?: boolean; help: boolean;
+  support: { name: string; source: string }[]; hints: string[]; stuck?: string; optional?: boolean;
   /** The solution with its important pieces left blank. */
   guided?: string;
   /** The project in small steps, each with the tests that finish it. */
@@ -10,10 +10,14 @@ export type Code = {
   /** The key of the project that this one can stand in for. */
   replaces?: string;
 };
-export type Choice = { body: string; options: string[]; answer: number; why?: string };
+export type Choice = { body: string; options: string[]; answer: number; why?: string;
+  /** In an evaluation: which skill the question tests, and what it is about. */
+  skill?: string; topic?: string };
 export type Explain = { body: string; model: string; rubric: string[] };
 export type Dimension = "understanding" | "implementation" | "debugging" | "transfer";
-export type Step = { phase?: string; title?: string; key: string; anchor: string; skills: string[]; dimension?: Dimension } & (
+export type Step = { phase?: string;
+  /** The key of a task to finish first, because this question gives its answer away. */
+  after?: string; title?: string; key: string; anchor: string; skills: string[]; dimension?: Dimension } & (
   | { kind: "read"; body: string }
   | ({ kind: "predict" | "quiz" } & Choice)
   | ({ kind: "explain" } & Explain)
@@ -26,9 +30,11 @@ export type Part = { slug: string; skill?: string; title: string; label: string;
 /** Practice offered only to learners who need it. */
 export type Extra = { skill: string; name: string; slug: string; partSlug: string; needs: string[]; again: Step[]; understand: Step[] };
 export type Exam = { id: string; build: Code; debug: Code; cause: Choice; explain: Explain[]; quiz: Choice[] };
+/** The skill to practise after a weak part of the evaluation, or a failed privacy test. */
+export type Practise = Record<"build" | "debug" | "explain" | "privacy", string>;
 export type Lesson = {
   number: number; title: string; outcome: string; skills: string[]; parts: Part[];
-  evaluation: { minutes: number; versions: Exam[] };
+  evaluation: { minutes: number; versions: Exam[]; practise: Practise };
   extra: Extra[];
 };
 export type TraceEntry = {
@@ -43,6 +49,8 @@ export type StepRecord = { done?: boolean; ok?: boolean; attempts?: number; help
   passed?: string[];
   /** Started from the partly written version. */
   guided?: boolean;
+  /** The solution was shown. */
+  solution?: boolean;
   /** Doing it again from the starter code, after finishing it with help. */
   retry?: boolean;
   /** What the learner said was in the way of a project. */
@@ -52,4 +60,8 @@ export type StepRecord = { done?: boolean; ok?: boolean; attempts?: number; help
 /** steps: show me smaller steps. swap: give me another project. time: later. */
 export type StuckReason = "steps" | "swap" | "time";
 export type Milestone = { title: string; body: string; tests: string[] };
-export type EvalScore = { lesson: number; version: string; at: number; build: number; debug: number; explain: number; quiz: number; access: boolean; total: number; passed: boolean; failed: string[] };
+export type EvalScore = { lesson: number; version: string; at: number; build: number; debug: number; explain: number; quiz: number; access: boolean; total: number; passed: boolean; failed: string[];
+  /** Was the cause of the bug named correctly? */
+  cause?: boolean;
+  /** What the missed questions were about. */
+  missed?: { skill: string; topic: string }[] };

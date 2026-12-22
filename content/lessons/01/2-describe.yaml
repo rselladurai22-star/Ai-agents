@@ -11,7 +11,7 @@ steps:
     body: |
       You tell the model that a function called `get_order` exists, and a customer asks about order 1042. What does the model do?
     options:
-      - "It connects to your database and runs the function."
+      - "It connects to your database using the tool's description, and runs the function itself."
       - "It returns a structured request, and your code decides whether to run it."
       - "It writes Python code, which the API runs for you."
     answer: 1
@@ -26,9 +26,7 @@ steps:
       ```json
       {
         "name": "get_order",
-        "description": "Look up one shop order by its number. Returns its status
-                        and expected delivery date. Use it when a customer asks
-                        where an order is or when it will arrive.",
+        "description": "Look up one shop order by its number. Returns its status and expected delivery date. Use it when a customer asks where an order is or when it will arrive.",
         "input_schema": {
           "type": "object",
           "properties": {
@@ -66,6 +64,16 @@ steps:
       4. **When not to**, if another tool or no tool is better.
 
       The model can't read your function, your comments or your database. If the description doesn't say it, the model doesn't know it.
+
+      ### Limit the choices
+
+      If an input can only be one of a few values, list them with the keyword `enum`:
+
+      ```json
+      { "type": "string", "enum": ["small", "medium", "large"] }
+      ```
+
+      That prevents most bad inputs before your code runs. Your code still checks.
 
       ### Tool, or just paste the data in?
 
@@ -145,7 +153,6 @@ steps:
   - kind: code
     phase: Section check
     id: s2-check
-    help: false
     title: "On your own: limit the choices"
     body: |
       Define `get_delivery_price`. Its one input, `delivery_speed`, may only be `"standard"` or `"express"`. JSON Schema has a keyword that lists the allowed values.

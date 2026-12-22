@@ -5,14 +5,15 @@ import { parse } from "yaml";
 import type { SkillOutline, SkillStep } from "./learning.ts";
 import { lessonOutline } from "./outline.ts";
 import type { LessonOutline } from "./status.ts";
-import type { Choice, Code, Dimension, Explain, Extra, Lesson, Part, SkillContent, Step } from "./types.ts";
+import type { Choice, Code, Dimension, Explain, Extra, Lesson, Part, Practise, SkillContent, Step } from "./types.ts";
 
 // Course files are written and reviewed by us, so their HTML is trusted.
 const root = join(process.cwd(), "content");
 const yaml = (path: string) => parse(readFileSync(join(root, path), "utf8"));
 const block = (s: string) =>
   (marked.parse(s, { async: false }) as string)
-    .replaceAll("<table>", '<div class="scroll" tabindex="0"><table>').replaceAll("</table>", "</table></div>");
+    // Wide code scrolls sideways, so a keyboard has to be able to reach it.
+    .replaceAll("<pre>", '<pre tabindex="0">').replaceAll("<table>", '<div class="scroll" tabindex="0"><table>').replaceAll("</table>", "</table></div>");
 const inline = (s: string) => marked.parseInline(s, { async: false }) as string;
 
 export type Stage = { title: string; lessons: string[] };
@@ -30,10 +31,12 @@ const readCode = (lesson: number, c: any): Code => {
     guided: existsSync(join(root, folder(lesson), "exercises", c.id, "guided.py")) ? file("guided") : undefined,
     milestones: c.milestones?.map((m: any) => ({ title: m.title, body: inline(m.body), tests: m.tests })),
     replaces: c.replaces && keyFor(lesson, c.replaces),
-    hints: (c.hints ?? []).map(inline), stuck: c.stuck && block(c.stuck), optional: !!c.optional, help: c.help !== false,
+    hints: (c.hints ?? []).map(inline), stuck: c.stuck && block(c.stuck), optional: !!c.optional,
   };
 };
 const choice = (c: any): Choice => ({ body: block(c.body), options: c.options.map(inline), answer: c.answer, why: c.why && block(c.why) });
+/** Evaluation questions also say what they test. */
+const examChoice = (lesson: number) => (c: any): Choice => ({ ...choice(c), skill: keyFor(lesson, c.skill), topic: c.topic });
 
 function dimensionOf(step: any, part: any): Dimension | undefined {
   // Predictions are made before the topic is taught, so they are not evidence.
@@ -51,7 +54,7 @@ export function getLesson(number: number): Lesson | null {
   const toStep = (s: any, i: number, slug: string, part: any): Step => {
     if (!s.id && s.kind !== "read") throw new Error(`${dir}/${slug}: step ${i + 1} needs an id`);
     const anchor = s.id ?? `${slug}-${i}`;
-    const base = { phase: s.phase, title: s.title, key: keyFor(number, anchor), anchor, skills: s.skills ?? (part.skill ? [part.skill] : []), dimension: dimensionOf(s, part) };
+    const base = { phase: s.phase, after: s.after && keyFor(number, s.after), title: s.title, key: keyFor(number, anchor), anchor, skills: s.skills ?? (part.skill ? [part.skill] : []), dimension: dimensionOf(s, part) };
     if (s.kind === "read") return { ...base, kind: "read", body: block(s.body) };
     if (s.kind === "code") return { ...base, kind: "code", ...code(s) };
     if (s.kind === "explain") return { ...base, kind: "explain", ...explain(s) };
@@ -72,8 +75,9 @@ export function getLesson(number: number): Lesson | null {
     number: info.number, title: info.title, outcome: info.outcome, skills: info.skills, parts, extra,
     evaluation: {
       minutes: ev.minutes,
+      practise: Object.fromEntries(Object.entries(ev.practise).map(([part, skill]) => [part, keyFor(number, skill as string)])) as Practise,
       versions: ev.versions.map((v: any) => ({
-        id: v.id, build: code(v.build), debug: code(v.debug), cause: choice(v.cause), explain: v.explain.map(explain), quiz: v.quiz.map(choice),
+        id: v.id, build: code(v.build), debug: code(v.debug), cause: choice(v.cause), explain: v.explain.map(explain), quiz: v.quiz.map(examChoice(number)),
       })),
     },
   };
@@ -96,13 +100,13 @@ export const getSkills = (): SkillOutline[] =>
     const { parts, projects } = lessonOutline(l);
     const base = `/lessons/${l.number}`;
     const about = (s: Step, href: string, optional: boolean): SkillStep => ({
-      key: s.key, dimension: s.dimension!, optional, kind: s.kind === "code" || s.kind === "explain" ? s.kind : "quiz", title: s.title ?? "", href: `${href}#${s.anchor}`,
+      key: s.key, dimension: s.dimension!, optional, kind: s.kind === "code" || s.kind === "explain" ? s.kind : "quiz", title: s.title ?? "", href: `${href}#${s.anchor}`, guided: s.kind === "code" && !!s.guided,
       points: s.kind === "explain" ? s.rubric.length : undefined,
     });
     return yaml(`${folder(l.number)}/reviews.yaml`).map((k: any): SkillOutline => {
       const x = l.extra.find((e) => e.skill === k.id)!, href = `${base}/${x.slug}`;
       return {
-        id: keyFor(l.number, k.id), name: k.name, lesson: l.number, projects,
+        id: keyFor(l.number, k.id), name: k.name, lesson: l.number, projects, href: `${base}/${k.part}`,
         section: parts.find((p) => p.slug === k.part)!.steps.filter((s) => s.counts).map((s) => s.key),
         steps: [
           ...l.parts.flatMap((p) => p.steps.filter((s) => s.dimension && s.skills.includes(k.id)).map((s) => about(s, `${base}/${p.slug}`, s.kind === "code" && !!s.optional))),

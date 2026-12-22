@@ -1,0 +1,166 @@
+/**
+ * What the browser keeps, how damaged data is cleaned, and how two open tabs
+ * are combined. No browser code here. See tests/stored.test.ts.
+ */
+import type { LearningEvent } from "./learning.ts";
+import type { EvalScore } from "./types.ts";
+import { isText, isTime, validAttempt, validDraft, validEvent } from "./valid.ts";
+
+export type ExamState = {
+  lesson: number; version: string; startedAt: number; submitted?: boolean; quiz: Record<number, number>; cause?: number; explain: Record<number, string>;
+  /** The learner's own marks, by explanation. */
+  ticks?: Record<number, number[]>;
+  result?: Omit<EvalScore, "explain" | "total" | "passed">;
+};
+/** One run or check, with the code as it was. Kept here only until it reaches the database. */
+export type Attempt = { id: string; at: number; key: string; kind: "run" | "check" | "evaluation"; code: string; result: Record<string, unknown> };
+export type Draft = { text: string | null; at: number };
+export type Stored = {
+  owner: { id: string; name: string; guest?: boolean } | null;
+  events: LearningEvent[];
+  drafts: Record<string, Draft>;
+  /** Not yet copied to the database. */
+  unsent: string[]; unsentDrafts: string[]; unsentAttempts: Attempt[];
+  /** What the database refused. It stays here, and is tried again when a page is next opened. */
+  aside: { events: string[]; drafts: string[]; attempts: Attempt[] };
+  /** Attempts already copied, so that another tab doesn't bring them back. */
+  sentAttempts: string[];
+  cursor: number;
+  /** Counts how often this browser was emptied for another person. */
+  resets: number;
+  /** Counts how often everything was marked to be sent again. */
+  resends: number;
+};
+const NOTHING_ASIDE: Stored["aside"] = { events: [], drafts: [], attempts: [] };
+export const EMPTY: Stored = { owner: null, events: [], drafts: {}, unsent: [], unsentDrafts: [], unsentAttempts: [], aside: NOTHING_ASIDE, sentAttempts: [], cursor: 0, resets: 0, resends: 0 };
+
+const list = (v: unknown): any[] => (Array.isArray(v) ? v : []);
+const number = (v: unknown) => (isTime(v) ? v : 0);
+const order = (a: LearningEvent, b: LearningEvent) => a.at - b.at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+const byId = <T extends { id: string }>(...lists: T[][]) => [...new Map(lists.flat().map((x) => [x.id, x])).values()];
+
+/** Keeps every part that can be used, and drops the rest. */
+export function clean(raw: any): Stored {
+  if (!raw || typeof raw !== "object") return EMPTY;
+  const events = byId(list(raw.events).filter(validEvent) as LearningEvent[]);
+  const ids = new Set(events.map((e) => e.id));
+  const drafts = Object.fromEntries(Object.entries(raw.drafts && typeof raw.drafts === "object" ? raw.drafts : {}).filter(([k, d]) => isText(k, 100) && validDraft(d))) as Record<string, Draft>;
+  const keys = (v: unknown) => [...new Set(list(v))].filter((k) => typeof k === "string" && k in drafts);
+  const known = (v: unknown) => [...new Set(list(v))].filter((id) => ids.has(id));
+  const o = raw.owner;
+  return {
+    owner: o && isText(o.id, 100) && isText(o.name, 200) ? { id: o.id, name: o.name, guest: !!o.guest } : null,
+    events, drafts, unsent: known(raw.unsent), unsentDrafts: keys(raw.unsentDrafts), unsentAttempts: list(raw.unsentAttempts).filter(validAttempt),
+    aside: { events: known(raw.aside?.events), drafts: keys(raw.aside?.drafts), attempts: list(raw.aside?.attempts).filter(validAttempt) },
+    sentAttempts: list(raw.sentAttempts).filter((x) => typeof x === "string"),
+    cursor: number(raw.cursor), resets: number(raw.resets), resends: number(raw.resends),
+  };
+}
+
+/**
+ * Combines what two tabs hold. Whichever tab does it, the result is the same,
+ * so they always end up equal however their saves overlap.
+ */
+export function merge(a: Stored, b: Stored): Stored {
+  // One tab signed out or changed person. The other tab's copy belongs to someone else now.
+  if (a.resets !== b.resets) return a.resets > b.resets ? a : b;
+  const lead = a.resends >= b.resends ? a : b, other = lead === a ? b : a;
+  const equal = a.resends === b.resends;
+  const events = byId(a.events, b.events).sort(order);
+  const [inLead, inOther] = [lead, other].map((s) => new Set(s.events.map((e) => e.id)));
+  const waiting = (s: Stored) => new Set([...s.unsent, ...s.aside.events]);
+  const [leadWaits, otherWaits] = [lead, other].map(waiting);
+  /** Sent once is sent, unless the newer tab wants everything sent again. */
+  const waits = (id: string) => (!inLead.has(id) ? otherWaits.has(id) : !inOther.has(id) || !equal ? leadWaits.has(id) : leadWaits.has(id) && otherWaits.has(id));
+  const drafts: Record<string, Draft> = {}, unsentDrafts: string[] = [], draftsAside: string[] = [];
+  for (const key of [...new Set([...Object.keys(a.drafts), ...Object.keys(b.drafts)])].sort()) {
+    const x = lead.drafts[key], y = other.drafts[key];
+    // The same time in both tabs with different text is as good as impossible. Any fixed choice will do.
+    const same = !!x && !!y && x.at === y.at && x.text === y.text;
+    const from = !y || (x && (x.at > y.at || (x.at === y.at && (x.text ?? "") >= (y.text ?? "")))) ? lead : other;
+    drafts[key] = from.drafts[key];
+    const holds = (s: Stored, where: "unsent" | "aside") => (where === "unsent" ? s.unsentDrafts : s.aside.drafts).includes(key);
+    const waiting = holds(from, "unsent") || holds(from, "aside");
+    if (!waiting || (same && equal && !holds(other, "unsent") && !holds(other, "aside"))) continue;
+    (holds(from, "aside") || (same && holds(other, "aside")) ? draftsAside : unsentDrafts).push(key);
+  }
+  const eventsAside = new Set([...a.aside.events, ...b.aside.events]);
+  const sentAttempts = [...new Set([...a.sentAttempts, ...b.sentAttempts])].sort().slice(-500);
+  const attemptsAside = byId(a.aside.attempts, b.aside.attempts).filter((x) => !sentAttempts.includes(x.id)).sort((x, y) => (x.id < y.id ? -1 : 1));
+  const attempts = byId(a.unsentAttempts, b.unsentAttempts).filter((x) => !sentAttempts.includes(x.id) && !attemptsAside.some((y) => y.id === x.id)).sort((x, y) => x.at - y.at || (x.id < y.id ? -1 : 1));
+  const owner = !equal ? lead.owner : a.owner && b.owner ? (a.owner.id <= b.owner.id ? (a.owner.guest && !b.owner.guest ? b.owner : a.owner) : b.owner.guest && !a.owner.guest ? a.owner : b.owner) : a.owner ?? b.owner;
+  return {
+    owner, events, drafts,
+    unsent: events.filter((e) => waits(e.id) && !eventsAside.has(e.id)).map((e) => e.id),
+    unsentDrafts, unsentAttempts: attempts, sentAttempts,
+    aside: { events: events.filter((e) => waits(e.id) && eventsAside.has(e.id)).map((e) => e.id), drafts: draftsAside, attempts: attemptsAside },
+    // Each tab holds everything up to its own number, so together they hold everything up to the higher one.
+    cursor: equal ? Math.max(a.cursor, b.cursor) : lead.cursor, resets: a.resets, resends: lead.resends,
+  };
+}
+/** Do these hold the same work, whatever order it is listed in? */
+export function sameWork(a: Stored, b: Stored) {
+  const plain = (s: Stored) => JSON.stringify([
+    s.resets, s.resends, s.cursor, s.owner?.id, s.owner?.name, s.events.map((e) => e.id).sort(), Object.entries(s.drafts).map(([k, d]) => [k, d.at, d.text]).sort((x, y) => (x[0]! < y[0]! ? -1 : 1)),
+    [...s.unsent].sort(), [...s.unsentDrafts].sort(), s.unsentAttempts.map((x) => x.id).sort(), [...s.sentAttempts].sort(),
+    [...s.aside.events].sort(), [...s.aside.drafts].sort(), s.aside.attempts.map((x) => x.id).sort(),
+  ]);
+  return plain(a) === plain(b);
+}
+
+// ---------- changes while copying to the database ----------
+
+export type Batch = { events: string[]; drafts: { key: string; text: string | null; at: number }[]; attempts: Attempt[] };
+/** The next things to send, at most `limit` of them. */
+export function nextBatch(s: Stored, limit = Infinity): Batch {
+  const events = s.unsent.slice(0, Math.min(400, limit));
+  const drafts = s.unsentDrafts.slice(0, Math.min(20, limit - events.length)).map((key) => ({ key, ...s.drafts[key] }));
+  return { events, drafts, attempts: s.unsentAttempts.slice(0, Math.min(10, limit - events.length - drafts.length)) };
+}
+export const batchSize = (b: Batch) => b.events.length + b.drafts.length + b.attempts.length;
+/** Takes things off the list of what to send, unless they changed in the meantime. */
+export function sent(s: Stored, b: Batch): Stored {
+  const ids = new Set(b.events), done = new Set(b.attempts.map((x) => x.id));
+  return {
+    ...s, unsent: s.unsent.filter((id) => !ids.has(id)), unsentAttempts: s.unsentAttempts.filter((x) => !done.has(x.id)),
+    sentAttempts: done.size ? [...new Set([...s.sentAttempts, ...done])].slice(-500) : s.sentAttempts,
+    unsentDrafts: s.unsentDrafts.filter((k) => !b.drafts.some((d) => d.key === k && d.at === s.drafts[k].at)),
+  };
+}
+/** Puts what was refused to one side, so that everything after it can still be saved. */
+export function setAside(s: Stored, b: Batch): Stored {
+  const next = sent(s, { ...b, attempts: [] }), refused = new Set(b.attempts.map((x) => x.id));
+  return { ...next, unsentAttempts: next.unsentAttempts.filter((x) => !refused.has(x.id)), aside: {
+    events: [...new Set([...s.aside.events, ...b.events])],
+    drafts: [...new Set([...s.aside.drafts, ...b.drafts.map((d) => d.key).filter((k) => !next.unsentDrafts.includes(k))])],
+    attempts: byId(s.aside.attempts, b.attempts),
+  } };
+}
+export const asideCount = (s: Stored) => s.aside.events.length + s.aside.drafts.length + s.aside.attempts.length;
+/** Another try for everything that was refused. */
+export const retryAside = (s: Stored): Stored => (asideCount(s) ? {
+  ...s, aside: NOTHING_ASIDE, unsent: [...new Set([...s.unsent, ...s.aside.events])], unsentDrafts: [...new Set([...s.unsentDrafts, ...s.aside.drafts])],
+  unsentAttempts: byId(s.aside.attempts, s.unsentAttempts),
+} : s);
+/** Marks everything in this browser as still to be sent to this person's record. */
+export const sendAll = (s: Stored, owner: Stored["owner"]): Stored => ({
+  ...s, owner, cursor: 0, resends: s.resends + 1, unsent: s.events.map((e) => e.id), unsentDrafts: Object.keys(s.drafts),
+  aside: { ...NOTHING_ASIDE, attempts: s.aside.attempts },
+});
+/** What this browser believes the database has. If the database has less, it was restored from an older copy. */
+export function have(s: Stored) {
+  const waiting = new Set([...s.unsent, ...s.aside.events]), later = new Set([...s.unsentDrafts, ...s.aside.drafts]);
+  return { events: s.events.filter((e) => !waiting.has(e.id)).length, drafts: Object.fromEntries(Object.entries(s.drafts).filter(([k]) => !later.has(k)).map(([k, d]) => [k, d.at])) };
+}
+
+/** An evaluation is stored as text, and may be damaged like anything else. */
+export function readExam(text: string | null | undefined): ExamState | null {
+  try {
+    const e = JSON.parse(text ?? "null");
+    const object = (v: unknown) => !!v && typeof v === "object" && !Array.isArray(v);
+    const sound = object(e) && Number.isInteger(e.lesson) && typeof e.version === "string" && isTime(e.startedAt) && object(e.quiz) && object(e.explain) &&
+      Object.values(e.explain).every((x) => typeof x === "string") && (e.ticks === undefined || (object(e.ticks) && Object.values(e.ticks).every(Array.isArray))) &&
+      (!e.submitted || (object(e.result) && validEvent({ id: "x", at: 0, day: "2027-01-01", type: "eval", score: { ...e.result, explain: 0, total: 0, passed: false } })));
+    return sound ? e : null;
+  } catch { return null; }
+}

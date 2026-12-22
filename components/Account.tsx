@@ -26,13 +26,15 @@ export function Account() {
   };
   const alert = <div aria-live="polite">{problem && <p className="status bad">{problem}</p>}</div>;
 
+  const aside = p.aside > 0 && <p className="status bad">The database can’t store {p.aside === 1 ? "one piece" : `${p.aside} pieces`} of your work, such as code that is too long. {p.aside === 1 ? "It is" : "They are"} still in this browser, and the rest is saved. It is tried again each time you open the site.</p>;
   const guest = !p.owner || p.owner.guest;
   if (guest || status === "expired") return (
     <>
       {guest
-        ? <p className="lead">Your work is already being saved in the site’s database, without an account. Choose a name and password to reach it from another browser or device.</p>
+        ? <p className="lead">{status === "offline" || status === "refused" ? "Your work is saved in this browser, but not in the site’s database at the moment." : "Your work is already being saved in the site’s database, without an account."} Choose a name and password to reach it from another browser or device.</p>
         : <p className="status bad">{MESSAGES.expired}</p>}
-      {guest && p.owner && status !== "saved" && <p aria-live="polite">{MESSAGES[status]}</p>}
+      {guest && status !== "saved" && status !== "saving" && <p aria-live="polite" className="bad">{MESSAGES[status]}</p>}
+      {aside}
       {alert}
       <div className="pair">
         <Form title="Sign in" button="Sign in" busy={busy} name={guest ? undefined : p.owner!.name} onSubmit={(name, password, keep) => act(async () => {
@@ -49,7 +51,8 @@ export function Account() {
     <>
       <div className="panel">
         <h2>Signed in as {p.owner.name}</h2>
-        <p aria-live="polite" className={status === "offline" || status === "refused" ? "bad" : ""}>{MESSAGES[status]}</p>
+        <p aria-live="polite" className={status === "offline" || status === "refused" ? "bad" : ""}>{status === "saved" && p.aside ? "Everything else is saved to your account." : MESSAGES[status]}</p>
+        {aside}
         {alert}
         <div className="actions">
           {(status === "offline" || status === "refused") && <button onClick={() => syncNow()}>Try again now</button>}

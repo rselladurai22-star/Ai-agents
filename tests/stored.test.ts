@@ -1,0 +1,103 @@
+// What the browser keeps: damaged data, two tabs at once, and finding what the database refuses.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { LearningEvent } from "../lib/learning.ts";
+import { type Stored, EMPTY, asideCount, batchSize, clean, have, merge, nextBatch, readExam, retryAside, sameWork, sendAll, sent, setAside } from "../lib/stored.ts";
+import { isDay, validEvent, wellFormed } from "../lib/valid.ts";
+
+const event = (id: string, at = 1): LearningEvent => ({ id, at, day: "2027-03-01", type: "check", key: "1:s1-build", ok: true });
+const attempt = (id: string) => ({ id, at: 1, key: "1:s1-build", kind: "check" as const, code: "x", result: {} });
+const owner = { id: "o1", name: "ada", guest: false };
+const add = (s: Stored, id: string, at = 1): Stored => ({ ...s, events: [...s.events, event(id, at)], unsent: [...s.unsent, id] });
+const draft = (s: Stored, key: string, text: string, at: number): Stored => ({ ...s, drafts: { ...s.drafts, [key]: { text, at } }, unsentDrafts: [...new Set([...s.unsentDrafts, key])] });
+
+test("only days that exist are accepted", () => {
+  assert.deepEqual(["2027-02-28", "2028-02-29", "2027-12-31"].map(isDay), [true, true, true]);
+  assert.deepEqual(["2027-02-29", "2027-02-31", "2027-13-01", "2027-00-10", "9999-12-31", "today", 5, null].map(isDay), Array(8).fill(false));
+});
+
+test("events that would break a page are refused", () => {
+  const score = { lesson: 1, version: "A", at: 1, build: 1, debug: 1, explain: 1, quiz: 1, total: 1, access: true, passed: true, failed: [] };
+  assert.ok(validEvent({ ...event("a"), type: "eval", score }));
+  for (const bad of [{ ticks: 3 }, { passed: "x" }, { passed: [1] }, { picked: "a" }, { day: "2027-02-31" }, { type: "eval", score: { ...score, total: "1" } }, { type: "eval", score: { ...score, missed: [null] } }, { type: "eval", score: {} }])
+    assert.equal(validEvent({ ...event("a"), ...bad }), false, JSON.stringify(bad));
+});
+
+test("half of a character pair is replaced, and everything else is kept", () => {
+  assert.deepEqual(wellFormed({ a: ["ok 😀", "bad \ud800"], "k\udc00": 1, n: null }), { a: ["ok 😀", "bad \ufffd"], "k\ufffd": 1, n: null });
+});
+
+test("damaged data is dropped and the rest is kept", () => {
+  for (const nothing of [null, 5, "x", [], { events: 5, drafts: "x", unsent: {}, owner: 3 }]) assert.deepEqual(clean(nothing), EMPTY);
+  const s = clean({ events: [event("a"), null, { ...event("b"), day: "2027-99-99" }], unsent: ["a", "b", "gone"], drafts: { ok: { text: "x", at: 1 }, bad: 5, worse: { text: 7, at: 1 } }, unsentDrafts: ["ok", "bad"], cursor: "7", owner });
+  assert.deepEqual([s.events.map((e) => e.id), s.unsent, Object.keys(s.drafts), s.unsentDrafts, s.cursor, s.owner], [["a"], ["a"], ["ok"], ["ok"], 0, owner]);
+});
+
+test("a damaged evaluation is ignored", () => {
+  const exam = { lesson: 1, version: "A", startedAt: 1, quiz: {}, explain: {} };
+  assert.deepEqual(readExam(JSON.stringify(exam)), exam);
+  for (const bad of ["{", "5", "null", undefined, JSON.stringify({ ...exam, quiz: null }), JSON.stringify({ ...exam, submitted: true }), JSON.stringify({ ...exam, explain: { 0: 5 } }), JSON.stringify({ ...exam, ticks: { 0: 1 } })])
+    assert.equal(readExam(bad), null);
+});
+
+test("two tabs that write at the same moment both keep everything", () => {
+  const start = add({ ...EMPTY, owner }, "a");
+  const one = draft(add(start, "b", 2), "k", "from tab one", 10), two = draft(add(start, "c", 3), "k", "from tab two", 11);
+  const x = merge(one, two), y = merge(two, one);
+  assert.ok(sameWork(x, y), "both tabs reach the same result");
+  assert.deepEqual([x.events.map((e) => e.id), x.unsent, x.drafts.k.text, x.unsentDrafts], [["a", "b", "c"], ["a", "b", "c"], "from tab two", ["k"]]);
+  assert.ok(sameWork(merge(x, y), x), "and then stay there");
+});
+
+test("what one tab has sent is not sent again by the other", () => {
+  const start = { ...draft(add({ ...EMPTY, owner }, "a"), "k", "x", 5), unsentAttempts: [attempt("t")] };
+  const done = sent(start, nextBatch(start));
+  for (const m of [merge(start, done), merge(done, start)]) assert.deepEqual([m.unsent, m.unsentDrafts, m.unsentAttempts, m.events.length], [[], [], [], 1]);
+  const later = add(start, "new", 9);
+  assert.deepEqual(merge(done, later).unsent, ["new"]);
+});
+
+test("sending everything again wins over a tab that thinks it was sent", () => {
+  const done = sent(add({ ...EMPTY, owner }, "a"), { events: ["a"], drafts: [], attempts: [] });
+  const again = sendAll(done, owner);
+  for (const m of [merge(done, again), merge(again, done)]) assert.deepEqual([m.unsent, m.cursor], [["a"], 0]);
+});
+
+test("after signing out, another tab can't bring the old work back", () => {
+  const old = add({ ...EMPTY, owner }, "a"), out = { ...EMPTY, resets: 1 };
+  assert.deepEqual(merge(old, out), out);
+  assert.deepEqual(merge(out, old), out);
+});
+
+/** Sends like sync.ts does, to a server that refuses some things. */
+function send(s: Stored, refuses: (id: string) => boolean) {
+  let requests = 0, limit = Infinity;
+  const stored: string[] = [];
+  while (s.unsent.length + s.unsentDrafts.length + s.unsentAttempts.length) {
+    assert.ok(++requests < 200, "it never ends");
+    const b = nextBatch(s, limit), ids = [...b.events, ...b.drafts.map((d) => d.key), ...b.attempts.map((x) => x.id)];
+    if (!ids.some(refuses)) { stored.push(...ids); s = sent(s, b); }
+    else if (batchSize(b) > 1) limit = Math.ceil(batchSize(b) / 2);
+    else { s = setAside(s, b); limit = Infinity; }
+  }
+  return { s, stored, requests };
+}
+test("one thing that is refused doesn't hold up the rest", () => {
+  let s: Stored = { ...EMPTY, owner, unsentAttempts: [attempt("t1"), attempt("bad-attempt"), attempt("t2")] };
+  for (let i = 0; i < 300; i++) s = add(s, i === 150 ? "bad-event" : `e${i}`, i);
+  s = draft(draft(s, "good", "x", 1), "bad-draft", "x", 1);
+  const { s: after, stored, requests } = send(s, (id) => id.startsWith("bad"));
+  assert.equal(stored.length, 299 + 1 + 2);
+  assert.deepEqual([after.aside.events, after.aside.drafts, after.aside.attempts.map((x) => x.id)], [["bad-event"], ["bad-draft"], ["bad-attempt"]]);
+  assert.ok(requests < 60, `${requests} requests`);
+  const again = retryAside(after);
+  assert.equal(asideCount(again), 0);
+  assert.deepEqual([again.unsent, again.unsentDrafts, again.unsentAttempts.length], [["bad-event"], ["bad-draft"], 1]);
+  assert.deepEqual(clean(JSON.parse(JSON.stringify(after))).aside, after.aside, "it survives a reload");
+});
+
+test("only confirmed work counts as held by the database", () => {
+  const s = draft(sent(add(add({ ...EMPTY, owner }, "a"), "b"), { events: ["a"], drafts: [], attempts: [] }), "k", "x", 5);
+  assert.deepEqual(have(s), { events: 1, drafts: {} });
+  assert.deepEqual(have(sent(s, nextBatch(s))), { events: 2, drafts: { k: 5 } });
+});

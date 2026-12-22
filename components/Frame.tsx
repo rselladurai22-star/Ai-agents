@@ -15,6 +15,7 @@ export function Frame({ skills }: { skills: SkillOutline[] }) {
   const today = useToday();
   const status = useSyncStatus();
   const due = p ? planReviews(p, skills, today, p.minutes).now.length : 0;
+  const unsaved = status === "offline" || status === "refused" || !!p?.aside;
   const link = (href: string, label: React.ReactNode) => <Link href={href} aria-current={path === href ? "page" : undefined}>{label}</Link>;
   return (
     <header className="top">
@@ -22,7 +23,7 @@ export function Frame({ skills }: { skills: SkillOutline[] }) {
       <nav aria-label="Main">
         {link("/today", <>Today{due > 0 && <span className="count">{due}<span className="sr"> {due === 1 ? "review" : "reviews"} due</span></span>}</>)}
         {link("/progress", "Progress")}
-        {link("/account", !p?.owner || p.owner.guest ? (status === "offline" || status === "refused" ? "Not saved to the database" : "Sign in") : status === "expired" ? "Sign in again" : status === "offline" || status === "refused" ? `${p.owner.name}: not synced` : p.owner.name)}
+        {link("/account", !p?.owner || p.owner.guest ? (unsaved ? "Not saved to the database" : "Sign in") : status === "expired" ? "Sign in again" : unsaved ? `${p.owner.name}: not synced` : p.owner.name)}
       </nav>
     </header>
   );

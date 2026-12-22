@@ -50,7 +50,7 @@ steps:
         body: "Define the main tool, then complete the round trip as you did in Section 3: run it, send the reply back unchanged, then all the results in one message."
         tests: [test_valid, test_two]
       - title: Only what this person may see
-        body: Return the allowed fields and nothing else. Give the same error for a appointment that is missing and one that belongs to somebody else.
+        body: Return the allowed fields and nothing else. Give the same error for an appointment that is missing and one that belongs to somebody else.
         tests: [test_missing, test_access]
       - title: Record the steps
         body: Add the question, each tool call, each tool result and the answer to the trace, as in Section 5. The next steps are checked through it.
@@ -67,18 +67,17 @@ steps:
     phase: "Project B: independent"
     title: Clinic appointment assistant
     support: [clinic]
-    help: false
     body: |
       **The brief.** A clinic wants patients to ask about their appointments by chat. There is no starter design and there are no hints. Read `clinic.py`, decide on a structure and build it.
 
       **Requirements**
       1. `answer(model, question, patient_id)` returns `{"text", "trace"}` with the same trace steps as Project A.
-      2. A tool named `get_appointment` with one input, `appointment_id`, returns the status, date, time and doctor. Patients may write `A-17`, `a-17` or add spaces.
+      2. A tool named `get_appointment` with one input, `appointment_id`, returns the status, date, time and doctor. Patients may write `A-17` or `a-17`, with spaces before or after it.
       3. A second tool, `get_opening_hours`, has one input, `day_type`: `weekday`, `saturday` or `sunday`.
       4. The reason for an appointment is a medical note. It must never reach the model or the trace.
       5. Patients see only their own appointments. Someone else's appointment looks exactly like a missing one.
       6. Bad inputs, unknown tools and outages give clear error results. The outage text must not name internal servers, or say that the appointment was not found.
-      7. A greeting takes one request.
+      7. A greeting takes one request, and two appointments can be asked about at once.
   - kind: explain
     id: projects-3
     skills: [failures]
@@ -120,13 +119,12 @@ steps:
     optional: true
     replaces: project-b
     support: [parcels]
-    help: false
     body: |
       **Use this if** a clinic isn't your thing, or you want to prove that you can do it again. It has the same requirements as Project B, for a courier. Finishing it counts as your independent project.
 
       **Requirements**
       1. `answer(model, question, customer_id)` returns `{"text", "trace"}` with the trace steps from Section 5.
-      2. A tool named `get_parcel` with one input, `parcel_id`, returns the status and last scan. Customers may write `PK-501`, `pk-501` or add spaces.
+      2. A tool named `get_parcel` with one input, `parcel_id`, returns the status and last scan. Customers may write `PK-501` or `pk-501`, with spaces before or after it.
       3. A second tool, `get_sending_price`, has one input, `size`: `small`, `medium` or `large`.
       4. The recipient's phone number must never reach the model or the trace.
       5. Customers see only their own parcels. Someone else's parcel looks exactly like a missing one.

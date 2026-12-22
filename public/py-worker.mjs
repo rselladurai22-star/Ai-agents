@@ -16,7 +16,10 @@ ready.then(() => postMessage({ ready: true }), (e) => postMessage({ failed: Stri
 
 onmessage = async ({ data }) => {
   const py = await ready;
-  const harness = py.globals.get("harness") ?? py.pyimport("harness");
-  const json = data.tests == null ? harness.run_code(data.code) : harness.run_tests(data.code, data.tests);
-  postMessage({ id: data.id, result: JSON.parse(json) });
+  // Always reply. Silence would be reported as an endless loop.
+  try {
+    const harness = py.globals.get("harness") ?? py.pyimport("harness");
+    const json = data.tests == null ? harness.run_code(data.code) : harness.run_tests(data.code, data.tests);
+    postMessage({ id: data.id, result: JSON.parse(json) });
+  } catch (e) { postMessage({ id: data.id, problem: String(e?.message ?? e).trim().split("\n").at(-1).slice(0, 300) }); }
 };

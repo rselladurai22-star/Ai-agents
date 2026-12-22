@@ -55,15 +55,20 @@ steps:
       |---|---|
       | Send the model's reply back unchanged, with role `assistant` | The result has nothing to refer to, and the request is rejected |
       | Results go in the next message, with role `user` | Rejected |
+      | In that message, results come first and any text comes after them | Rejected |
       | Every `tool_use` gets exactly one `tool_result` | Rejected, even if only one of three is missing |
       | `tool_use_id` matches the request | A wrong id is rejected. **Swapped** ids are accepted and give wrong answers |
       | `content` is text, so use `json.dumps` | Rejected |
 
-      The dangerous row is the fourth. If you swap two valid ids, no error appears anywhere. Two customers' facts, or two orders' facts, simply change places.
+      The dangerous row is the one about `tool_use_id`. If you swap two valid ids, no error appears anywhere. Two customers' facts, or two orders' facts, simply change places.
 
       ### Several requests at once
 
-      If a customer asks about two orders, the model can ask for both in one reply. Send **all the results in one user message**.
+      If a customer asks about two orders, the model can ask for both in one reply. Send **all the results in one user message**. If you send one message for each result, the API joins them and accepts them, but Anthropic's documentation warns that this teaches the model to ask for one tool at a time.
+
+      ### When the model asks again
+
+      The five steps above end with an answer. A real model may read a result and ask for **another** tool, so `stop_reason` is `tool_use` a second time. Our simulated model never does that. The code in this lesson would drop such a request and show only the text beside it. Lesson 6 turns the round trip into a loop.
 
       ### Send only what is needed
 
@@ -108,7 +113,7 @@ steps:
     id: 3-round-trip-5
     phase: Section check
     body: "How many requests to the model does one question with two order numbers need?"
-    options: ["Two: one to ask, one with both results", "Three: one to ask, then one per order", "One"]
+    options: ["Two: one to ask, one with both results", "Three: one to ask, then one for each of the two orders", "One"]
     answer: 0
     why: "Both tool requests can arrive in one reply, and both results go back in one message."
   - kind: quiz
@@ -131,7 +136,6 @@ steps:
   - kind: code
     phase: Section check
     id: s3-check
-    help: false
     title: "On your own: more than one tool"
     support: [shop]
     body: |

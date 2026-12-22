@@ -53,20 +53,22 @@ const SCHEMA = [
 async function open(): Promise<Db> {
   if (process.env.DATABASE_URL) {
     const { default: pg } = await import("pg");
-    const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+    const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 5000, query_timeout: 10_000 });
     // Without a listener, a dropped idle connection would end the whole process.
     pool.on("error", (e) => console.error("Database connection lost:", e.message));
     const transaction: Db["transaction"] = async (work) => {
       const client = await pool.connect();
+      let failed: Error | undefined;
       try {
         await client.query("begin");
         const result = await work(async (sql, params) => (await client.query(sql, params as any[])).rows);
         await client.query("commit");
         return result;
       } catch (e) {
-        await client.query("rollback").catch(() => {});
+        // A connection that can't even roll back is thrown away.
+        await client.query("rollback").catch((x: Error) => { failed = x; });
         throw e;
-      } finally { client.release(); }
+      } finally { client.release(failed); }
     };
     await transaction(async (q) => {
       await q("select pg_advisory_xact_lock(724001)"); // two servers may start together

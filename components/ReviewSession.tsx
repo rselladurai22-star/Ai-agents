@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { when } from "@/lib/dates";
-import { type SkillOutline, nextItem, planReviews } from "@/lib/learning";
+import { type SkillOutline, hasNewQuestions, nextItem, planReviews } from "@/lib/learning";
 import { getProgress, record, useProgress, useToday } from "@/lib/progress";
 import type { SkillContent } from "@/lib/types";
 import { CodeStep } from "./CodeStep";
@@ -17,6 +17,7 @@ export function ReviewSession({ skills, content }: { skills: SkillOutline[]; con
   // The question stays on screen after it is answered, although the schedule has moved on.
   const [answered, setAnswered] = useState<Question & { ok: boolean; picked?: number }>();
   const [picked, setPicked] = useState<number>();
+  const finishedItems = useRef(new Set<string>());
   if (!p) return <p className="note">Loading…</p>;
 
   const plan = planReviews(p, skills, today, p.minutes);
@@ -52,6 +53,10 @@ export function ReviewSession({ skills, content }: { skills: SkillOutline[]; con
   const left = due.reduce((n, d) => n + d.minutes, 0);
 
   function answer(ok: boolean, choice?: number) {
+    // A check may still be running when someone gives up. The first answer counts.
+    const once = `${id}@${question!.due}`;
+    if (finishedItems.current.has(once)) return;
+    finishedItems.current.add(once);
     // Two tabs can show the same question. The schedule ignores the second answer.
     record({ type: "review", skill: question!.skill, item: question!.item, ok });
     setAnswered({ ...question!, ok, picked: choice });
@@ -91,7 +96,7 @@ export function ReviewSession({ skills, content }: { skills: SkillOutline[]; con
             <p><b className={answered.ok ? "good" : "bad"}>{answered.ok ? "Correct." : "Not this time."}</b></p>
             {item.kind === "choice" && <Html html={item.why ?? ""} />}
             {!answered.ok && <><Html html={skill.reminder} /><p><Link href={outline.extra.href}>See it explained another way</Link>, or <Link href={skill.href}>go back to the section</Link>.</p></>}
-            {closed && <p>{closed.outcome === "passed" ? "That is this skill done." : closed.outcome === "helped" ? "You used a reminder, so the gap stays the same." : "One miss brings the whole skill back soon, with new questions."} It comes back {when(closed.next, today)}.</p>}
+            {closed && <p>{closed.outcome === "passed" ? "That is this skill done." : closed.outcome === "helped" ? "You used a reminder, so the gap stays the same." : `One miss brings the whole skill back soon${hasNewQuestions(result!, outline.items) ? ", with new questions" : ""}.`} It comes back {when(closed.next, today)}.</p>}
             <button className="primary" onClick={carryOn}>{due.length ? "Next question" : "Finish"}</button>
           </div>
         )}

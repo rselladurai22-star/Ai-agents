@@ -1,6 +1,7 @@
 "use client";
 import { Fragment, useEffect } from "react";
 import type { Step } from "@/lib/types";
+import { useProgress } from "@/lib/progress";
 import { CodeStep } from "./CodeStep";
 import { Html } from "./Html";
 import { ChoiceStep, ExplainStep } from "./Steps";
@@ -12,7 +13,11 @@ const otherProject = (steps: Step[], step: Step) => {
 };
 
 function StepView({ step, steps }: { step: Step; steps: Step[] }) {
+  const p = useProgress();
   if (step.kind === "code") return <CodeStep code={step} other={step.milestones && otherProject(steps, step)} />;
+  const first = step.after ? p?.steps[step.after] : undefined;
+  if (step.after && !first?.done && !first?.solution)
+    return <div className="step" id={step.anchor}><p className="note">A question about the cause appears here once your fix passes.</p></div>;
   return (
     <div className="step" id={step.anchor}>
       {step.title && <h3>{step.title}</h3>}

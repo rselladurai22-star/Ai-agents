@@ -38,6 +38,8 @@ steps:
       }
       ```
 
+      A real request also names the `model` to use and sets `max_tokens`, the longest reply you will accept. Our simulator needs neither, so the lesson leaves them out.
+
       And a response:
 
       ```json
@@ -69,7 +71,9 @@ steps:
 
       ### The simulated model
 
-      In this lesson the model is simulated. It runs in your browser, costs nothing and always gives the same reply to the same request, so your code can be tested. It picks tools by matching words and writes simple sentences. A real model understands language far better and varies its wording. The **message format and its rules** follow Anthropic's Messages API, so the code you write has the same structure you would use for real.
+      In this lesson the model is simulated. It runs in your browser, costs nothing and always gives the same reply to the same request, so your code can be tested. It picks tools by matching words and writes simple sentences. The **message format and its rules** follow Anthropic's Messages API.
+
+      A real model differs in two ways that matter. It understands language far better and varies its wording. And after reading a result it may ask for another tool, where ours always answers. Lesson 6 adds the loop that handles that.
   - kind: code
     phase: Build it
     id: s1-build
@@ -127,7 +131,6 @@ steps:
   - kind: code
     phase: Section check
     id: s1-check
-    help: false
     title: "On your own: count what it costs"
     body: |
       Write `ask_with_usage`. It returns the text and the total number of tokens, input plus output.

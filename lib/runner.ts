@@ -37,7 +37,9 @@ function send<T>(code: string, tests: string | null): Promise<T> {
         if (data.id !== id) return;
         clearTimeout(timer);
         w.removeEventListener("message", done);
-        resolve(data.result);
+        if (!data.problem) return resolve(data.result);
+        stop(); // Python may be left in a bad state, so the next run gets a new one
+        reject(new Error(`Python stopped: ${data.problem}`));
       };
       w.addEventListener("message", done);
       w.postMessage({ id, code, tests });

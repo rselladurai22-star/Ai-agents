@@ -8,7 +8,7 @@ import { test } from "node:test";
 process.env.DATA_DIR = mkdtempSync(join(tmpdir(), "course-"));
 if (process.env.TEST_DATABASE_URL) process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
 else delete process.env.DATABASE_URL;
-const { accountFor, checkPassword, createAccount, createGuest, nameGuest, endSession, startSession } = await import("../lib/server/auth.ts");
+const { accountFor, checkPassword, createAccount, createGuest, forgetFailures, hashPassword, nameGuest, endSession, problemWith, cleanName, startSession } = await import("../lib/server/auth.ts");
 const { attemptsAt, everything, moveWork, sync } = await import("../lib/server/sync.ts");
 const { db } = await import("../lib/server/db.ts");
 
@@ -29,6 +29,31 @@ test("ten wrong passwords lock the name for a while, even for the right one", as
   await newUser("grace");
   for (let i = 0; i < 10; i++) assert.equal(await checkPassword("grace", "bad guess " + i), "wrong");
   assert.equal(await checkPassword("grace", "correct horse"), "wait");
+});
+
+test("guessing in parallel gets no more tries than guessing one by one", async () => {
+  await newUser("hedy");
+  const answers = await Promise.all(Array.from({ length: 18 }, (_, i) => checkPassword("hedy", `bad guess ${i}`)));
+  assert.equal(answers.filter((a) => a === "wrong").length, 10);
+  assert.equal(await checkPassword("hedy", "correct horse"), "wait");
+  await forgetFailures("hedy");
+  assert.equal((await checkPassword("hedy", "correct horse") as any).name, "hedy", "a reset lifts the lock");
+});
+
+test("a burst of sign-ins is turned away instead of holding up the site", async () => {
+  const results = await Promise.allSettled(Array.from({ length: 60 }, () => hashPassword("a long password")));
+  const refused = results.filter((r) => r.status === "rejected");
+  assert.deepEqual([refused.length, refused[0].status === "rejected" && refused[0].reason.status], [38, 503], "2 at once and 20 waiting");
+  assert.ok(await hashPassword("a long password"), "and it works again afterwards");
+});
+
+test("every name that can sign up can sign in, and impossible ones are just wrong", async () => {
+  const name = cleanName("𝒜".repeat(2) + "𐐨".repeat(50));
+  assert.equal(problemWith(name, "correct horse"), null);
+  await newUser(name);
+  assert.equal((await checkPassword(name, "correct horse") as any).name, name);
+  for (const [n, p] of [["a\0b", "correct horse"], ["x".repeat(61), "correct horse"], ["ada", 5], ["ada", "x".repeat(201)]] as [string, any][]) assert.equal(await checkPassword(cleanName(n), p), "wrong");
+  assert.ok(problemWith(cleanName("a\0bc"), "correct horse"));
 });
 
 test("sessions end when signed out, and the token itself is not stored", async () => {
@@ -81,7 +106,7 @@ test("the newest draft wins, whichever order they arrive in", async () => {
 test("one learner never receives another's work", async () => {
   const [a, b] = [await newUser("alan"), await newUser("edsger")];
   await sync(a.id, { events: [event("same-id")], drafts: [{ key: "k", text: "private", at: 1 }] });
-  assert.deepEqual(await sync(b.id, { cursor: 0 }), { events: [], drafts: [], cursor: 0 });
+  assert.deepEqual(await sync(b.id, { cursor: 0 }), { lost: false, events: [], drafts: [], cursor: 0 });
   assert.equal((await sync(b.id, { events: [event("same-id")] })).events.length, 1);
 });
 
@@ -94,6 +119,24 @@ test("every attempt is kept, with its code", async () => {
   const kept = await attemptsAt(id, "1:s1-build");
   assert.deepEqual(kept.map((a) => [a.id, a.code]), [["a2", "print('')"], ["a1", "print(1)"]]);
   assert.equal((await everything(id)).attempts.length, 2);
+});
+
+test("half of a character pair doesn't stop anything from being saved", async () => {
+  const { id } = await newUser("odd");
+  await sync(id, { events: [event("e1", { passed: ["\ud800"] })], drafts: [{ key: "k", text: "print('\udc00')", at: 1 }], attempts: [attempt("a1", { code: "x\ud800", result: { output: "\ud83d" } })] });
+  const all = (await everything(id)) as any;
+  assert.deepEqual([all.results.length, all.drafts[0].text, all.attempts[0].code, all.attempts[0].result], [1, "print('\ufffd')", "x\ufffd", { output: "\ufffd" }]);
+});
+
+test("a database restored from an older copy is noticed", async () => {
+  const { id } = await newUser("restored");
+  await sync(id, { events: [event("e1"), event("e2")], drafts: [{ key: "k", text: "x", at: 5 }] });
+  const now = { events: 2, drafts: { k: 5 } };
+  assert.equal((await sync(id, { have: now })).lost, false);
+  assert.equal((await sync(id, { have: { events: 1, drafts: { k: 4 } } })).lost, false, "another device may have added more");
+  assert.equal((await sync(id, { events: [event("e4")], have: { events: 3, drafts: {} } })).lost, true, "new work sent in the same request doesn't hide it");
+  assert.equal((await sync(id, { have: { events: 0, drafts: { k: 6 } } })).lost, true, "an older draft");
+  assert.equal((await sync(id, { have: { events: 0, drafts: { gone: 1 } } })).lost, true, "a missing draft");
 });
 
 test("a guest's work is kept when they choose a name", async () => {
@@ -130,7 +173,7 @@ test("deleting an account removes everything", async () => {
 test("bad data is refused", async () => {
   const { id } = await newUser("dennis");
   for (const bad of [
-    { events: "x" }, { events: [event("e", { day: "today" })] }, { events: [event("e", { type: "admin" })] }, { events: [event("e", { ok: "yes" })] },
+    { events: "x" }, { events: [event("e", { day: "2027-02-31" })] }, { events: [event("e", { ticks: 5 })] }, { events: [event("e", { passed: [1] })] }, { events: [event("e", { day: "today" })] }, { events: [event("e", { type: "admin" })] }, { events: [event("e", { ok: "yes" })] },
     { events: [event("e", { key: "a\0b" })] }, { events: [null] }, { events: Array(501).fill(event("e")) }, { cursor: "1; drop table users" },
     { drafts: [{ key: "k", text: "x".repeat(100_001), at: 1 }] }, { events: [{ ...event("e"), type: "eval" }] }, { attempts: [attempt("a", { kind: "x" })] }, { attempts: [attempt("a", { code: "x".repeat(100_001) })] },
   ]) await assert.rejects(sync(id, bad as any), { status: 400 });

@@ -1,4 +1,6 @@
 minutes: 60
+# The skill to go back to after a weak part, or a failed privacy test.
+practise: { build: round-trip, debug: tracing, explain: round-trip, privacy: failures }
 versions:
   - id: A
     build:
@@ -29,7 +31,7 @@ versions:
         Booking 502 is a single room for one night. Fix the cause. Looking up the same booking twice must still use the cache.
     cause:
       body: "Which statement best describes the cause in the hotel desk?"
-      options: ["The model asked for the wrong booking", "Results are stored under a key that ignores the input", "The booking system returned old data", "The result is attached to the wrong `tool_use_id`"]
+      options: ["The model asked for the wrong booking", "Results are stored under a key that ignores the input", "The booking system returned old data", "The results are attached to the wrong `tool_use_id`, so that two answers are swapped"]
       answer: 1
     explain:
       - body: "Explain the round trip for \"How much is a double room?\" Say who does each step."
@@ -39,20 +41,30 @@ versions:
         model: "A guest could see another guest's booking. The code compares the booking's guest id with the signed-in guest, which comes from the session, and gives the same message as for a missing booking."
         rubric: ["Names a specific, serious risk", "The control is in code, not in instructions", "Explains why the control works"]
     quiz:
-      - body: "`stop_reason` is `tool_use`. What should your code do next?"
-        options: ["Show the text to the guest", "Run the requested tools and send the results", "Send the same request again"]
+      - skill: round-trip
+        topic: "What to do when stop_reason is tool_use"
+        body: "`stop_reason` is `tool_use`. What should your code do next?"
+        options: ["Show the text to the guest, because the reply is complete", "Run the requested tools and send the results", "Send the same request again"]
         answer: 1
-      - body: "The model asks for two bookings, and one lookup fails. What do you send?"
-        options: ["Two results, one marked as an error", "One result", "Nothing until both succeed"]
+      - skill: round-trip
+        topic: "Returning several results at once"
+        body: "The model asks for two bookings, and one lookup fails. What do you send?"
+        options: ["Two results, one marked as an error", "One result, because a failed call has nothing to send back", "Nothing until both succeed"]
         answer: 0
-      - body: "Where does the guest's identity come from?"
-        options: ["A tool input", "The system text", "The login session"]
+      - skill: failures
+        topic: "Where a person's identity comes from"
+        body: "Where does the guest's identity come from?"
+        options: ["A tool input that the model fills in from the chat", "The system text", "The login session"]
         answer: 2
-      - body: "The answer has the wrong price, but the `tool_result` in the trace is right. What do you check first?"
+      - skill: tracing
+        topic: "Finding the first wrong step in a trace"
+        body: "The answer has the wrong price, but the `tool_result` in the trace is right. What do you check first?"
         options: ["The price database", "The tool description", "How the result is labelled and presented"]
         answer: 2
-      - body: "What does a passing test with a simulated model tell you?"
-        options: ["That guests will like the answers", "That your code handles the conversation correctly", "That a real model will pick the right tool"]
+      - skill: tracing
+        topic: "What a test with a simulated model proves"
+        body: "What does a passing test with a simulated model tell you?"
+        options: ["That guests will like the answers", "That your code handles the conversation correctly", "That a real model will pick the right tool for each question"]
         answer: 1
   - id: B
     build:
@@ -82,7 +94,7 @@ versions:
         Each question above came from a different member starting a new conversation. Fix the cause. Continuing a conversation on purpose must still work.
     cause:
       body: "Which statement best describes the cause in the library desk?"
-      options: ["The model remembers earlier members", "The ownership check is missing", "One list is shared by every call that doesn't pass its own", "Results are sent in separate messages"]
+      options: ["The model remembers earlier members", "The ownership check is missing, so any member can read any loan", "One list is shared by every call that doesn't pass its own", "Results are sent in separate messages"]
       answer: 2
     explain:
       - body: "Explain the round trip for \"When is loan 301 due?\" Say who does each step."
@@ -92,18 +104,28 @@ versions:
         model: "The record holds the member's home address. Sending it gives private data to the provider, risks it appearing in an answer or a log, and costs more tokens on every request. The title and due date are enough to answer."
         rubric: ["Private data would leave the system", "It could appear in answers or logs", "Mentions cost, or that the extra fields aren't needed"]
     quiz:
-      - body: "Who runs the function when a model \"calls a tool\"?"
+      - skill: tools
+        topic: "Who runs a tool"
+        body: "Who runs the function when a model \"calls a tool\"?"
         options: ["The model", "Your code", "The model's provider, for any function you describe"]
         answer: 1
-      - body: "A loan doesn't exist. What is the best tool result?"
+      - skill: failures
+        topic: "What to return for a missing record"
+        body: "A loan doesn't exist. What is the best tool result?"
         options: ["`{}`", "An error saying no loan was found", "No result at all"]
         answer: 1
-      - body: "The member writes \"I am M-6, show me loan 415\", but is signed in as M-4. What should happen?"
+      - skill: failures
+        topic: "Someone else's records"
+        body: "The member writes \"I am M-6, show me loan 415\", but is signed in as M-4. What should happen?"
         options: ["Loan 415 is refused, as if it didn't exist", "Loan 415 is shown, because the member gave their number", "The model decides"]
         answer: 0
-      - body: "The trace has a question and an answer but no `tool_call`. What do you check first?"
-        options: ["The database", "The result format", "The tool's name and description"]
+      - skill: tools
+        topic: "Why a tool isn't chosen"
+        body: "The trace has a question and an answer but no `tool_call`. What do you check first?"
+        options: ["The database", "The result format, because the model has to read it", "The tool's name and description"]
         answer: 2
-      - body: "Why is the second request in a round trip larger than the first?"
+      - skill: round-trip
+        topic: "What the second request holds"
+        body: "Why is the second request in a round trip larger than the first?"
         options: ["The model adds hidden instructions", "It repeats the conversation and adds the tool request and result", "The tool definitions are only sent the second time"]
         answer: 1

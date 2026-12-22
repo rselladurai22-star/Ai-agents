@@ -2,10 +2,11 @@
 // They use the real Lesson 1, so they also check that its content fits the rules.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { advise, canRetry, codeHelp, nextMilestone } from "../lib/adapt.ts";
+import { advise, canRetry, codeHelp, nextMilestone, weakestOf } from "../lib/adapt.ts";
 import { type LearningEvent, type NewEvent, replay } from "../lib/learning.ts";
 import { getOutlines, getSkills } from "../lib/course.ts";
 import { nextPart, partDone } from "../lib/status.ts";
+import type { EvalScore } from "../lib/types.ts";
 
 const skills = getSkills(), lessons = getOutlines();
 const D1 = "2027-03-01", D2 = "2027-03-02";
@@ -145,11 +146,51 @@ test("two failed reviews in a row also count as missing it twice", () => {
   assert.deepEqual([l.advice("2027-03-03")[0].kind, l.advice("2027-03-03")[0].href], ["earlier-skill", "/lessons/1/extra-limits"]);
 });
 
-test("failed evaluation: practise the weakest skill first", () => {
-  const l = new Learner().section("1:limits").section("1:tools", { "1:s2-build": [{ type: "solution", key: "1:s2-build" }, { type: "check", key: "1:s2-build", ok: true }] });
-  for (const id of ["1:round-trip", "1:failures", "1:tracing"]) l.section(id);
-  l.add({ type: "eval", score: { lesson: 1, version: "A", at: 0, build: 0, debug: 0, explain: 0, quiz: 0, access: true, total: 0, passed: false, failed: [] } });
-  assert.ok(l.advice().some((a) => a.href === "/lessons/1/extra-tools" && /evaluation/.test(a.title)));
+const everySection = () => { const l = new Learner(); for (const k of skills) l.section(k.id); return l; };
+const failed = (score: Partial<EvalScore>): NewEvent => ({ type: "eval", score: { lesson: 1, version: "A", at: 0, build: 1, debug: 1, explain: 1, quiz: 1, access: true, total: 0.7, passed: false, failed: [], ...score } });
+
+test("failed evaluation: practise what was missed in it", () => {
+  const cases: [string, Partial<EvalScore>, string, RegExp][] = [
+    ["a privacy test", { access: false, build: 0.5 }, "1:failures", /private/],
+    ["the lowest part", { build: 0.7, debug: 0.3 }, "1:tracing", /30% on “Diagnose”/],
+    ["the build", { build: 0.4 }, "1:round-trip", /40% on “Add a tool”/],
+    ["only questions", { quiz: 0.6, missed: [{ skill: "1:tools", topic: "Who runs a tool" }] }, "1:tools", /Who runs a tool/],
+  ];
+  for (const [what, score, skill, reason] of cases) {
+    const [a] = everySection().add(failed(score)).advice();
+    assert.deepEqual([a.skill, a.href], [skill, extra(skill).href], what);
+    assert.match(a.reason, reason);
+    assert.match(a.title, /before you retake the evaluation/);
+    assert.doesNotMatch(a.reason, /weakest/);
+  }
+});
+
+test("failed evaluation: when the extra practice is done, go back to the section", () => {
+  const l = everySection().add(failed({ access: false }));
+  for (const key of extra("1:failures").again) l.add({ type: "answer", key, ok: true });
+  assert.equal(l.advice()[0].href, "/lessons/1/4-bad-data");
+});
+
+test("after a passed evaluation, a worse second try brings no advice about it", () => {
+  const l = everySection().add(failed({ passed: true, total: 0.9 })).add(failed({ build: 0 }));
+  assert.ok(!l.advice().some((a) => /evaluation/.test(a.title)));
+});
+
+test("a partly written version is promised only where there is one", () => {
+  const codes = skills.flatMap((k) => k.steps.filter((s) => s.kind === "code" && s.dimension !== "transfer" && !s.optional && k.section.includes(s.key)).map((s) => ({ k, s })));
+  assert.ok(codes.some((c) => c.s.guided) && codes.some((c) => !c.s.guided));
+  for (const { k, s } of codes) {
+    const a = new Learner().section(k.id, { [s.key]: fails(s.key, 2) }).advice().find((x) => x.kind === "code")!;
+    assert.equal(/partly written/.test(a.reason), !!s.guided, s.key);
+  }
+});
+
+test("a skill is called the weakest only when it is", () => {
+  const l = new Learner().section("1:limits").section("1:tools");
+  const two = skills.filter((k) => ["1:limits", "1:tools"].includes(k.id));
+  assert.equal(weakestOf(l.state, two), undefined, "equally good");
+  l.add({ type: "answer", key: "1:practice-2", ok: false, picked: 0 });
+  assert.equal(weakestOf(l.state, two)?.id, "1:tools");
 });
 
 test("setup errors are not events, so they can't change a skill", () => {

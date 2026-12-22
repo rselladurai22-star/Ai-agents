@@ -1,55 +1,73 @@
 "use client";
 import { useSyncExternalStore } from "react";
 import { type Learning, type LearningEvent, type NewEvent, type SkillOutline, dayOf, replay } from "./learning";
+import { type Attempt, EMPTY, type ExamState, type Stored, asideCount, clean, merge, readExam, sameWork } from "./stored";
 import type { EvalScore, StepRecord } from "./types";
+import { MAX_CODE } from "./valid";
 
 /**
  * The learner's work. It is kept in this browser so that the page is quick and
  * works offline, and copied to the database within a second or two (see sync.ts). Results are a list of events that is only
  * added to. Everything on screen is calculated from it.
  */
-export type ExamState = {
-  lesson: number; version: string; startedAt: number; submitted?: boolean; quiz: Record<number, number>; cause?: number; explain: Record<number, string>;
-  result?: Omit<EvalScore, "explain" | "total" | "passed">;
-};
-/** One run or check, with the code as it was. Kept here only until it reaches the database. */
-export type Attempt = { id: string; at: number; key: string; kind: "run" | "check" | "evaluation"; code: string; result: Record<string, unknown> };
-type Draft = { text: string | null; at: number };
-export type Stored = {
-  owner: { id: string; name: string; guest?: boolean } | null;
-  events: LearningEvent[];
-  drafts: Record<string, Draft>;
-  /** Not yet copied to the database. */
-  unsent: string[]; unsentDrafts: string[]; unsentAttempts: Attempt[];
-  cursor: number;
-};
 /** Stored with the drafts, so that they are saved in the same way. */
 const EXAM = "$exam", MINUTES = "$minutes";
-export type Progress = Learning & Pick<Stored, "owner"> & { exam: ExamState | null; /** Length of a study session. */ minutes: number; drafts: Record<string, string>; lastReviewed?: string };
+export type Progress = Learning & Pick<Stored, "owner"> & { exam: ExamState | null; /** Length of a study session. */ minutes: number; drafts: Record<string, string>; lastReviewed?: string;
+  /** How many things the database refused. */
+  aside: number };
 
-const KEY = "course-progress-v2", OLD_KEY = "course-progress-v1";
-export const EMPTY: Stored = { owner: null, events: [], drafts: {}, unsent: [], unsentDrafts: [], unsentAttempts: [], cursor: 0 };
+const KEY = "course-progress-v2", OLD_KEY = "course-progress-v1", DAMAGED_KEY = "course-progress-damaged";
 let stored: Stored | null = null;
+/** The text this tab last read or wrote, to notice what another tab has written. */
+let seenText: string | null = null;
 const listeners = new Set<() => void>();
+const read = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
 
 export function getStored(): Stored {
-  if (!stored) {
-    try {
-      const text = localStorage.getItem(KEY), old = localStorage.getItem(OLD_KEY);
-      const { exam, ...found } = text ? JSON.parse(text) : old ? fromVersion1(JSON.parse(old)) : {};
-      stored = { ...EMPTY, ...found };
-      // An unfinished evaluation used to have a place of its own.
-      if (exam) stored = withDrafts(stored!, { [EXAM]: JSON.stringify(exam) });
-    } catch { stored = EMPTY; }
-  }
-  return stored!;
-}
-export function setStored(change: (s: Stored) => Stored) {
-  stored = change(getStored());
+  if (stored) return stored;
+  const text = seenText = read(KEY), old = read(OLD_KEY);
   try {
-    localStorage.setItem(KEY, JSON.stringify(stored));
+    const { exam, ...found } = text ? JSON.parse(text) ?? {} : old ? fromVersion1(JSON.parse(old)) : {};
+    stored = clean(found);
+    // An unfinished evaluation used to have a place of its own.
+    if (exam) stored = withDrafts(stored, { [EXAM]: JSON.stringify(exam) });
+  } catch (e) {
+    // Start again from what the database has, and keep the damaged text in case it holds something more.
+    console.error("The work saved in this browser could not be read.", e);
+    try { localStorage.setItem(DAMAGED_KEY, (text ?? old)!); } catch { /* no room */ }
+    stored = EMPTY;
+  }
+  return stored;
+}
+function write() {
+  try {
+    const text = JSON.stringify(stored);
+    localStorage.setItem(KEY, text);
+    seenText = text;
     localStorage.removeItem(OLD_KEY);
   } catch { /* storage is full or blocked: keep working in memory */ }
+}
+/**
+ * Takes in what another tab wrote. Two tabs can write at the same moment, and
+ * then the browser keeps only one of the two texts. Each tab still holds its
+ * own work, so it adds that to what it finds and writes the result back.
+ */
+function takeIn(text: string | null) {
+  if (text === seenText) return;
+  seenText = text;
+  // The browser's data was cleared.
+  if (text === null) { stored = null; return; }
+  let theirs: Stored;
+  try { theirs = clean(JSON.parse(text)); } catch { return write(); }
+  const mine = getStored();
+  stored = merge(mine, theirs);
+  if (!sameWork(stored, theirs)) write();
+}
+export function setStored(change: (s: Stored) => Stored) {
+  getStored();
+  takeIn(read(KEY));
+  stored = change(getStored());
+  write();
   listeners.forEach((l) => l());
 }
 
@@ -58,6 +76,7 @@ export function setStored(change: (s: Stored) => Stored) {
 /** Give an id when doing the same thing on two devices must count once. */
 export function record(event: NewEvent, id = newId()) {
   setStored((s) => {
+    if (s.events.some((e) => e.id === id)) return s;
     // Never earlier than the last event, so a slow clock can't reorder them.
     const at = Math.max(Date.now(), (s.events.at(-1)?.at ?? 0) + 1);
     return { ...s, events: [...s.events, { id, at, day: dayOf(new Date()), ...event }], unsent: [...s.unsent, id] };
@@ -66,11 +85,14 @@ export function record(event: NewEvent, id = newId()) {
 /** randomUUID needs https, and people may run this on a local network. */
 const newId = () => crypto.randomUUID?.() ?? [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
-const MAX_CODE = 100_000, MAX_OUTPUT = 20_000, MAX_WAITING = 300;
+const MAX_OUTPUT = 20_000, MAX_WAITING = 300;
+/** The database keeps no more than this for one task. The page says so when it happens. */
+export const tooLong = (code: string) => code.length > MAX_CODE;
 /** Keeps a copy of what was run and what happened. Very long output is cut short. */
 export function saveAttempt(kind: Attempt["kind"], key: string, code: string, result: Record<string, unknown>) {
+  if (tooLong(code)) return;
   const short = JSON.parse(JSON.stringify(result, (_, v) => (typeof v === "string" && v.length > MAX_OUTPUT ? `${v.slice(0, MAX_OUTPUT)}…` : v)));
-  const attempt: Attempt = { id: newId(), at: Date.now(), key, kind, code: code.slice(0, MAX_CODE), result: short };
+  const attempt: Attempt = { id: newId(), at: Date.now(), key, kind, code, result: short };
   // The browser has little room, so a very long time offline keeps only the latest.
   setStored((s) => ({ ...s, unsentAttempts: [...s.unsentAttempts, attempt].slice(-MAX_WAITING) }));
 }
@@ -78,7 +100,8 @@ export function saveAttempt(kind: Attempt["kind"], key: string, code: string, re
 function withDrafts(s: Stored, changes: Record<string, string | null>): Stored {
   const drafts = { ...s.drafts };
   for (const [key, text] of Object.entries(changes)) drafts[key] = { text, at: Math.max(Date.now(), (drafts[key]?.at ?? 0) + 1) };
-  return { ...s, drafts, unsentDrafts: [...new Set([...s.unsentDrafts, ...Object.keys(changes)])] };
+  return { ...s, drafts, unsentDrafts: [...new Set([...s.unsentDrafts, ...Object.keys(changes)])],
+    aside: { ...s.aside, drafts: s.aside.drafts.filter((k) => !(k in changes)) } };
 }
 /** null goes back to the starter code. */
 export const saveDrafts = (changes: Record<string, string | null>) => setStored((s) => withDrafts(s, changes));
@@ -100,14 +123,18 @@ export function getProgress(): Progress {
   const learning = view?.from.events === from.events && view.skills === skills ? view.learning : replay(from.events, skills);
   const drafts: Record<string, string> = {};
   for (const [key, d] of Object.entries(from.drafts)) if (d.text !== null) drafts[key] = d.text;
-  view = { from, skills, learning, value: { ...learning, owner: from.owner, exam: drafts[EXAM] ? JSON.parse(drafts[EXAM]) : null, minutes: Number(drafts[MINUTES] ?? 60), drafts, lastReviewed: from.events.findLast((e) => e.type === "review")?.skill } };
+  view = { from, skills, learning, value: { ...learning, owner: from.owner, exam: readExam(drafts[EXAM]), aside: asideCount(from), minutes: Number(drafts[MINUTES]) || 60, drafts, lastReviewed: from.events.findLast((e) => e.type === "review")?.skill } };
   return view.value;
 }
 export function subscribe(l: () => void) {
-  const other = (e: StorageEvent) => { if (e.key === KEY) { stored = null; l(); } };
+  // e.key is null when everything was cleared.
+  const other = (e: StorageEvent) => { if (e.key === KEY || e.key === null) { takeIn(e.newValue); l(); } };
+  // A page that comes back from the browser's cache has missed those messages.
+  const back = () => { takeIn(read(KEY)); l(); };
   listeners.add(l);
   window.addEventListener("storage", other);
-  return () => { listeners.delete(l); window.removeEventListener("storage", other); };
+  window.addEventListener("pageshow", back);
+  return () => { listeners.delete(l); window.removeEventListener("storage", other); window.removeEventListener("pageshow", back); };
 }
 /** null while the page is first rendered, before the browser's data is available. */
 export const useProgress = (): Progress | null => useSyncExternalStore(subscribe, getProgress, () => null);

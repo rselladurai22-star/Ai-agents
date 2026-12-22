@@ -18,7 +18,7 @@ export const PUT = handle(async (request) => {
 
 export const POST = handle(async (request) => {
   const { name, password, keep } = await body(request);
-  const result = await checkPassword(cleanName(name).slice(0, 60), typeof password === "string" ? password.slice(0, 200) : "");
+  const result = await checkPassword(cleanName(name), password);
   if (result === "wait") throw new Refused(429, "Too many attempts. Wait 15 minutes and try again.");
   if (result === "wrong") throw new Refused(401, "That name and password don't match.");
   const guest = await currentAccount();

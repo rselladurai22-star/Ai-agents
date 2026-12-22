@@ -89,7 +89,7 @@ steps:
     id: 4-bad-data-4
     phase: Section check
     body: "The model sends `order_id: \"10 or 42\"`. What should your code do?"
-    options: ["Use 10, the first number", "Look up both", "Return an error saying it needs one order number"]
+    options: ["Use 10, because the first number is usually the one that was meant", "Look up both", "Return an error saying it needs one order number"]
     answer: 2
     why: "Choosing would be a guess, and a wrong guess shows the wrong order. The error lets the model ask the customer."
   - kind: quiz
@@ -106,7 +106,7 @@ steps:
     options:
       - "\"ServiceUnavailable: connect timeout to orders-db-01.internal:5432\""
       - "\"The order system is unavailable. Ask the customer to try again later.\""
-      - "\"No order was found with that number.\""
+      - "\"No order was found with that number. Ask the customer to check it and try again.\""
     answer: 1
     why: "The first leaks a private server name. The third is untrue, and the customer may think the order is lost."
   - kind: explain
@@ -121,7 +121,6 @@ steps:
   - kind: code
     phase: Section check
     id: s4-check
-    help: false
     title: "On your own: whose order is it?"
     support: [shop]
     body: |

@@ -25,13 +25,13 @@ export function Options({ item, picked, onPick, reveal, disabled }: {
 }
 
 export function ChoiceStep({ item, stepKey, predict }: { item: Choice; stepKey: string; predict?: boolean }) {
-  const record = useProgress()?.steps[stepKey];
+  const progress = useProgress(), record = progress?.steps[stepKey];
   const [picked, setPicked] = useState<number>();
   const done = !!record?.done;
   const choice = done ? record!.picked : picked;
   return (
     <div className="question">
-      <Options item={item} picked={choice} onPick={setPicked} reveal={done} disabled={done} />
+      <Options item={item} picked={choice} onPick={setPicked} reveal={done} disabled={done || !progress} />
       {!done && <button className="primary" disabled={picked === undefined}
         onClick={() => save({ type: "answer", key: stepKey, picked, ok: picked === item.answer })}>
         {predict ? "Lock in my prediction" : "Check my answer"}</button>}
@@ -72,7 +72,7 @@ export function ExplainStep({ item, stepKey }: { item: Explain; stepKey: string 
   return (
     <div className="question">
       <label htmlFor={id}><Html html={item.body} /></label>
-      <textarea id={id} rows={5} value={text} readOnly={compare || done} onChange={(e) => saveDraft(stepKey, e.target.value)} placeholder="Write it as you would say it to a colleague." />
+      <textarea id={id} rows={5} value={text} disabled={!progress} readOnly={compare || done} onChange={(e) => saveDraft(stepKey, e.target.value)} placeholder="Write it as you would say it to a colleague." />
       {!compare && !done && <>
         <button className="primary" disabled={text.trim().length < 40} onClick={() => setCompare(true)}>Compare with a strong answer</button>
         {text.trim().length < 40 && <span className="note">Write at least a sentence first.</span>}

@@ -20,7 +20,7 @@ export const POST = handle(async (request) => {
 export const DELETE = handle(async (request) => {
   const account = await signedIn();
   const { password } = await body(request);
-  const result = await checkPassword(account.name, typeof password === "string" ? password.slice(0, 200) : "");
+  const result = await checkPassword(account.name, password);
   if (result === "wait") throw new Refused(429, "Too many attempts. Wait 15 minutes and try again.");
   if (result === "wrong") throw new Refused(403, "That password is not right.");
   await (await db()).query("delete from users where id = $1", [account.id]);

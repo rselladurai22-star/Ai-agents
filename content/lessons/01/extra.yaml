@@ -36,7 +36,7 @@
     - kind: quiz
       id: again-limits-2
       body: "A museum's assistant told a visitor \"The café closes at 17:00\". The request held only the visitor's question. What do you conclude?"
-      options: ["The model looked it up", "17:00 is right, because it is so specific", "The time has no source, so it may be wrong"]
+      options: ["The model looked it up", "17:00 is right, because such an exact time must come from somewhere", "The time has no source, so it may be wrong"]
       answer: 2
       why: "The time wasn't on the sheet, and one café's hours aren't general knowledge. A specific answer is not a sourced answer."
   understand:
@@ -62,7 +62,7 @@
       title: Why loop over the blocks?
       body: |
         Someone simplifies the last line to `return response["content"][0]["text"]`. When does it break?
-      options: ["Never. It does the same thing", "When the first block isn't text", "When the question is long"]
+      options: ["Never. It does the same thing and is shorter to write", "When the first block isn't text", "When the question is long"]
       answer: 1
       why: "`content` is a list of blocks. From Section 2 on, some of them are tool requests, which have no `text`."
     - kind: code
@@ -101,7 +101,7 @@
 
         ### A tiny example
 
-        Two forms are headed "Room info" and "Booking info". A guest asks when check-in is. The temp has to guess. Change the second heading to "Booking info: dates, check-in time and price. Use it for questions about a stay", and the guess is gone. You didn't replace the temp. You fixed the form.
+        A cinema's two forms are headed "Film info" and "Screening info". A customer asks when the adverts end. The temp has to guess. Change the second heading to "Screening info: screen, start time and length of the adverts. Use it for questions about one showing", and the guess is gone. You didn't replace the temp. You fixed the form.
     - kind: quiz
       id: again-tools-1
       body: "A parking assistant offers a tool `extend_ticket`. The response contains `tool_use` with `{\"minutes\": 60}`. Has the ticket been extended?"
@@ -149,7 +149,7 @@
         ```
 
         A customer asks about two orders, and the response holds two `tool_use` blocks. What does this return?
-      options: ["Both requests", "Only the first request", "Only the last request"]
+      options: ["Both requests, because the loop visits every block", "Only the first request", "Only the last request"]
       answer: 1
       why: "`return` ends the function at the first match. That is fine for one order, and silently loses the second."
     - kind: code
@@ -195,7 +195,7 @@
     - kind: quiz
       id: again-round-trip-1
       body: "A florist's assistant asks for one lookup. Your second request holds the customer's question and your `tool_result`, and the API rejects it. What is missing from the envelope?"
-      options: ["The tool's source code", "The model's own reply, with the tool request in it", "A second question from the customer"]
+      options: ["The tool's source code", "The model's own reply, with the tool request in it", "A second question from the customer, so that the two sides take turns"]
       answer: 1
       why: "The result answers a slip that isn't in the envelope."
     - kind: quiz
@@ -218,9 +218,9 @@
         ```
 
         Someone indents the last line so that it is inside the `for` loop. The model asked for two orders. What does the API receive?
-      options: ["The same request", "Several user messages in a row, the first with only one result", "Nothing"]
+      options: ["The same request as before, because the list holds the same results either way", "Two user messages in a row, each holding both results", "Nothing"]
       answer: 1
-      why: "The message is now added on every pass. The first one answers only one of the two requests, which is an error."
+      why: "The message is now added on every pass. Both messages hold the *same* list, which contains both results by the time you send it. Each result arrives twice, and the API rejects the request."
     - kind: quiz
       id: read-round-trip-2
       title: Why check stop_reason?
@@ -273,7 +273,7 @@
     - kind: quiz
       id: again-failures-1
       body: "A cinema tool can't reach the booking system, so it returns `{\"seats\": 0}`. What will customers be told?"
-      options: ["That the system is down", "That the film is sold out", "Nothing"]
+      options: ["That the system is down, and that they should try later", "That the film is sold out", "Nothing"]
       answer: 1
       why: "\"The stockroom is locked\" has turned into \"we have none\". Say that it's unavailable."
     - kind: quiz
@@ -314,7 +314,7 @@
         ```
 
         You delete the first two lines. What does `True` become?
-      options: ["`None`", "It raises an error", "`True`, which then behaves as order number 1"]
+      options: ["`None`", "It raises an error, because a boolean is not an integer", "`True`, which then behaves as order number 1"]
       answer: 2
       why: "In Python `True` is an `int` and `True > 0`, so it passes. The lookup would then use it as 1."
     - kind: code
@@ -374,7 +374,7 @@
     - kind: quiz
       id: again-tracing-2
       body: "A test for a train assistant is `assert \"14:05\" in answer`. The assistant says \"The 14:05 is cancelled\" for a train that is running. Does the test pass?"
-      options: ["No, because the answer is wrong", "Yes, because it checks only one fact", "It depends on the model"]
+      options: ["No, because a wrong answer always fails its test", "Yes, because it checks only one fact", "It depends on the model"]
       answer: 1
       why: "Add a check for what must not be there: `assert \"cancelled\" not in answer`."
   understand:
@@ -390,7 +390,7 @@
         ```
 
         A customer gets an odd answer about a missing order. What will you find in the trace?
-      options: ["A tool result with `ok: False`", "A tool call with no result after it", "Nothing at all"]
+      options: ["A tool result with `ok: False` and the text of the error", "A tool call with no result after it", "Nothing at all"]
       answer: 1
       why: "Only successes are recorded. The steps you need most are the ones that failed."
     - kind: quiz

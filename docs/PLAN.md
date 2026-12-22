@@ -191,14 +191,14 @@ The same table is written and agreed for each later stage before that stage is b
 
 **Lesson evaluation (60 minutes, no help)**
 
-| Part | Weight | Pass condition |
+| Part | Weight | How it is scored |
 |---|---|---|
-| Add a tool to an unfamiliar assistant | 40% | Hidden tests pass |
-| Diagnose a broken trace | 25% | Correct cause and working fix |
-| Explain the round trip and its risks | 20% | Meets rubric |
-| Recall and prediction questions | 15% | At least 80% |
+| Add a tool to an unfamiliar assistant | 40% | Share of the hidden tests that pass |
+| Diagnose a broken assistant | 25% | 70% for the hidden tests on the fix, 30% for naming the cause |
+| Explain the round trip and its risks | 20% | Share of the rubric's points |
+| Recall and prediction questions | 15% | Share answered correctly |
 
-Pass is 80% overall with no part below 60%, and the access test must pass. Anything missed creates targeted practice, then a different version of the evaluation.
+One pass rule: 80% overall, no part below 60%, and every privacy test passes. Anything missed creates targeted practice, then a different version of the evaluation.
 
 **Returns later in:** lesson 5 (tool design), 7 (retries), 20 (permissions), 31 (duplicate actions).
 
@@ -211,7 +211,7 @@ Pass is 80% overall with no part below 60%, and the access test must pass. Anyth
 | Status | Rule (starting values, to be tuned) |
 |---|---|
 | Learning | Lesson started |
-| Practising | Some checks passed, or passed with help |
+| Practising | Some coding checks passed, even with help, or a debugging question answered correctly |
 | Demonstrated | Project B and the lesson evaluation passed without help |
 | Retained | Unfamiliar problem passed without help at least 14 days later |
 | Needs review | Latest review failed or is well overdue |
@@ -231,7 +231,7 @@ A replacement project tests the same skills with the same acceptance criteria. O
 
 Every suggestion gives its reason, and "Not now" hides it for three days. Today shows at most two, after reviews. Anything finished with help can be done again alone from the next day, and then counts as independent. The rules are in `lib/adapt.ts`.
 
-**Review schedule.** 1, 3, 7, 14, then 30 days. Pass without help: move to the next interval. Pass with help: repeat the interval. Fail: return to 1 day and diagnose. Each review uses a new situation. The 1- and 3-day reviews ask two recall questions, the 7-day one asks two diagnosis questions, the 14-day one is a coding task, and the 30-day one asks two design questions. A skill's first review is due the day after its section is finished. The rules are in `lib/learning.ts`.
+**Review schedule.** 1, 3, 7, 14, then 30 days. Pass without help: move to the next interval. Pass with help: repeat the interval. Fail: return to 1 day and diagnose. Each review uses a new situation. The 1- and 3-day reviews ask two recall questions, the 7-day one asks two diagnosis questions, the 14-day one is a coding task, and the 30-day one asks two design questions. A skill's first review is due the day after its section is finished. A question counts as new again when it hasn't been seen for 60 days, so a skill can become Retained even after several misses. The rules are in `lib/learning.ts`.
 
 **Today's session.** Due reviews first, capped at about a quarter of the session, then unfinished work, then the next section or lesson whose prerequisites are met.
 

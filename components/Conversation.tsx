@@ -1,15 +1,17 @@
 import type { TraceEntry } from "@/lib/types";
 
 type Block = { type: string; text?: string; id?: string; name?: string; input?: unknown; tool_use_id?: string; content?: unknown; is_error?: boolean };
-const blocks = (content: unknown): Block[] => (typeof content === "string" ? [{ type: "text", text: content }] : (content as Block[]));
+/** A learner's program can send anything, so show whatever it was as text. */
+const text = (v: unknown) => (typeof v === "string" ? v : JSON.stringify(v) ?? "");
+const blocks = (content: unknown): Block[] => (Array.isArray(content) ? content.map((b) => (b && typeof b === "object" ? b : { type: "text", text: text(b) })) : [{ type: "text", text: text(content) }]);
 
 function BlockView({ b }: { b: Block }) {
-  if (b.type === "text") return <p>{b.text}</p>;
+  if (b.type === "text") return <p>{text(b.text)}</p>;
   if (b.type === "tool_use")
-    return <p><b>Asks for a tool</b> <span className="chip">{b.id}</span><code>{b.name}({JSON.stringify(b.input)})</code></p>;
+    return <p><b>Asks for a tool</b> <span className="chip">{text(b.id)}</span><code>{text(b.name)}({JSON.stringify(b.input)})</code></p>;
   if (b.type === "tool_result")
-    return <p className={b.is_error ? "bad" : ""}><b>{b.is_error ? "Tool error" : "Tool result"}</b> <span className="chip">{b.tool_use_id}</span>
-      <code>{typeof b.content === "string" ? b.content : JSON.stringify(b.content)}</code></p>;
+    return <p className={b.is_error ? "bad" : ""}><b>{b.is_error ? "Tool error" : "Tool result"}</b> <span className="chip">{text(b.tool_use_id)}</span>
+      <code>{text(b.content)}</code></p>;
   return <code>{JSON.stringify(b)}</code>;
 }
 
@@ -29,12 +31,12 @@ export function Conversation({ trace }: { trace: TraceEntry[] }) {
           return (
             <li key={i}>
               <div className="msg sent">
-                {t.request.system && !continues && <p className="note">System: {t.request.system}</p>}
+                {t.request.system && !continues && <p className="note">System: {text(t.request.system)}</p>}
                 {skip > 0 && <p className="note">{skip === 1 ? "1 earlier message" : `${skip} earlier messages`} sent again</p>}
                 {msgs.slice(skip).map((m, j) => (
                   <div key={j}>{m.role === "assistant" && <p className="note">Earlier reply, sent again:</p>}{blocks(m.content).map((b, k) => <BlockView key={k} b={b} />)}</div>
                 ))}
-                <p className="note">{t.request.tools.length ? `Tools offered: ${t.request.tools.map((x) => x.name).join(", ")}. ` : "No tools offered. "}{t.response.usage.input_tokens} tokens</p>
+                <p className="note">{t.request.tools.length ? `Tools offered: ${t.request.tools.map((x) => text(x.name)).join(", ")}. ` : "No tools offered. "}{t.response.usage.input_tokens} tokens</p>
               </div>
               <div className="msg got">
                 {blocks(t.response.content).map((b, k) => <BlockView key={k} b={b} />)}

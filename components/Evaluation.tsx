@@ -1,9 +1,11 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getProgress, record, saveAttempt, saveDrafts, setExam, useProgress } from "@/lib/progress";
-import { runTests } from "@/lib/runner";
-import type { EvalScore, Lesson, TestResult } from "@/lib/types";
+import { passedEvaluation } from "@/lib/learning";
+import { getProgress, getSkills, record, saveAttempt, saveDrafts, setExam, useProgress } from "@/lib/progress";
+import { SetupError, runTests } from "@/lib/runner";
+import { WEIGHTS, finish as total, grade } from "@/lib/scoring";
+import type { Lesson, TestResult } from "@/lib/types";
 import type { LessonOutline } from "@/lib/status";
 import { CodeStep } from "./CodeStep";
 import { LessonAdvice } from "./AdviceList";
@@ -11,12 +13,8 @@ import { Html } from "./Html";
 import { Options, RubricMarks } from "./Steps";
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
-const WEIGHTS = { build: 0.4, debug: 0.25, explain: 0.2, quiz: 0.15 } as const;
 const PARTS = [
-  { key: "build", name: "Add a tool", practise: ["The round trip", "3-round-trip"] },
-  { key: "debug", name: "Diagnose", practise: ["Debug lab", "debug"] },
-  { key: "explain", name: "Explain", practise: ["The round trip", "3-round-trip"] },
-  { key: "quiz", name: "Questions", practise: ["Practice set", "practice"] },
+  { key: "build", name: "Add a tool" }, { key: "debug", name: "Diagnose" }, { key: "explain", name: "Explain" }, { key: "quiz", name: "Questions" },
 ] as const;
 
 export function Evaluation({ lesson, outline, evaluation, base }: { lesson: number; outline: LessonOutline; evaluation: Lesson["evaluation"]; base: string }) {
@@ -27,7 +25,7 @@ export function Evaluation({ lesson, outline, evaluation, base }: { lesson: numb
   const [now, setNow] = useState(0);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
-  const [ticks, setTicks] = useState<Record<number, number[]>>({});
+  const [showCause, setShowCause] = useState(false);
   const submitting = useRef(false);
   const left = exam ? exam.startedAt + evaluation.minutes * 60_000 - now : 0;
 
@@ -38,7 +36,7 @@ export function Evaluation({ lesson, outline, evaluation, base }: { lesson: numb
     submitting.current = true;
     setBusy(true);
     setProblem("");
-    const grade = async (c: typeof v.build) => {
+    const run = async (c: typeof v.build) => {
       const code = drafts[`exam:${c.key}`] ?? c.starter;
       const keep = (tests: Pick<TestResult, "name" | "label" | "ok">[]) => {
         saveAttempt("check", c.key, code, { evaluation: true, passed: tests.every((t) => t.ok), tests: tests.map((t) => ({ name: t.label, ok: t.ok })) });
@@ -47,22 +45,14 @@ export function Evaluation({ lesson, outline, evaluation, base }: { lesson: numb
       try { return keep(await runTests(code, c.tests)); }
       catch (e) {
         // An endless loop is a failed answer. Python failing to load is our problem, not theirs.
-        if (!(e as Error).message.startsWith("Stopped")) throw e;
+        if (e instanceof SetupError) throw e;
         return keep([{ name: "test_access", label: `${c.title}: ${(e as Error).message}`, ok: false }]);
       }
     };
     try {
-      const build = await grade(v.build);
-      const debug = await grade(v.debug);
-      const share = (r: { ok: boolean }[]) => r.filter((x) => x.ok).length / r.length;
-      const all = [...build, ...debug];
-      setExam({ ...exam, submitted: true, result: {
-        lesson, version: v.id, at: Date.now(), build: share(build),
-        debug: share(debug) * 0.7 + (exam.cause === v.cause.answer ? 0.3 : 0),
-        quiz: v.quiz.filter((q, i) => exam.quiz[i] === q.answer).length / v.quiz.length,
-        access: all.every((t) => t.ok || !t.name.startsWith("test_access")),
-        failed: all.filter((t) => !t.ok).map((t) => t.label),
-      } });
+      const build = await run(v.build);
+      const debug = await run(v.debug);
+      setExam({ ...exam, submitted: true, result: grade({ lesson, version: v.id, at: Date.now(), build, debug, cause: v.cause, picked: exam.cause, quiz: v.quiz, answers: exam.quiz }) });
       window.scrollTo(0, 0);
     } catch (e) { setProblem((e as Error).message); }
     submitting.current = false;
@@ -86,20 +76,19 @@ export function Evaluation({ lesson, outline, evaluation, base }: { lesson: numb
     const last = evals.at(-1)?.version;
     const i = evaluation.versions.findIndex((v) => v.id === last);
     const v = evaluation.versions[(i + 1) % evaluation.versions.length];
-    setTicks({});
+    setShowCause(false);
     saveDrafts(Object.fromEntries(Object.keys(getProgress().drafts).filter((k) => k.startsWith("exam:")).map((k) => [k, null])));
     setExam({ lesson, version: v.id, startedAt: Date.now(), quiz: {}, explain: {} });
     window.scrollTo(0, 0);
   }
 
+  const ticks = exam?.ticks ?? {};
   function finish() {
     const r = exam!.result!;
-    const marks = version!.explain.map((e, i) => (exam!.explain[i]?.trim() ? (ticks[i] ?? []).length / e.rubric.length : 0));
-    const explain = marks.reduce((a, b) => a + b, 0) / marks.length;
-    const parts = { build: r.build, debug: r.debug, explain, quiz: r.quiz };
-    const total = PARTS.reduce((sum, x) => sum + parts[x.key] * WEIGHTS[x.key], 0);
-    // Rounded first, so 80% on screen is always 80% for the rule.
-    const score: EvalScore = { ...r, explain, total, passed: Math.round(total * 100) >= 80 && Object.values(parts).every((x) => Math.round(x * 100) >= 60) && r.access };
+    const written = version!.explain.map((_, i) => !!exam!.explain[i]?.trim());
+    const unmarked = written.filter((w, i) => w && !ticks[i]?.length).length;
+    if (unmarked && !confirm(`You haven’t ticked any points for ${unmarked === 1 ? "one explanation" : `${unmarked} explanations`} that you wrote. ${unmarked === 1 ? "It" : "They"} will score zero. Continue?`)) return;
+    const score = total(r, version!.explain.map((e, i) => ({ written: written[i], ticks: (ticks[i] ?? []).length, of: e.rubric.length })));
     // The id stops one evaluation, open on two devices, from counting twice.
     record({ type: "eval", score }, `eval-${lesson}-${exam!.startedAt}`);
     saveAttempt("evaluation", `${lesson}:evaluation-${r.version}`, "", { answers: { cause: exam!.cause, quiz: exam!.quiz, explain: exam!.explain }, marks: ticks, score });
@@ -110,23 +99,29 @@ export function Evaluation({ lesson, outline, evaluation, base }: { lesson: numb
   // 1. Before starting, or looking at the last result
   if (!exam || !version) {
     const last = evals.at(-1);
+    const passed = passedEvaluation(p, lesson);
+    const skill = (id: string) => getSkills().find((k) => k.id === id);
+    const link = (id: string) => { const k = skill(id); return k && <Link href={k.href}>{k.name}</Link>; };
     return (
       <>
         {last && (
           <section className="panel">
-            <h2>{last.passed ? "Passed" : "Not passed yet"}: {pct(last.total)}</h2>
+            <h2>{last.passed ? `Passed: ${pct(last.total)}` : passed ? "Passed" : `Not passed yet: ${pct(last.total)}`}</h2>
+            {passed && !last.passed && <p>You passed this evaluation before, and that still counts. Your latest attempt scored {pct(last.total)}, which is not a pass.</p>}
             <div className="scroll" tabIndex={0}><table>
               <thead><tr><th>Part</th><th>Weight</th><th>Score</th><th>Practise next</th></tr></thead>
               <tbody>{PARTS.map((x) => (
                 <tr key={x.key}><td>{x.name}</td><td>{pct(WEIGHTS[x.key])}</td><td>{pct(last[x.key])}</td>
-                  <td>{last[x.key] < 0.8 ? <Link href={`${base}/${x.practise[1]}`}>{x.practise[0]}</Link> : "Nothing needed"}</td></tr>
+                  <td>{Math.round(last[x.key] * 100) >= 80 ? "Nothing needed" : x.key === "quiz" ? (last.missed?.length ? "See the questions below" : <Link href={`${base}/practice`}>Practice set</Link>) : link(outline.practise[x.key])}</td></tr>
               ))}</tbody>
             </table></div>
-            {!last.access && <p className="bad">A test that keeps one person’s data private failed. That has to pass, whatever the total.</p>}
+            {!last.access && <p className="bad">A test that keeps one person’s data private failed. That has to pass, whatever the total. Practise it in {link(outline.practise.privacy)}.</p>}
+            {last.cause === false && <p>You didn’t name the right cause of the bug. That is 30% of “Diagnose”. The <Link href={`${base}/debug`}>debug lab</Link> has three more to find.</p>}
+            {!!last.missed?.length && <><p>Questions you missed were about:</p><ul>{last.missed.map((m) => <li key={m.topic}>{m.topic}: {link(m.skill)}</li>)}</ul></>}
             {last.failed.length > 0 && <><p>Tests that failed:</p><ul>{last.failed.map((f, i) => <li key={i}>{f}</li>)}</ul></>}
           </section>
         )}
-        {last && !last.passed && <LessonAdvice lesson={outline} title="Before you try again" />}
+        {last && !passed && <LessonAdvice lesson={outline} title="Before you try again" />}
         <h2>{last ? "Take the other version" : "Before you start"}</h2>
         <ul>
           <li>You have {evaluation.minutes} minutes. The clock keeps running if you leave the page, and your work is submitted when time runs out.</li>
@@ -148,7 +143,7 @@ export function Evaluation({ lesson, outline, evaluation, base }: { lesson: numb
         <div className="step" key={i}>
           <Html html={e.body} />
           <blockquote>{exam.explain[i]?.trim() || "You left this blank, so it scores zero."}</blockquote>
-          {exam.explain[i]?.trim() && <RubricMarks item={e} ticks={ticks[i] ?? []} onChange={(t) => setTicks({ ...ticks, [i]: t })} />}
+          {exam.explain[i]?.trim() && <RubricMarks item={e} ticks={ticks[i] ?? []} onChange={(t) => setExam({ ...getProgress().exam!, ticks: { ...ticks, [i]: t } })} />}
         </div>
       ))}
       <button className="primary" onClick={finish}>See my result</button>
@@ -166,7 +161,9 @@ export function Evaluation({ lesson, outline, evaluation, base }: { lesson: numb
       <CodeStep code={version.build} exam />
       <h2>Diagnose (25%)</h2>
       <CodeStep code={version.debug} exam />
-      <div className="step"><Options item={version.cause} picked={exam.cause} onPick={(cause) => set({ cause })} /></div>
+      <div className="step">{showCause || exam.cause !== undefined
+        ? <Options item={version.cause} picked={exam.cause} onPick={(cause) => set({ cause })} />
+        : <><p>Name the cause as well. It is worth 30% of this part. The answers could give the bug away, so look for it first.</p><button onClick={() => setShowCause(true)}>I’ve looked. Show the possible causes</button></>}</div>
       <h2>Explain (20%)</h2>
       {version.explain.map((e, i) => (
         <div className="step" key={i}>

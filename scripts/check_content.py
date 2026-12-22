@@ -106,9 +106,9 @@ for path in sorted(root.glob("lessons/*/reviews.yaml")):
         items = skill["items"]
         reviews += len(items)
         levels = collections.Counter(i["level"] for i in items)
-        for level, least in {"recall": 4, "diagnose": 2, "code": 1, "design": 2}.items():
+        for level, least in {"recall": 8, "diagnose": 2, "code": 1, "design": 4}.items():
             if levels[level] < least:
-                bad(skill["id"], f"needs {least} {level} items for one full pass, and has {levels[level]}")
+                bad(skill["id"], f"needs {least} {level} items, so that a miss brings new ones, and has {levels[level]}")
         if len({i["id"] for i in items}) < len(items):
             bad(skill["id"], "two items share an id")
         for i in items:
@@ -117,6 +117,25 @@ for path in sorted(root.glob("lessons/*/reviews.yaml")):
                     bad(i["id"], "has no exercise folder")
             elif not (0 <= i["answer"] < len(i["options"]) and i.get("why")):
                 bad(i["id"], "needs a valid answer and a reason")
+
+
+def questions(value):
+    """Every multiple-choice question in a file."""
+    for v in value if isinstance(value, list) else value.values() if isinstance(value, dict) else []:
+        yield from questions(v)
+    if isinstance(value, dict) and "options" in value:
+        yield value
+
+
+for lesson in sorted(root.glob("lessons/*")):
+    groups = {f.name: list(questions(read_yaml(f))) for f in lesson.glob("*.yaml")}
+    groups["all"] = [q for g in groups.values() for q in g]
+    for name, group in groups.items():
+        # A learner who always picks the longest option should do no better than by guessing.
+        size = [[len(o.replace("`", "")) for o in q["options"]] for q in group]
+        longest = sum(n[q["answer"]] == max(n) and n.count(max(n)) == 1 for n, q in zip(size, group))
+        if len(group) >= 8 and not 0.15 <= longest / len(group) <= 0.45:
+            bad(f"{lesson.name}/{name}", f"the right option is the longest in {longest} of {len(group)} questions")
 
 for path in sorted(root.glob("lessons/*/extra.yaml")):
     skills = [k["id"] for k in read_yaml(path.parent / "reviews.yaml")]
@@ -133,6 +152,21 @@ for path in sorted(root.glob("lessons/*/extra.yaml")):
         for s in k["again"] + k["understand"]:
             if s["kind"] == "quiz" and not (0 <= s["answer"] < len(s["options"]) and s.get("why")):
                 bad(s["id"], "needs a valid answer and a reason")
+
+for path in sorted(root.glob("lessons/*/evaluation.yaml")):
+    skills, evaluation = [k["id"] for k in read_yaml(path.parent / "reviews.yaml")], read_yaml(path)
+    if sorted(evaluation["practise"]) != ["build", "debug", "explain", "privacy"] or not set(evaluation["practise"].values()) <= set(skills):
+        bad(path.parent.name, "the evaluation must name a skill to practise for each part and for privacy")
+    for version in evaluation["versions"]:
+        if not all(q.get("topic") and q.get("skill") in skills for q in version["quiz"]):
+            bad(f"{path.parent.name}/{version['id']}", "each question needs a topic and a skill")
+
+for path in sorted(root.glob("lessons/*/*.yaml")):
+    part = read_yaml(path)
+    if isinstance(part, dict) and "steps" in part:
+        for i, step in enumerate(part["steps"]):
+            if "after" in step and step["after"] not in [x.get("id") for x in part["steps"][:i] if x["kind"] == "code"]:
+                bad(step["id"], "must come after a task on the same page")
 
 for path in sorted(root.glob("lessons/*/projects.yaml")):
     projects = {s["id"]: s for s in read_yaml(path)["steps"] if s["kind"] == "code"}
