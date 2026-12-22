@@ -2,6 +2,7 @@
   "name": "agentic-ai-engineer-course",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "prepare:python": "node scripts/copy-python.mjs",
     "dev": "npm run prepare:python && next dev",
