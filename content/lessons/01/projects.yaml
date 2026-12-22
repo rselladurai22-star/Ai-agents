@@ -1,0 +1,93 @@
+title: Projects
+label: Projects
+minutes: 180
+summary: Build A with guidance and B on your own. C is there if you want a different domain or an extra challenge.
+steps:
+  - kind: code
+    id: project-a
+    phase: "Project A: guided"
+    title: Order status assistant
+    support: [shop]
+    body: |
+      **The brief.** The shop gets 400 "where is my order?" messages a day. Build the assistant that answers them.
+
+      This puts Sections 1 to 5 together. The starter has five TODOs, each naming the section it comes from. Do them in order and run the file after each one.
+
+      **It must**
+      - answer about one order or several
+      - accept `1042` and `ORD-1042`
+      - give a clear answer for a missing order, a bad number, an unknown tool and an outage
+      - never show another customer's order, or reveal that it exists
+      - keep the address and card digits away from the model and the trace
+      - answer a greeting with a single request
+      - return the text and the trace from Section 5
+
+      The signed-in customer in the example is `C-1`.
+    hints:
+      - "TODO 1 to 3: reuse your code from `s2-build`, `s4-build` and `s4-check`. Your earlier work is saved in each section."
+      - "TODO 4: check `block[\"name\"]` first, then wrap the call in `try` / `except shop.ServiceUnavailable`. Return `(data, ok)` in every case."
+      - "TODO 5: start from your Section 5 `ask`. The result's `is_error` is `not ok`."
+  - kind: explain
+    phase: "Project A: guided"
+    body: "**Reflect.** Name two requests that your assistant still gets wrong or can't handle. What would you change first?"
+    model: "It can't answer \"Where is my latest order?\", because the only lookup needs a number. I would add a tool that lists the signed-in customer's recent orders. It also can't cancel an order. I would add that later, with a confirmation step, because it changes something."
+    rubric:
+      - "Names two specific requests"
+      - "Links each one to a missing tool, missing data or a design choice"
+      - "Chooses one to do first and says why"
+  - kind: code
+    id: project-b
+    stuck: |
+      Choose what fits:
+
+      - **I don't know where to begin.** Build it in this order, pressing Check after each step: the greeting, one valid lookup, a missing record, ownership, then number formats, outages and the trace.
+      - **I don't understand one of the ideas.** Go back to [the round trip](/lessons/1/3-round-trip) or [bad inputs and missing data](/lessons/1/4-bad-data), then return. Your code is saved.
+      - **This domain doesn't interest me.** Do [Project C](/lessons/1/projects#project-c) instead. It tests the same skills.
+      - **I've run out of time.** Stop here. Everything is saved in this browser.
+    phase: "Project B: independent"
+    title: Clinic appointment assistant
+    support: [clinic]
+    help: false
+    body: |
+      **The brief.** A clinic wants patients to ask about their appointments by chat. There is no starter design and there are no hints. Read `clinic.py`, decide on a structure and build it.
+
+      **Requirements**
+      1. `answer(model, question, patient_id)` returns `{"text", "trace"}` with the same trace steps as Project A.
+      2. A tool named `get_appointment` with one input, `appointment_id`, returns the status, date, time and doctor. Patients may write `A-17`, `a-17` or add spaces.
+      3. A second tool, `get_opening_hours`, has one input, `day_type`: `weekday`, `saturday` or `sunday`.
+      4. The reason for an appointment is a medical note. It must never reach the model or the trace.
+      5. Patients see only their own appointments. Someone else's appointment looks exactly like a missing one.
+      6. Bad inputs, unknown tools and outages give clear error results. The outage text must not name internal servers, or say that the appointment was not found.
+      7. A greeting takes one request.
+  - kind: explain
+    phase: "Project B: independent"
+    body: "**Defend your design.** A reviewer asks: \"Why does the code remove the medical note, instead of telling the model not to mention it?\""
+    model: "An instruction is a request that the model may not follow every time, and the note would already have been sent to the provider and possibly logged. If the code never sends it, no wording from a patient can bring it out."
+    rubric:
+      - "Instructions are not a guarantee"
+      - "The data would already have left our system"
+      - "Removing it in code works whatever the patient types"
+  - kind: code
+    id: project-c
+    stuck: |
+      Choose what fits:
+
+      - **I don't know where to begin.** Build it in this order, pressing Check after each step: the greeting, one valid lookup, a missing record, ownership, then number formats, outages and the trace.
+      - **I don't understand one of the ideas.** Go back to [the round trip](/lessons/1/3-round-trip) or [bad inputs and missing data](/lessons/1/4-bad-data), then return. Your code is saved.
+      - **I'd like a different domain.** Try [Project B](/lessons/1/projects#project-b). It tests the same skills.
+      - **I've run out of time.** Stop here. Everything is saved in this browser.
+    phase: "Project C: reserve"
+    title: Parcel tracker
+    optional: true
+    support: [parcels]
+    help: false
+    body: |
+      **Use this if** a clinic isn't your thing, or you want to prove that you can do it again. It tests the same skills as Project B. Finishing it counts as your independent project.
+
+      **Requirements**
+      1. `answer(model, question, customer_id)` returns `{"text", "trace"}` with the trace steps from Section 5.
+      2. A tool named `get_parcel` with one input, `parcel_id`, returns the status and last scan. Customers may write `PK-501`, `pk-501` or add spaces.
+      3. The recipient's phone number must never reach the model or the trace.
+      4. Customers see only their own parcels. Someone else's parcel looks exactly like a missing one.
+      5. Bad inputs, unknown tools and outages give clear error results. The outage text must not name internal servers, or say that the parcel was not found.
+      6. A greeting takes one request, and two parcels can be asked about at once.

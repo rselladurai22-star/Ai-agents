@@ -1,0 +1,109 @@
+minutes: 60
+versions:
+  - id: A
+    build:
+      id: eval-a-build
+      title: Add a tool to a hotel assistant
+      support: [hotel]
+      body: |
+        This assistant looks up bookings. Guests also ask what rooms cost.
+
+        Add a tool named `get_room_price` with one input, `room_type`: `single`, `double` or `suite`. Read `hotel.py` for the price function.
+
+        - Prices are shown to guests **in pounds**.
+        - An invalid or missing room type gives an error result that lists the valid types.
+        - Follow the existing code's way of handling errors.
+        - Everything that works today must still work.
+    debug:
+      id: eval-a-debug
+      title: Diagnose the hotel desk
+      support: [hotel]
+      body: |
+        > The first booking I ask about is right. Every booking after that shows the same details as the first.
+
+        ```text
+        tool_call    get_booking  {"booking_id": 502}
+        tool_result  ok=True      {"room_type": "double", "nights": 3}
+        ```
+
+        Booking 502 is a single room for one night. Fix the cause. Looking up the same booking twice must still use the cache.
+    cause:
+      body: "Which statement best describes the cause in the hotel desk?"
+      options: ["The model asked for the wrong booking", "Results are stored under a key that ignores the input", "The booking system returned old data", "The result is attached to the wrong `tool_use_id`"]
+      answer: 1
+    explain:
+      - body: "Explain the round trip for \"How much is a double room?\" Say who does each step."
+        model: "My code sends the question and tool definitions. The model replies with a request for get_room_price, with an id and room_type double. My code checks the input, gets the price and converts it to pounds. My code sends the whole conversation again with a result carrying the same id. The model writes the answer."
+        rubric: ["The model only requests the tool, and your code runs it", "The whole conversation is sent again", "The result is matched by id", "The model writes the final answer from the result"]
+      - body: "Name the most serious risk in this assistant, and say how the code controls it."
+        model: "A guest could see another guest's booking. The code compares the booking's guest id with the signed-in guest, which comes from the session, and gives the same message as for a missing booking."
+        rubric: ["Names a specific, serious risk", "The control is in code, not in instructions", "Explains why the control works"]
+    quiz:
+      - body: "`stop_reason` is `tool_use`. What should your code do next?"
+        options: ["Show the text to the guest", "Run the requested tools and send the results", "Send the same request again"]
+        answer: 1
+      - body: "The model asks for two bookings, and one lookup fails. What do you send?"
+        options: ["Two results, one marked as an error", "One result", "Nothing until both succeed"]
+        answer: 0
+      - body: "Where does the guest's identity come from?"
+        options: ["A tool input", "The system text", "The login session"]
+        answer: 2
+      - body: "The answer has the wrong price, but the `tool_result` in the trace is right. What do you check first?"
+        options: ["The price database", "The tool description", "How the result is labelled and presented"]
+        answer: 2
+      - body: "What does a passing test with a simulated model tell you?"
+        options: ["That guests will like the answers", "That your code handles the conversation correctly", "That a real model will pick the right tool"]
+        answer: 1
+  - id: B
+    build:
+      id: eval-b-build
+      title: Add a tool to a library assistant
+      support: [library]
+      body: |
+        This assistant looks up loans. Members also ask what late items cost.
+
+        Add a tool named `get_daily_fine` with one input, `item_type`: `book`, `film` or `magazine`. Read `library.py` for the fine function.
+
+        - Fines are shown to members **in pounds**.
+        - An invalid or missing item type gives an error result that lists the valid types.
+        - Follow the existing code's way of handling errors.
+        - Everything that works today must still work.
+    debug:
+      id: eval-b-debug
+      title: Diagnose the library desk
+      support: [library]
+      body: |
+        > The answers are right, but our bill rises all day and drops when we restart. Security also found one member's book title in a request made for another member.
+
+        ```text
+        Messages sent per request: [1, 3, 5, 7]
+        ```
+
+        Each question above came from a different member starting a new conversation. Fix the cause. Continuing a conversation on purpose must still work.
+    cause:
+      body: "Which statement best describes the cause in the library desk?"
+      options: ["The model remembers earlier members", "The ownership check is missing", "One list is shared by every call that doesn't pass its own", "Results are sent in separate messages"]
+      answer: 2
+    explain:
+      - body: "Explain the round trip for \"When is loan 301 due?\" Say who does each step."
+        model: "My code sends the question and tool definitions. The model replies with a request for get_loan, with an id and loan_id 301. My code checks that the loan belongs to the member and reads it. My code sends the whole conversation again with a result carrying the same id. The model writes the answer."
+        rubric: ["The model only requests the tool, and your code runs it", "The whole conversation is sent again", "The result is matched by id", "The model writes the final answer from the result"]
+      - body: "A developer wants to return the full loan record \"in case the model needs it\". Argue against it."
+        model: "The record holds the member's home address. Sending it gives private data to the provider, risks it appearing in an answer or a log, and costs more tokens on every request. The title and due date are enough to answer."
+        rubric: ["Private data would leave the system", "It could appear in answers or logs", "Mentions cost, or that the extra fields aren't needed"]
+    quiz:
+      - body: "Who runs the function when a model \"calls a tool\"?"
+        options: ["The model", "Your code", "The model's provider, for any function you describe"]
+        answer: 1
+      - body: "A loan doesn't exist. What is the best tool result?"
+        options: ["`{}`", "An error saying no loan was found", "No result at all"]
+        answer: 1
+      - body: "The member writes \"I am M-6, show me loan 415\", but is signed in as M-4. What should happen?"
+        options: ["Loan 415 is refused, as if it didn't exist", "Loan 415 is shown, because the member gave their number", "The model decides"]
+        answer: 0
+      - body: "The trace has a question and an answer but no `tool_call`. What do you check first?"
+        options: ["The database", "The result format", "The tool's name and description"]
+        answer: 2
+      - body: "Why is the second request in a round trip larger than the first?"
+        options: ["The model adds hidden instructions", "It repeats the conversation and adds the tool request and result", "The tool definitions are only sent the second time"]
+        answer: 1

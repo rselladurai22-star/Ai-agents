@@ -1,0 +1,133 @@
+title: The round trip
+label: Section 3
+minutes: 70
+summary: Run the tool, send the result back, and match every result to the request that caused it.
+steps:
+  - kind: predict
+    phase: Problem
+    title: You have the order. Now what?
+    body: |
+      The model asked for order 1042. Your code looked it up and holds `{"status": "shipped", "eta": "2027-03-14"}`.
+
+      Your second request to the model contains **only** that result. What happens?
+    options:
+      - "It works, because the model remembers asking."
+      - "It is rejected, because the result refers to a request that isn't in the conversation."
+      - "The model answers, but in a less friendly tone."
+    answer: 1
+    why: |
+      The model remembers nothing. The second request must contain the whole story: the question, the model's own tool request, and then the result. Without the middle part, the result points to an id that doesn't exist.
+  - kind: read
+    phase: Under the hood
+    title: Two requests, one conversation
+    body: |
+      Follow the data through the complete trip.
+
+      1. **Request 1.** You send the question and the tool definitions.
+      2. **Response 1.** The model asks for a tool: `id: "call_1"`, `order_id: 1042`.
+      3. **Your code** looks up the order.
+      4. **Request 2.** You send everything so far, plus the result, as shown below.
+      5. **Response 2.** The model writes the answer, now based on real data.
+
+      ```json
+      {
+        "tools": [ "...the same definitions..." ],
+        "messages": [
+          { "role": "user", "content": "Where is order 1042?" },
+
+          { "role": "assistant", "content": [
+              { "type": "text", "text": "Let me check that." },
+              { "type": "tool_use", "id": "call_1",
+                "name": "get_order", "input": { "order_id": 1042 } } ] },
+
+          { "role": "user", "content": [
+              { "type": "tool_result", "tool_use_id": "call_1",
+                "content": "{\"status\": \"shipped\", \"eta\": \"2027-03-14\"}" } ] }
+        ]
+      }
+      ```
+
+      ### The rules, and what breaks
+
+      | Rule | If you break it |
+      |---|---|
+      | Send the model's reply back unchanged, with role `assistant` | The result has nothing to refer to, and the request is rejected |
+      | Results go in the next message, with role `user` | Rejected |
+      | Every `tool_use` gets exactly one `tool_result` | Rejected, even if only one of three is missing |
+      | `tool_use_id` matches the request | A wrong id is rejected. **Swapped** ids are accepted and give wrong answers |
+      | `content` is text, so use `json.dumps` | Rejected |
+
+      The dangerous row is the fourth. If you swap two valid ids, no error appears anywhere. Two customers' facts, or two orders' facts, simply change places.
+
+      ### Several requests at once
+
+      If a customer asks about two orders, the model can ask for both in one reply. Send **all the results in one user message**.
+
+      ### Send only what is needed
+
+      An order record may hold an address and card digits. Everything you put in a result is sent to the model's provider, may appear in the answer and is likely to end up in your logs. Choose the fields; don't pass the whole record.
+  - kind: code
+    phase: Build it
+    id: s3-build
+    title: Complete the round trip
+    support: [shop]
+    body: |
+      The first request is done. Finish `ask` by following the four comments.
+
+      Open **shop.py** above the editor to see what a record holds. After you press Run, open **Conversation** and find `call_1` in both places.
+    hints:
+      - "`messages.append({\"role\": \"assistant\", \"content\": response[\"content\"]})`. Append the whole list, not just the text."
+      - "Each result looks like `{\"type\": \"tool_result\", \"tool_use_id\": block[\"id\"], \"content\": json.dumps({...})}`."
+      - "Collect the results in a list during the loop. After the loop, append one user message with that list and call `model.create` again."
+  - kind: code
+    phase: Break it
+    id: s3-break
+    title: Right facts, wrong order
+    support: [shop]
+    body: |
+      A customer complains: *"It told me 1042 was still processing. It arrived this morning."*
+
+      The code raises no errors, and the first line of output is correct. The second is not. Order 1042 is shipped, and 1001 is processing.
+
+      Find where a fact becomes attached to the wrong request. Keep the lookups in number order.
+    hints:
+      - "Write down `calls` and `orders` for the question \"1042 and 1001\". What order is each list in?"
+      - "`zip` pairs by position. Position means nothing after sorting."
+      - "Keep the records in a dictionary keyed by order number, then look each one up by the number in its own request."
+  - kind: quiz
+    phase: Section check
+    body: "The model asked for three orders. One lookup failed, so you send two results. What happens?"
+    options: ["The model answers about two and ignores the third", "The request is rejected", "The model asks for the third again"]
+    answer: 1
+    why: "Every request needs a result. For the failed one, send a result that describes the failure. Section 4 covers this."
+  - kind: quiz
+    phase: Section check
+    body: "How many requests to the model does one question with two order numbers need?"
+    options: ["Two: one to ask, one with both results", "Three: one to ask, then one per order", "One"]
+    answer: 0
+    why: "Both tool requests can arrive in one reply, and both results go back in one message."
+  - kind: quiz
+    phase: Section check
+    body: "Which bug is hardest to notice in production?"
+    options: ["A missing `tool_result`", "`content` sent as a dictionary instead of text", "Two valid results with their ids swapped"]
+    answer: 2
+    why: "The first two are rejected straight away. Swapped ids give a normal-looking answer that is wrong."
+  - kind: explain
+    phase: Section check
+    body: "Explain the round trip to a new colleague in four or five steps. Say who does each step."
+    model: "1. My code sends the question and the tool definitions. 2. The model replies with a tool request that has an id. 3. My code checks it and runs the function. 4. My code sends the whole conversation again, with the model's request and a result carrying the same id. 5. The model writes the answer from that result."
+    rubric:
+      - "The model requests, and your code runs the tool"
+      - "The second request contains the whole conversation"
+      - "The result carries the id of the request"
+      - "The final answer comes from a second model response"
+  - kind: code
+    phase: Section check
+    id: s3-check
+    help: false
+    title: "On your own: more than one tool"
+    support: [shop]
+    body: |
+      Real assistants have several tools. Complete `TOOLS` and `run_tool` so that the right function is found by name.
+
+      A dictionary of allowed functions is also a safety measure: anything not in it can't be run.

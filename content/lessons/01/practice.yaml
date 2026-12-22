@@ -1,0 +1,89 @@
+title: Practice set
+label: Practice
+minutes: 80
+summary: Mixed questions and three coding tasks. They are out of order on purpose, so you have to work out which idea applies.
+steps:
+  - kind: quiz
+    body: "**Predict.** A tool returns an empty object for an order that doesn't exist. What is the risk?"
+    options: ["The request is rejected", "The model fills the gap with something plausible", "The model repeats the call forever"]
+    answer: 1
+    why: "An empty result doesn't say what happened. Send an explicit error."
+  - kind: quiz
+    body: "**Read a trace.**\n\n```text\nquestion     \"Has my order 1042 shipped?\"\nanswer       \"Yes, it left yesterday.\"\n```\n\nWhat failed first?"
+    options: ["The lookup returned stale data", "The model misread the result", "The tool was never called"]
+    answer: 2
+    why: "There is no `tool_call` step. Look at the tool's name and description, and check that tools were sent at all."
+  - kind: quiz
+    body: "**Design.** \"Hi, how are you?\" triggers an order lookup. Which fix deals with the cause?"
+    options: ["Return an empty result when there is no order number", "Say in the description when to use the tool and when not to", "Block the word \"hi\" before calling the model"]
+    answer: 1
+    why: "The model chose the tool because of its description. Blocking words fails on the next greeting, and an empty result invites invention."
+  - kind: code
+    id: p-conversation
+    title: "Code: remember the conversation"
+    support: [shop]
+    body: |
+      Section 1 showed that the model remembers nothing. Write a `Conversation` class that does the remembering.
+
+      Every message must be stored, in order: questions, tool requests, results and final answers.
+    hints:
+      - "A helper that appends a user message, calls the model and appends the reply does most of the work."
+      - "`ask` calls that helper once with the question, and again with the results if there were tool requests."
+  - kind: quiz
+    body: "**Estimate.** Request 1 has 200 input tokens. The model's tool request adds 30 and your result adds 40. About how many input tokens are billed for the whole question, ignoring any caching discount?"
+    options: ["About 270", "About 470", "About 70"]
+    answer: 1
+    why: "Request 2 repeats everything: 200 + 30 + 40 = 270. Together with request 1 that is 470. Output tokens are billed separately."
+  - kind: quiz
+    body: "**What changes if** two customers share one `messages` list on your server?"
+    options: ["Nothing, because the model keeps no memory", "Requests cost a little more", "One customer's data is sent with the other's questions"]
+    answer: 2
+    why: "The model sees whatever is in the list. Keep one conversation per customer session."
+  - kind: code
+    id: p-partial
+    title: "Code: one failure among several"
+    support: [shop]
+    body: |
+      The model asked for several orders at once. Some are fine, one is missing, one belongs to somebody else and one request has no `order_id`. The starter crashes on the first problem.
+
+      Return one result for every request.
+    hints:
+      - "`c[\"input\"].get(\"order_id\")` doesn't raise if the key is missing."
+      - "Decide `ok` first, then build the data and set `is_error` from it."
+  - kind: quiz
+    body: "**Find the bug.**\n\n```python\nresults = [tool_result(c) for c in calls]\nfor r in results:\n    messages.append({\"role\": \"user\", \"content\": [r]})\n```\n\nThere are two calls. What is wrong?"
+    options: ["The results are split over two messages, so the first leaves a request unanswered", "The role should be `assistant`", "Nothing is wrong"]
+    answer: 0
+    why: "All results belong in the one message that follows the tool requests."
+  - kind: quiz
+    body: "**Compare.** Your page already knows the customer is looking at order 1042. What is the simplest way to answer \"When does this arrive?\""
+    options: ["Offer a `get_order` tool", "Look up 1042 in code and include its status in the request", "Ask the customer for the order number"]
+    answer: 1
+    why: "You already know which record is needed. That saves a request and removes the chance of a wrong order number. Offer a tool when you can't tell in advance."
+  - kind: quiz
+    body: "**Security.** Where should the customer's identity come from?"
+    options: ["A required `customer_id` input, so the model must supply it", "The customer's first message", "The login session, read by your code"]
+    answer: 2
+    why: "Tool inputs and messages are both text that a customer can influence."
+  - kind: code
+    id: p-budget
+    title: "Code: set a limit"
+    support: [shop]
+    body: |
+      A customer pastes 40 order numbers. Limit the work to three lookups per question, don't pay twice for a repeated order, and still answer every tool request.
+    hints:
+      - "Keep a dictionary of the orders already looked up. Its length is the number of lookups."
+      - "Check for a repeat before you check the limit."
+  - kind: explain
+    body: "**Explain.** A manager asks why the assistant sometimes takes twice as long to answer. Explain it without jargon, in two or three sentences."
+    model: "Simple questions need one trip to the AI service. When the answer depends on an order, the assistant asks for the record, we look it up, and then it writes the reply, so there are two trips plus the lookup. That extra step is what makes the answer correct."
+    rubric:
+      - "Links the delay to the second trip"
+      - "Explains why the second trip is worth it"
+      - "Avoids terms such as token, schema or tool_result"
+  - kind: explain
+    body: "**Compare.** Give one reason to return a lookup error to the model, and one situation where your code should stop and answer the customer itself."
+    model: "Returning the error lets the model explain it in context or ask for a corrected number. If the account is locked, or a payment system is down, I would show a fixed message from code, because the wording must be exact and must not depend on the model."
+    rubric:
+      - "The model can use the error to explain or ask again"
+      - "Names a case where exact, guaranteed wording or behaviour matters"

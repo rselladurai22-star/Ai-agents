@@ -1,0 +1,240 @@
+"""A simulated language model for the course.
+
+It runs in your browser, costs nothing and always gives the same answer to the
+same request, so your code can be tested. It is NOT intelligent: it chooses
+tools by matching words and fills in simple sentences.
+
+What is realistic is the conversation format. Requests, responses and the
+rules about matching tool results to tool requests follow the shape of
+Anthropic's Messages API, shown here as plain dictionaries. Other providers
+use the same idea with different field names.
+"""
+import copy
+import json
+import re
+
+TRACE = []          # every request and response, shown in the "Conversation" view
+
+
+class BadRequest(Exception):
+    """The request broke the rules. A real API answers with HTTP status 400."""
+
+
+STOP_WORDS = set(
+    "a an and any are as at be by can current customer do does for from get "
+    "give has have hello help hi how i id if in is it its me my not number of "
+    "on one only or please s so tell that the their them this to use user was "
+    "we what when where which who will with would you your".split()
+)
+NOUNS = ["order", "appointment", "parcel", "booking", "loan"]
+
+
+def _words(text):
+    words = re.findall(r"[a-z]+", text.lower().replace("_", " "))
+    return {w[:-1] if len(w) > 3 and w.endswith("s") else w for w in words} - STOP_WORDS
+
+
+def _blocks(content):
+    return [{"type": "text", "text": content}] if isinstance(content, str) else content
+
+
+def _is_person(name):
+    return any(w in name for w in ("customer", "patient", "guest", "member"))
+
+
+PERSON_ID = r"\b[CPGM]-\d+\b"
+
+
+class SimModel:
+    """model.create(messages=[...], tools=[...], system="...") returns a response."""
+
+    def __init__(self):
+        self.requests = []      # a copy of everything your code sent
+
+    def create(self, *, messages, tools=None, system=""):
+        tools = tools or []
+        self._validate(messages, tools)
+        request = copy.deepcopy({"system": system, "tools": tools, "messages": messages})
+        self.requests.append(request)
+        content = self._respond(messages, tools, system)
+        uses_tool = any(b["type"] == "tool_use" for b in content)
+        response = {
+            "role": "assistant",
+            "content": content,
+            "stop_reason": "tool_use" if uses_tool else "end_turn",
+            "usage": {
+                # Rough estimate: about four characters per token.
+                "input_tokens": len(json.dumps(request, default=str)) // 4,
+                "output_tokens": max(1, len(json.dumps(content)) // 4),
+            },
+        }
+        TRACE.append({"request": request, "response": copy.deepcopy(response)})
+        return response
+
+    # ---- the rules a real API also enforces -------------------------------
+
+    def _validate(self, messages, tools):
+        if not isinstance(messages, list) or not messages:
+            raise BadRequest("messages: at least one message is required")
+        if messages[0].get("role") != "user":
+            raise BadRequest("messages: the first message must have role 'user'")
+        for tool in tools:
+            for field in ("name", "input_schema"):
+                if field not in tool:
+                    raise BadRequest(f"tools: '{field}' is required")
+        waiting = []
+        for i, message in enumerate(messages):
+            if message.get("role") not in ("user", "assistant"):
+                raise BadRequest(f"messages.{i}.role: must be 'user' or 'assistant'")
+            if not message.get("content"):
+                raise BadRequest(f"messages.{i}.content: must not be empty")
+            blocks = _blocks(message["content"])
+            if not isinstance(blocks, list) or not all(isinstance(b, dict) and "type" in b for b in blocks):
+                raise BadRequest(f"messages.{i}.content: must be text or a list of typed blocks")
+            results = [b.get("tool_use_id") for b in blocks if b["type"] == "tool_result"]
+            for rid in results:
+                if rid not in waiting:
+                    raise BadRequest(
+                        f"messages.{i}: tool_result has tool_use_id {rid!r}, but the "
+                        "previous message has no tool_use with that id")
+            if len(set(results)) != len(results):
+                raise BadRequest(f"messages.{i}: each tool_use must have a single result")
+            missing = [w for w in waiting if w not in results]
+            if missing:
+                raise BadRequest(
+                    f"messages.{i}: tool_use ids were found without tool_result blocks "
+                    f"immediately after: {', '.join(missing)}")
+            waiting = [b["id"] for b in blocks if b["type"] == "tool_use"] if message["role"] == "assistant" else []
+            for b in blocks:
+                if b["type"] == "tool_result" and not isinstance(b.get("content", ""), (str, list)):
+                    raise BadRequest(
+                        f"messages.{i}: tool_result.content must be text, not "
+                        f"{type(b['content']).__name__}. Convert it with json.dumps(...)")
+        if waiting:
+            raise BadRequest("messages: the conversation ends with a tool_use that has no tool_result: "
+                             + ", ".join(waiting))
+
+    # ---- the pretend intelligence -----------------------------------------
+
+    def _respond(self, messages, tools, system):
+        blocks = _blocks(messages[-1]["content"])
+        if any(b["type"] == "tool_result" for b in blocks):
+            calls = {b["id"]: b for b in _blocks(messages[-2]["content"]) if b["type"] == "tool_use"}
+            return [self._text(" ".join(
+                self._describe(calls[b["tool_use_id"]], b) for b in blocks if b["type"] == "tool_result"))]
+
+        question = " ".join(b["text"] for b in blocks if b["type"] == "text")
+        tool = self._choose(question, tools)
+        if tool:
+            inputs = self._fill(question, tool)
+            if inputs is None:
+                return [self._text("Could you give me the details I need to look that up, such as the number?")]
+            made = sum(b["type"] == "tool_use" for m in messages for b in _blocks(m["content"]))
+            return [self._text("Let me check that.")] + [
+                {"type": "tool_use", "id": f"call_{made + n + 1}", "name": tool["name"], "input": i}
+                for n, i in enumerate(inputs)]
+
+        found = re.search(r"\b(?:[A-Z]{1,4}-)?\d{2,}\b", re.sub(PERSON_ID, "", question))
+        noun = next((n for n in NOUNS if n in question.lower()), None)
+        if found and noun:
+            careful = any(p in system.lower() for p in ("not guess", "never guess", "n't guess", "not have access",
+                                                        "n't have access", "no access", "not know", "n't know"))
+            if careful:
+                return [self._text(f"I don't have access to {noun} records, so I can't tell you about {noun} {found[0]}.")]
+            # Confident, fluent and made up.
+            return [self._text(f"Good news! Your {noun} {found[0]} was shipped yesterday and will arrive tomorrow.")]
+        if re.search(r"\b(hi|hello|hey|thanks|thank)\b", question.lower()):
+            return [self._text("Hello! How can I help you today?")]
+        return [self._text("That is a general question, so I would answer it from what I learned in training.")]
+
+    @staticmethod
+    def _text(text):
+        return {"type": "text", "text": text}
+
+    def _choose(self, question, tools):
+        """Pick the tool whose name and description share most words with the question.
+
+        Tools whose required inputs appear in the question are preferred.
+        """
+        asked = _words(question)
+        scored = []
+        for i, t in enumerate(tools):
+            shared = len(asked & _words(t["name"] + " " + t.get("description", "")))
+            if shared:
+                scored.append((self._fill(question, t) is not None, shared, -i))
+        return tools[-max(scored)[2]] if scored else None
+
+    def _fill(self, question, tool):
+        """Read the arguments out of the question. Returns a list: one input per call."""
+        schema = tool["input_schema"]
+        props = schema.get("properties", {})
+        required = schema.get("required", [])
+        base, many = {}, None
+        rest = re.sub(PERSON_ID, " ", question)
+        for name, spec in props.items():
+            if "enum" in spec:
+                value = next((v for v in spec["enum"] if re.search(rf"\b{re.escape(str(v))}s?\b", question, re.I)), None)
+                if value is not None:
+                    base[name] = value
+            elif _is_person(name):
+                person = re.search(PERSON_ID, question)
+                if person:
+                    base[name] = person[0]
+            else:
+                ids = re.findall(r"\b(?:[A-Za-z]{1,4}-)?\d{2,}\b", rest)
+                # Bare digits follow the schema's type. "ORD-1042" is passed on as
+                # written, even when the schema asks for an integer.
+                values = [int(v) if v.isdigit() and spec.get("type") in ("integer", "number") else v for v in ids]
+                if values:
+                    many = (name, list(dict.fromkeys(values)))
+        filled = [{**base, many[0]: v} for v in many[1]] if many else [base]
+        if any(r not in filled[0] for r in required):
+            return None
+        return filled
+
+    def _describe(self, call, result):
+        """Turn one tool result into a sentence."""
+        content = result.get("content", "")
+        if isinstance(content, list):
+            content = " ".join(b.get("text", "") for b in content)
+        values = [str(v) for k, v in call["input"].items() if not _is_person(k)]
+        noun = next((n for n in NOUNS if any(n in k for k in [*call["input"], call["name"]])), "")
+        label = " ".join([noun, values[-1] if values else ""]).strip() or call["name"]
+        try:
+            data = json.loads(content)
+        except ValueError:
+            data = content
+        if result.get("is_error"):
+            message = data.get("error", content) if isinstance(data, dict) else content
+            return f"I couldn't complete that for {label}: {message}"
+        if isinstance(data, dict) and "error" in data:
+            return f"I couldn't complete that for {label}: {data['error']}"
+        if not data:
+            # Nothing useful came back, so it fills the gap with something plausible.
+            return f"Your {label} has been delivered."
+        if isinstance(data, dict):
+            facts = ", ".join(f"{k.replace('_', ' ')}: {v}" for k, v in data.items())
+            return f"Here is what I found for {label}. {facts}."
+        return f"Here is what I found for {label}: {data}."
+
+
+class ScriptedModel(SimModel):
+    """Plays back responses you choose. Used to force unusual behaviour in tests.
+
+    ScriptedModel([call("get_order", {"order_id": "abc"})]) asks for that tool
+    first, then behaves like SimModel for the rest of the conversation.
+    """
+
+    def __init__(self, script):
+        super().__init__()
+        self.script = [s if isinstance(s, list) else [s] for s in script]
+
+    def _respond(self, messages, tools, system):
+        if self.script:
+            return copy.deepcopy(self.script.pop(0))
+        return super()._respond(messages, tools, system)
+
+
+def call(name, input, id="call_1"):
+    """Build a tool_use block for ScriptedModel."""
+    return {"type": "tool_use", "id": id, "name": name, "input": input}

@@ -1,0 +1,17 @@
+[
+ {
+  "name": "pence shown as pounds",
+  "find": " / 100",
+  "replace": ""
+ },
+ {
+  "name": "ownership removed",
+  "find": " or record[\"guest_id\"] != guest_id",
+  "replace": ""
+ },
+ {
+  "name": "no input check",
+  "find": "if room_type not in [\"single\", \"double\", \"suite\"]:",
+  "replace": "if False:"
+ }
+]

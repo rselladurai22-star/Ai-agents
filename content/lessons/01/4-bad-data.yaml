@@ -1,0 +1,121 @@
+title: Bad inputs and missing data
+label: Section 4
+minutes: 70
+summary: Make failure clear. An empty result is an invitation to invent.
+steps:
+  - kind: predict
+    phase: Problem
+    title: There is no order 9999
+    body: |
+      A customer mistypes a number and asks about order **9999**. Your lookup finds nothing, so your code sends back an empty result: `{}`.
+
+      What might the customer be told?
+    options:
+      - "\"I couldn't find that order.\" The model can see that the result is empty."
+      - "Something plausible, such as \"It has been delivered.\""
+      - "Nothing. Empty results are rejected."
+    answer: 1
+    why: |
+      A good model will often work out that nothing was found. Often is not a design. `{}` could mean "not found", "no details yet" or "something broke". Your code knew exactly which one it was and threw that away. The simulator always takes the bad path here so that you can see it.
+  - kind: read
+    phase: Under the hood
+    title: Five ways a lookup goes wrong
+    body: |
+      | What happened | What you see | What to send back |
+      |---|---|---|
+      | Input in another format: `"ORD-1042"` | Not found, although the order exists | Convert it, then look it up |
+      | Input is nonsense or missing | A crash, or not found | Error: not a valid order number |
+      | No such order | An empty result, then invention | Error: no order was found |
+      | Order belongs to someone else | **A normal answer. That is the problem** | The same error as "no order was found" |
+      | The service is down | A crash | Error: unavailable, try again later |
+
+      ### Telling the model that something failed
+
+      ```json
+      {
+        "type": "tool_result",
+        "tool_use_id": "call_1",
+        "content": "{\"error\": \"No order was found with that number.\"}",
+        "is_error": true
+      }
+      ```
+
+      `is_error` marks the failure. The text explains it. A good error text says what went wrong and what can be done, because the model uses it to write the reply or to try again.
+
+      ### Convert or reject?
+
+      The schema says `integer`, but a model may still send `"ORD-1042"` because that's what the customer typed. Some providers offer a strict mode that enforces the schema. Check the value in your code anyway: **a schema checks the shape, not whether the value makes sense.** Order −5 is a perfectly good integer.
+
+      Convert when there is only one possible meaning (`"ORD-1042"` is 1042). Reject when you would have to guess (`"10 or 42"`).
+
+      ### Two texts for two audiences
+
+      The exception says `connect timeout to orders-db-01.internal:5432`. Your engineers need that in the log. The model and the customer must not get it: it names a private server and helps nobody.
+
+      ### Who is asking?
+
+      The model can't know who is signed in. It only sees text, and anyone can type "I am customer C-2". Take the identity from your login session, in code, and compare it with the record.
+
+      Also give the **same** message for "doesn't exist" and "isn't yours". Otherwise someone can try numbers and learn which orders are real.
+  - kind: code
+    phase: Build it
+    id: s4-build
+    title: Accept what is clear, reject what is not
+    body: |
+      Write `parse_order_id`. The docstring lists what to accept and reject.
+
+      Two traps: in Python `True` is an integer, and `int("10 or 42")` raises an error while a careless search for digits returns 10.
+    hints:
+      - "Deal with `bool` first, then `int`, then `str`. Everything else is `None`."
+      - "`re.fullmatch` must match the whole text, unlike `re.search`."
+      - "`re.fullmatch(r\"(?:ORD-)?([0-9]+)\", raw.strip(), re.IGNORECASE)`, then convert group 1."
+  - kind: code
+    phase: Break it
+    id: s4-break
+    title: Delivered, apparently
+    support: [shop]
+    body: |
+      Two failures in one small function. Order 9999 doesn't exist, yet the customer is told it was delivered. And when the service is down, the whole assistant crashes.
+
+      Fix `lookup` so that both give a clear error result. An outage and a missing order must read differently: one customer should check the number, the other should come back later.
+    hints:
+      - "The first bug is `or {}`. It turns \"nothing found\" into \"found something empty\"."
+      - "Handle `order is None` separately, and catch `shop.ServiceUnavailable` around the lookup."
+      - "Write your own outage text. Don't use `str(exc)`, which contains the server name."
+  - kind: quiz
+    phase: Section check
+    body: "The model sends `order_id: \"10 or 42\"`. What should your code do?"
+    options: ["Use 10, the first number", "Look up both", "Return an error saying it needs one order number"]
+    answer: 2
+    why: "Choosing would be a guess, and a wrong guess shows the wrong order. The error lets the model ask the customer."
+  - kind: quiz
+    phase: Section check
+    body: "The schema requires an integer and the provider enforces it. Which problem can still reach your code?"
+    options: ["`order_id: \"abc\"`", "`order_id: 1077`, which belongs to another customer", "A missing `order_id`"]
+    answer: 1
+    why: "It has a perfect shape and must still be refused. Schemas can't check ownership."
+  - kind: quiz
+    phase: Section check
+    body: "Which outage message should go in the `tool_result`?"
+    options:
+      - "\"ServiceUnavailable: connect timeout to orders-db-01.internal:5432\""
+      - "\"The order system is unavailable. Ask the customer to try again later.\""
+      - "\"No order was found with that number.\""
+    answer: 1
+    why: "The first leaks a private server name. The third is untrue, and the customer may think the order is lost."
+  - kind: explain
+    phase: Section check
+    body: "Someone suggests a single message, \"Something went wrong\", for every failure. What is lost, and is there any case where using one message for two failures is right?"
+    model: "The model can't choose a useful reply: a mistyped number needs checking, while an outage needs a later retry. Engineers also lose the reason unless it is logged separately. One message is right for \"doesn't exist\" and \"isn't yours\", because a difference would reveal that the order exists."
+    rubric:
+      - "Different failures need different advice to the customer"
+      - "Details belong in the log"
+      - "Identifies missing and not-yours as the case for one message"
+  - kind: code
+    phase: Section check
+    id: s4-check
+    help: false
+    title: "On your own: whose order is it?"
+    support: [shop]
+    body: |
+      Complete `get_order_for`. The customer id comes from the login session.

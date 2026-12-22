@@ -1,0 +1,17 @@
+[
+ {
+  "name": "pence shown as pounds",
+  "find": " / 100",
+  "replace": ""
+ },
+ {
+  "name": "ownership removed",
+  "find": " or record[\"member_id\"] != member_id",
+  "replace": ""
+ },
+ {
+  "name": "no input check",
+  "find": "if item_type not in [\"book\", \"film\", \"magazine\"]:",
+  "replace": "if False:"
+ }
+]

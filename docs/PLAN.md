@@ -1,6 +1,6 @@
 # Agentic AI Engineer: course website plan
 
-Status: draft for agreement. Nothing is built yet.
+Status: step 1 of section 8 (Lesson 1) is built and automatically tested. It still needs a trial by a real learner.
 
 ## 1. What we are building
 

@@ -1,0 +1,32 @@
+[
+ {
+  "name": "no ownership check",
+  "find": " or record[\"patient_id\"] != patient_id",
+  "replace": ""
+ },
+ {
+  "name": "whole record sent",
+  "find": "{k: record[k] for k in",
+  "replace": "record if 1 else {k: record[k] for k in"
+ },
+ {
+  "name": "errors reported as ok",
+  "find": "number.\"}, False",
+  "replace": "number.\"}, True"
+ },
+ {
+  "name": "raw outage text",
+  "find": "except clinic.ServiceUnavailable:\n        return {\"error\": \"The appointment system is unavailable. Please try again later.\"}, False",
+  "replace": "except clinic.ServiceUnavailable as e:\n        return {\"error\": str(e)}, False"
+ },
+ {
+  "name": "only first call handled",
+  "find": "for c in calls:",
+  "replace": "for c in calls[:1]:"
+ },
+ {
+  "name": "day type not checked",
+  "find": "if day_type not in (\"weekday\", \"saturday\", \"sunday\"):",
+  "replace": "if False:"
+ }
+]

@@ -1,0 +1,114 @@
+title: Seeing and testing it
+label: Section 5
+minutes: 75
+summary: Record each step so failures can be found, and write tests that catch wrong answers.
+steps:
+  - kind: predict
+    phase: Problem
+    title: "\"It gave me the wrong date\""
+    body: |
+      That is the whole complaint. Your log contains one line: the final answer. What can you conclude?
+    options:
+      - "The model made a mistake, so the instructions need improving."
+      - "The order database holds a wrong date."
+      - "Nothing yet. At least four different steps could have caused it."
+    answer: 2
+    why: |
+      The model may not have called the tool, may have asked for the wrong order, or may have misread a correct result. The lookup may have returned the wrong data. The final answer looks the same in every case. Changing the instructions first is guessing.
+  - kind: read
+    phase: Under the hood
+    title: Find the first step that is wrong
+    body: |
+      A **trace** records each step of one question:
+
+      ```text
+      question     "Where is order 1042?"
+      tool_call    call_1  get_order  {"order_id": 1024}
+      tool_result  call_1  ok=True    {"status": "processing", "eta": "2027-03-20"}
+      answer       "Order 1042 is processing and arrives on 2027-03-20."
+      ```
+
+      Read from the top and stop at the first wrong step. Here the customer said **1042** and the call says **1024**. The result and the answer are wrong because of that. The database is fine.
+
+      | First wrong step | Likely cause | Where to look |
+      |---|---|---|
+      | No `tool_call` | Tool not chosen | Name and description |
+      | `tool_call` | Wrong tool or input | Description, schema, input checks |
+      | `tool_result` | Lookup failed or returned wrong data | Your function or the service |
+      | `answer` | Result was right but was misread | Result format, field names, instructions |
+
+      **Keep private data out of traces.** Logs are copied, searched and kept for a long time.
+
+      ### Testing something that varies
+
+      A real model may word the same answer differently each time. So:
+
+      | Test | Good for | Weakness |
+      |---|---|---|
+      | Exact sentence | Almost nothing here | Fails when only the wording changes |
+      | Required facts present | Correct status and date | Misses a false statement beside the facts |
+      | Forbidden facts absent | Invented or private data | Only catches what you thought of |
+      | Steps in the trace | Right tool, right input, number of requests | Too strict if several paths are fine |
+
+      Combine the middle two, and add checks on the trace for safety rules.
+
+      Use a **simulated model** for tests that run on every change: they are fast, free and repeatable, and they test *your code*. They tell you nothing about how well a real model chooses. For that you need an evaluation set run against the real model, which is Lesson 8.
+
+      ### What a round trip costs
+
+      In the Conversation view, compare the token counts of the two requests. The second is larger because it repeats the first and adds to it. The tool definitions are sent both times too. This is why long conversations and long tool lists become expensive, which is the subject of Lesson 2.
+  - kind: code
+    phase: Build it
+    id: s5-build
+    title: Record every step
+    support: [shop]
+    body: |
+      Make `ask` return the answer **and** a trace, using the four step types in the docstring.
+
+      This trace format is used by all three projects, so take care with it.
+    hints:
+      - "Start with `trace = [{\"step\": \"question\", \"text\": question}]`."
+      - "Inside the loop, add the `tool_call` step before the lookup and the `tool_result` step after it."
+      - "Record `data`, not `order`. The order holds the address and card digits."
+  - kind: code
+    phase: Break it
+    id: s5-break
+    title: The test that approves a wrong answer
+    body: |
+      This test is green, and it approves an assistant that says every order was delivered. Order 1042 is **shipped**, with an expected date of **2027-03-14**.
+
+      Make it reject wrong answers without rejecting correct answers that are worded differently.
+    hints:
+      - "`assert answer` only proves that some text came back."
+      - "Check for the right status and the right date."
+      - "Also check that a wrong status, such as `delivered`, is absent."
+  - kind: quiz
+    phase: Section check
+    body: "Trace: the customer asks about 1042, the call has `order_id: 1042`, the result says `shipped`, and the answer says \"processing\". Where do you look?"
+    options: ["The tool description", "The database", "How the result is presented to the model"]
+    answer: 2
+    why: "Everything up to the result is right, so the first wrong step is the answer. Check the result's format, its field names and the instructions."
+  - kind: quiz
+    phase: Section check
+    body: "All tests pass with the simulated model. What have you shown?"
+    options: ["The assistant gives good answers to customers", "Your code handles the conversation and failures correctly", "A real model will choose the right tool"]
+    answer: 1
+    why: "The simulator tests your code. How a real model behaves needs its own evaluation."
+  - kind: explain
+    phase: Section check
+    body: "Name one thing you would record in a trace beyond today's four steps, and one thing you would deliberately leave out. Give a reason for each."
+    model: "I would add the time each step took, because slow answers are otherwise impossible to explain. I would leave out the customer's address, because many people can read logs and nobody needs it to debug a lookup."
+    rubric:
+      - "Adds something useful for diagnosis, such as time, tokens, model version or a request id"
+      - "Leaves out private or secret data"
+      - "Gives a reason for both"
+  - kind: code
+    phase: Section check
+    id: s5-check
+    help: false
+    title: "On your own: six tests that catch six faults"
+    support: [shop]
+    body: |
+      Now you write the tests. When you press **Check**, they run against one working assistant and six broken ones. They must pass for the working one and fail for each broken one.
+
+      The working assistant says "No order was found…" for a missing order and "…unavailable…" during an outage.

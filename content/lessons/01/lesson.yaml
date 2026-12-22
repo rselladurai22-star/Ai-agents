@@ -1,0 +1,10 @@
+number: 1
+title: Turn a language model into a tool-using application
+outcome: Build an assistant that looks up real data, says so when it can't, and never shows one customer another's order.
+skills:
+  - Explain who does what in a tool call
+  - Write a tool definition a model can use correctly
+  - Complete the round trip and match results to requests
+  - Handle bad input, missing data, outages and ownership
+  - Trace and test an assistant
+parts: [1-cannot-know, 2-describe, 3-round-trip, 4-bad-data, 5-see-and-test, practice, debug, projects]

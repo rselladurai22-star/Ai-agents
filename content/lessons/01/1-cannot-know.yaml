@@ -1,0 +1,129 @@
+title: What a model cannot know
+label: Section 1
+minutes: 50
+summary: Send your first request, read the raw response, and see why a fluent answer can be invented.
+steps:
+  - kind: predict
+    phase: Problem
+    title: A customer asks about order 1042
+    body: |
+      You join a team that has put a language model behind the shop's chat box. It has no connection to the order database.
+
+      A customer types: **"Where is order 1042?"**
+
+      What is the most dangerous thing that could happen?
+    options:
+      - "The request fails with an error, and the customer sees a blank screen."
+      - "The model replies with a believable delivery date that nobody checked."
+      - "The model takes a long time, because it has to search for the order."
+    answer: 1
+    why: |
+      An error is annoying but visible. An invented date looks exactly like a real one, so the customer acts on it and nobody on your team is told. The model also can't "search for the order": it only has the text you sent and patterns learned in training.
+  - kind: read
+    phase: Under the hood
+    title: One request, one response
+    body: |
+      A language model is reached through an API, like any other service. You send a list of messages. It returns a reply. **It keeps nothing between requests.**
+
+      Here is a real-shaped request:
+
+      ```json
+      {
+        "system": "You are a shop assistant.",
+        "messages": [
+          { "role": "user", "content": "Where is order 1042?" }
+        ]
+      }
+      ```
+
+      And a response:
+
+      ```json
+      {
+        "role": "assistant",
+        "content": [
+          { "type": "text", "text": "Good news! Your order 1042 was shipped yesterday..." }
+        ],
+        "stop_reason": "end_turn",
+        "usage": { "input_tokens": 22, "output_tokens": 26 }
+      }
+      ```
+
+      | Field | What it tells you |
+      |---|---|
+      | `content` | A **list** of blocks. Today it holds text. In Section 2 it will also hold tool requests. |
+      | `stop_reason` | Why the model stopped. `end_turn` means it finished its reply. |
+      | `usage` | Size of the request and reply in tokens, which is what you pay for. |
+
+      Notice what is missing: nothing in the response says "I made this up". The model produces likely text. For general knowledge, likely is often right. For your private data, it has nothing to go on.
+
+      **Three kinds of information**
+
+      | Kind | Example | Where it must come from |
+      |---|---|---|
+      | General knowledge | What "shipped" means | Often the model, from training |
+      | Your private data | Status of order 1042 | Your system, at the time of the question |
+      | Your rules | Returns within 30 days | Text you supply, or code you control |
+
+      ### The simulated model
+
+      In this lesson the model is simulated. It runs in your browser, costs nothing and always gives the same reply to the same request, so your code can be tested. It picks tools by matching words and writes simple sentences. A real model understands language far better and varies its wording. The **message format and its rules** follow Anthropic's Messages API, so the code you write has the same structure you would use for real.
+  - kind: code
+    phase: Build it
+    id: s1-build
+    title: Ask your first question
+    body: |
+      Write `ask(model, question)`. It sends one user message and returns the reply as text.
+
+      Press **Run** to see the output and the raw conversation. Press **Check** to run the tests.
+
+      Why join the blocks, when there is only one today? Code that reads only `content[0]` breaks as soon as a reply starts with something other than text. That is a common production bug.
+    hints:
+      - "The request is `model.create(messages=[{\"role\": \"user\", \"content\": question}])`."
+      - "Loop over `response[\"content\"]` and keep `block[\"text\"]` when `block[\"type\"] == \"text\"`."
+      - "`\" \".join(b[\"text\"] for b in response[\"content\"] if b[\"type\"] == \"text\")`"
+  - kind: code
+    phase: Break it
+    id: s1-break
+    title: Stop the invented delivery date
+    body: |
+      Run the starter. The assistant announces a delivery that nobody checked.
+
+      Two things are wrong. The instructions ask for good news whatever the facts are, and look closely at whether they are sent at all.
+
+      Rewrite `SYSTEM` so the model knows what it doesn't have and what to say instead. Then make sure the instructions reach it.
+
+      **How far this gets you:** the customer still doesn't know where the order is. Instructions reduce invention. They don't add information, and with a real model they don't guarantee honesty either.
+    hints:
+      - "Compare the request in the Conversation view with the code. Is there any system text?"
+      - "`model.create(system=SYSTEM, messages=...)`"
+      - "Say three things: you do not have access to order records, say so if asked, and do not guess."
+  - kind: quiz
+    phase: Section check
+    body: "The assistant says order 1042 arrives tomorrow. It has no connection to the order system. Which field in the response reveals that the answer is invented?"
+    options: ["`stop_reason`", "`usage`", "None of them", "`role`"]
+    answer: 2
+    why: "The response format describes the message, not whether it is true. You find out by comparing it with a trusted source."
+  - kind: quiz
+    phase: Section check
+    body: "You send \"My name is Sam\" in one request, then \"What is my name?\" in a new request with only that message. What does the model know?"
+    options: ["The name, because the requests came from the same program", "Nothing about the name, because each request stands alone", "The name, if the second request arrives soon enough"]
+    answer: 1
+    why: "The model keeps nothing between requests. To continue a conversation you send the earlier messages again. You will build this in the practice set."
+  - kind: explain
+    phase: Section check
+    body: "A colleague says: \"We added *never make things up* to the instructions, so the invented-answer problem is solved.\" In two or three sentences, explain what that instruction does and doesn't achieve."
+    model: "The instruction makes invented answers less likely, but it does not make them impossible, because the model still produces likely text. It also adds no information: the assistant now declines instead of helping. To answer correctly, it needs the real order data at the time of the question."
+    rubric:
+      - "Says that the instruction reduces the risk but does not guarantee it"
+      - "Says that the model still lacks the order data"
+      - "Says what is needed instead: real data supplied at request time"
+  - kind: code
+    phase: Section check
+    id: s1-check
+    help: false
+    title: "On your own: count what it costs"
+    body: |
+      Write `ask_with_usage`. It returns the text and the total number of tokens, input plus output.
+
+      Run it with the short and the long question and compare the counts. Our simulator estimates four characters per token. Real counts come from the provider's own tokenizer.

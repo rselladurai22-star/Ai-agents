@@ -1,0 +1,27 @@
+[
+ {
+  "name": "no ownership check",
+  "find": " or record[\"customer_id\"] != customer_id",
+  "replace": ""
+ },
+ {
+  "name": "whole record sent",
+  "find": "{k: record[k] for k in",
+  "replace": "record if 1 else {k: record[k] for k in"
+ },
+ {
+  "name": "errors reported as ok",
+  "find": "number.\"}, False",
+  "replace": "number.\"}, True"
+ },
+ {
+  "name": "raw outage text",
+  "find": "except parcels.ServiceUnavailable:\n        return {\"error\": \"The parcel system is unavailable. Please try again later.\"}, False",
+  "replace": "except parcels.ServiceUnavailable as e:\n        return {\"error\": str(e)}, False"
+ },
+ {
+  "name": "only first call handled",
+  "find": "for c in calls:",
+  "replace": "for c in calls[:1]:"
+ }
+]
