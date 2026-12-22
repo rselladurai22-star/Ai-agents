@@ -188,16 +188,20 @@ export function receive(s: Stored, batch: Batch, got: Answer): Stored {
 }
 
 /**
+ * Does this browser hold work for an earlier account of the same name? Either
+ * the site was restored from an older copy, or the account was deleted and the
+ * name used again, perhaps by somebody else. Only the learner can say.
+ */
+export const madeAgain = (s: Stored, account: NonNullable<Stored["owner"]>) => !!s.owner && !s.owner.guest && s.owner.name === account.name && s.owner.id !== account.id;
+/**
  * What this browser keeps when someone signs in. `keep` is their choice about a
  * guest's work, or about the work of the person who was here before.
  */
 export function adopt(s: Stored, account: NonNullable<Stored["owner"]>, how: { create: boolean; keep: boolean }): Stored {
-  const before = s.owner && !s.owner.guest ? s.owner : null;
-  if (before?.id === account.id) return { ...s, owner: account };
-  // The same name with another id: the site was restored from an older copy, and the account was made again. It is the same person.
-  if (before && before.name === account.name && !how.create) return sendAll(s, account);
-  // Another person's work is never added without their tick, and only a new account can take it.
-  if (!how.keep || (before && !how.create)) return { ...EMPTY, resets: s.resets + 1, owner: account };
+  if (s.owner?.id === account.id) return { ...s, owner: account };
+  // A person's work is never added to an account with another name, unless they are making a new one for it.
+  const another = !!s.owner && !s.owner.guest && !how.create && !madeAgain(s, account);
+  if (!how.keep || another) return { ...EMPTY, resets: s.resets + 1, owner: account };
   return sendAll(s, account);
 }
 

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { LearningEvent } from "../lib/learning.ts";
-import { type Stored, EMPTY, adopt, asideCount, batchSize, clean, fingerprint, have, merge, nextBatch, readExam, receive, retryAside, sameWork, sendAll, sent, setAside } from "../lib/stored.ts";
+import { type Stored, EMPTY, adopt, asideCount, batchSize, clean, fingerprint, have, madeAgain, merge, nextBatch, readExam, receive, retryAside, sameWork, sendAll, sent, setAside } from "../lib/stored.ts";
 import { isDay, validEvent, wellFormed } from "../lib/valid.ts";
 
 const event = (id: string, at = 1): LearningEvent => ({ id, at, day: "2027-03-01", type: "check", key: "1:s1-build", ok: true });
@@ -114,10 +114,14 @@ test("signing in keeps the same person's work, and never mixes it with another's
   const by = (s: Stored, account: { id: string; name: string }, create: boolean, keep: boolean) => { const n = adopt(s, account, { create, keep }); return [n.owner!.id, n.unsent.join()]; };
   const sentWork = sent(work, nextBatch(work));
   assert.deepEqual(by(sentWork, owner, false, false), ["o1", ""], "the same account");
-  assert.deepEqual(by(sentWork, { id: "o2", name: "ada" }, false, false), ["o2", "a"], "made again on another device after a restore");
+  assert.deepEqual(by(sentWork, { id: "o2", name: "ada" }, false, true), ["o2", "a"], "made again on another device, and they want their work in it");
+  assert.deepEqual(by(sentWork, { id: "o2", name: "ada" }, false, false), ["o2", ""], "made again, and they don't");
+  assert.deepEqual([madeAgain(work, { id: "o2", name: "ada" }), madeAgain(work, owner), madeAgain(work, { id: "o3", name: "bob" }), madeAgain(guest, { id: "o2", name: "guest:1" })], [true, false, false, false]);
   assert.deepEqual(by(sentWork, { id: "o2", name: "ada" }, true, true), ["o2", "a"], "made again here");
   assert.deepEqual(by(work, { id: "o3", name: "bob" }, false, true), ["o3", ""], "somebody else");
   assert.deepEqual(by(work, { id: "o3", name: "bob" }, true, false), ["o3", ""], "somebody else, with a new account");
+  const bobs = adopt(work, { id: "o3", name: "bob" }, { create: false, keep: false });
+  for (const m of [merge(bobs, work), merge(work, bobs)]) assert.deepEqual([m.owner!.id, m.events.length], ["o3", 0], "another open tab can't bring the old work back");
   assert.deepEqual(by(guest, owner, false, true), ["o1", "a"], "a guest who keeps their work");
   assert.deepEqual(by(guest, owner, false, false), ["o1", ""], "a guest who doesn't");
 });

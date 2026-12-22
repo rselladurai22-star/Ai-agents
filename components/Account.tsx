@@ -11,6 +11,12 @@ const MESSAGES = {
   expired: "You have been signed out. Your work is still saved in this browser. Sign in again to copy it to your account.",
 };
 
+/** The account is a new one with the same name, and this browser has work for the old one. */
+function earlierWork(name: string) {
+  if (confirm(`The account “${name}” was made again after this browser last saved to it. That happens when the site is restored from a copy, or when the account was deleted. Add the work in this browser to the new account?`)) return "add";
+  return confirm("Remove that work from this browser instead? This can’t be undone. Choose Cancel to keep it here and stay signed out.") ? "remove" : "stop";
+}
+
 export function Account() {
   const p = useProgress(), status = useSyncStatus();
   const [busy, setBusy] = useState(false);
@@ -39,7 +45,7 @@ export function Account() {
       <div className="pair">
         <Form title="Sign in" button="Sign in" busy={busy} name={guest ? undefined : p.owner!.name} onSubmit={(name, password, keep) => act(async () => {
           if (!guest && p.owner && name.trim().toLowerCase() !== p.owner.name && !confirm(`This browser holds work by ${p.owner.name}. Signing in as someone else removes it from here, including anything not yet saved. Continue?`)) return;
-          await signIn(false, name, password, keep);
+          await signIn(false, name, password, keep, earlierWork);
         })} />
         {guest && <Form title="Create an account" button="Create account" create busy={busy} onSubmit={(name, password, keep) => act(() => signIn(true, name, password, keep))} />}
       </div>

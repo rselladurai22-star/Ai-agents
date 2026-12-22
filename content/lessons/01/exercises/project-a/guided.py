@@ -33,11 +33,11 @@ def get_order(inputs, customer_id):
     """Return (data, ok). Never raises for expected problems."""
     order_id = parse_id(inputs.get("order_id"))
     if order_id is None:
-        return {"error": "That is not a valid order number."}, False
+        return {"error": "That is not a valid order number.", "reason": "invalid"}, False
     record = shop.find_order(order_id)
     # Same message for "missing" and "not yours", so nothing leaks.
     if ___ or ___:
-        return {"error": "No order was found with that number."}, False
+        return {"error": "No order was found with that number.", "reason": "not_found"}, False
     return ___, True   # only what the customer may see
 
 
@@ -45,9 +45,9 @@ def run_tool(block, customer_id):
     try:
         if block["name"] == "get_order":
             return get_order(block["input"], customer_id)
-        return {"error": f"Unknown tool: {block['name']}"}, False
+        return {"error": f"There is no tool called {block['name']}.", "reason": "unknown_tool"}, False
     except shop.ServiceUnavailable:
-        return ___, False   # say it is unavailable, and name no server
+        return ___, False   # error and reason: say it is unavailable, and name no server
 
 
 def answer(model, question, customer_id):

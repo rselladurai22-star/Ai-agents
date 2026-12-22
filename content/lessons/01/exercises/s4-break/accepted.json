@@ -98,5 +98,30 @@
   "name": "Our records can't be reached. Please come back in an hour.",
   "find": "The order system is unavailable. Ask the customer to try again later.",
   "replace": "Our records can't be reached. Please come back in an hour."
+ },
+ {
+  "name": "The service did not answer.",
+  "find": "The order system is unavailable. Ask the customer to try again later.",
+  "replace": "The service did not answer."
+ },
+ {
+  "name": "The connection to the order system was lost.",
+  "find": "The order system is unavailable. Ask the customer to try again later.",
+  "replace": "The connection to the order system was lost."
+ },
+ {
+  "name": "The order system is out of service.",
+  "find": "The order system is unavailable. Ask the customer to try again later.",
+  "replace": "The order system is out of service."
+ },
+ {
+  "name": "The order system is down. There is nothing wrong with your order numbe",
+  "find": "The order system is unavailable. Ask the customer to try again later.",
+  "replace": "The order system is down. There is nothing wrong with your order number."
+ },
+ {
+  "name": "The order system is unavailable. The customer should not assume the or",
+  "find": "The order system is unavailable. Ask the customer to try again later.",
+  "replace": "The order system is unavailable. The customer should not assume the order is missing."
  }
 ]

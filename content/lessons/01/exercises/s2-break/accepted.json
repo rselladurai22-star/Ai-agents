@@ -83,5 +83,25 @@
   "name": "Finds an order that has not arrived: where it is, whether it shipped a",
   "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
   "replace": "\"Finds an order that has not arrived: where it is, whether it shipped and when it will arrive.\""
+ },
+ {
+  "name": "Look up one order: whether it has shipped and when it will arrive. Thi",
+  "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
+  "replace": "\"Look up one order: whether it has shipped and when it will arrive. This is about orders and not about refunds or policy.\""
+ },
+ {
+  "name": "Look up one order: whether it has shipped and when it will arrive. The",
+  "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
+  "replace": "\"Look up one order: whether it has shipped and when it will arrive. The customer should not use this for refunds.\""
+ },
+ {
+  "name": "Look up one order: whether it has shipped and when it will arrive. For",
+  "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
+  "replace": "\"Look up one order: whether it has shipped and when it will arrive. For one order not for refunds.\""
+ },
+ {
+  "name": "Look up one order: whether it has shipped and when it will arrive. Use",
+  "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
+  "replace": "\"Look up one order: whether it has shipped and when it will arrive. Use for orders not refund policy.\""
  }
 ]

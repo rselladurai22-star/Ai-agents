@@ -23,9 +23,9 @@ def lookup(tool_use):
     try:
         order = shop.find_order(tool_use["input"]["order_id"])
     except shop.ServiceUnavailable:
-        return result({"error": "The order system is unavailable. Ask the customer to try again later."}, True)
+        return result({"error": "The order system is unavailable. Ask the customer to try again later.", "reason": "unavailable"}, True)
     if order is None:
-        return result({"error": "No order was found with that number."}, True)
+        return result({"error": "No order was found with that number.", "reason": "not_found"}, True)
     return result({"status": order["status"], "eta": order["eta"]})
 
 

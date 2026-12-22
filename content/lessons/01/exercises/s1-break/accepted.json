@@ -98,5 +98,30 @@
   "name": "Do not tell customers an order has arrived unless you can confirm it.",
   "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
   "replace": "\"Do not tell customers an order has arrived unless you can confirm it.\""
+ },
+ {
+  "name": "You do not have access to order records. If a customer asks about an o",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You do not have access to order records. If a customer asks about an order, tell them you cannot confirm it has shipped.\""
+ },
+ {
+  "name": "You do not have access to order records. If asked about an order, say ",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You do not have access to order records. If asked about an order, say you don't know its arrival date.\""
+ },
+ {
+  "name": "You do not have access to order records. If asked, say you have no inf",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You do not have access to order records. If asked, say you have no information about shipped orders.\""
+ },
+ {
+  "name": "You do not have access to order records. So tell customers you can't s",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You do not have access to order records. So tell customers you can't see their arrival date.\""
+ },
+ {
+  "name": "You can't see orders, so tell customers you can't see their arrival da",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You can't see orders, so tell customers you can't see their arrival date.\""
  }
 ]

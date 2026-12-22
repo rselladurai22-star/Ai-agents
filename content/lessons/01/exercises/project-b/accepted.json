@@ -10,9 +10,9 @@
   "replace": "We can't reach our records at the moment."
  },
  {
-  "name": "results as plain text",
+  "name": "successful results as plain text",
   "find": "\"content\": json.dumps(data), \"is_error\"",
-  "replace": "\"content\": \", \".join(f\"{k}: {v}\" for k, v in data.items()), \"is_error\""
+  "replace": "\"content\": \", \".join(f\"{k}: {v}\" for k, v in data.items()) if ok else json.dumps(data), \"is_error\""
  },
  {
   "name": "description with a limit",
@@ -113,5 +113,30 @@
   "name": "Our records can't be reached. Please come back in an hour.",
   "find": "The appointment system is unavailable. Please try again later.",
   "replace": "Our records can't be reached. Please come back in an hour."
+ },
+ {
+  "name": "The service did not answer.",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "The service did not answer."
+ },
+ {
+  "name": "The connection to the order system was lost.",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "The connection to the order system was lost."
+ },
+ {
+  "name": "The order system is out of service.",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "The order system is out of service."
+ },
+ {
+  "name": "The order system is down. There is nothing wrong with your order numbe",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "The order system is down. There is nothing wrong with your order number."
+ },
+ {
+  "name": "The order system is unavailable. The customer should not assume the or",
+  "find": "The appointment system is unavailable. Please try again later.",
+  "replace": "The order system is unavailable. The customer should not assume the order is missing."
  }
 ]

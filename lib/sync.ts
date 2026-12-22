@@ -1,7 +1,7 @@
 "use client";
 import { useSyncExternalStore } from "react";
 import { getStored, setStored, subscribe, tooLong } from "./progress";
-import { type Answer, EMPTY, type Stored, adopt, asideCount, batchSize, have, nextBatch, receive, retryAside, sendAll, setAside } from "./stored";
+import { type Answer, EMPTY, type Stored, adopt, asideCount, batchSize, have, madeAgain, nextBatch, receive, retryAside, sendAll, setAside } from "./stored";
 import { wellFormed } from "./valid";
 
 /** Copies work between this browser and the database. Nobody has to sign in for that. */
@@ -35,7 +35,8 @@ export function syncNow(): Promise<void> {
 }
 async function run() {
   if (!getStored().owner && !pending()) return;
-  setStatus("saving");
+  // Someone who has been signed out may be typing their password. Only a sync that works changes that.
+  if (status !== "expired") setStatus("saving");
   let restarted = false, limit = Infinity, refusals = 0;
   /** Sends everything again, once. */
   const restart = (from: string, owner: Stored["owner"]) => { restarted = true; setStored((s) => (s.owner?.id === from ? sendAll(s, owner) : s)); };
@@ -112,11 +113,17 @@ export function startSync() {
 /** Work done here before signing in. */
 export const hasGuestWork = () => { const s = getStored(); return (!s.owner || !!s.owner.guest) && s.events.length + Object.keys(s.drafts).length > 0; };
 
-export async function signIn(create: boolean, name: string, password: string, keep: boolean) {
+/** `ask` is called when this browser holds work for an earlier account of the same name. */
+export async function signIn(create: boolean, name: string, password: string, keep: boolean, ask?: (name: string) => "add" | "remove" | "stop") {
   await running;
   await syncNow();
   const { account } = await call("POST", create ? "/api/account" : "/api/session", { name, password, keep });
   await running;
+  if (!create && madeAgain(getStored(), account)) {
+    const choice = ask?.(account.name) ?? "stop";
+    if (choice === "stop") { await call("DELETE", "/api/session"); return; }
+    keep = choice === "add";
+  }
   setStored((s) => adopt(s, account, { create, keep }));
   await syncNow();
 }

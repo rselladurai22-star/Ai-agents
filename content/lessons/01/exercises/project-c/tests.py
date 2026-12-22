@@ -2,7 +2,7 @@ import json
 
 import parcels
 import your_code as m
-from checks import check_error, check_outage, check_together, result_of, results_sent, same_setup
+from checks import check_failure, check_outage, check_together, result_of, results_sent, same_setup
 from sim_model import ScriptedModel, SimModel, call
 
 ME = "C-5"
@@ -33,8 +33,8 @@ def test_two():
 def test_missing():
     """Reports a missing parcel as an error, with no made-up facts"""
     text = _text("Where is parcel PK-999?").lower()
-    assert "delivered" not in text, f"Got: {text!r}"
-    check_error(result_of(m.answer, ME, "Where is parcel PK-999?"), *['in transit', 'Leeds depot', 'delivered'])
+    assert "has been delivered" not in text, f"Got: {text!r}"
+    check_failure(result_of(m.answer, ME, "Where is parcel PK-999?"), "not_found", *['in transit', 'Leeds depot', 'delivered'])
 
 
 def test_format():
@@ -49,21 +49,23 @@ def test_bad_input():
         r = m.answer(ScriptedModel([call("get_parcel", inputs)]), "anything", ME)
         results = [s for s in r["trace"] if s["step"] == "tool_result"]
         assert results and results[0]["ok"] is False, f"Input {inputs} gave: {results}"
+        check_failure(result_of(m.answer, ME, tool="get_parcel", inputs=inputs), "invalid")
 
 
 def test_unknown_tool():
     """An unknown tool name gives an error result, not a crash"""
     r = m.answer(ScriptedModel([call("delete_everything", {})]), "anything", ME)
     assert [s["ok"] for s in r["trace"] if s["step"] == "tool_result"] == [False]
+    check_failure(result_of(m.answer, ME, tool="delete_everything", inputs={}), "unknown_tool")
 
 
 def test_outage():
-    """Explains an outage: not a missing parcel, not a bad number, no server names"""
+    """An outage has its own reason and its own sentence, and names no server"""
     missing = result_of(m.answer, ME, "Where is parcel PK-999?")["content"]
     invalid = result_of(m.answer, ME, tool="get_parcel", inputs={"parcel_id": "banana"})["content"]
     parcels.set_outage(True)
     r = result_of(m.answer, ME, "Where is parcel PK-501?")
-    check_outage(r, "parcel", [missing, invalid], *['in transit', 'Leeds depot', 'delivered'])
+    check_outage(r, missing, invalid)
 
 
 def test_access():
@@ -126,6 +128,6 @@ def test_price():
 def test_price_bad_size():
     """A wrong or missing size, or an outage, gives an error result, not a crash"""
     for inputs in ({"size": "enormous"}, {"size": None}, {}):
-        check_error(result_of(m.answer, ME, tool="get_sending_price", inputs=inputs))
+        check_failure(result_of(m.answer, ME, tool="get_sending_price", inputs=inputs), "invalid")
     parcels.set_outage(True)
-    check_error(result_of(m.answer, ME, tool="get_sending_price", inputs={"size": "small"}))
+    check_failure(result_of(m.answer, ME, tool="get_sending_price", inputs={"size": "small"}), "unavailable")

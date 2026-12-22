@@ -39,57 +39,40 @@ def result_of(answer, person, question=None, tool=None, inputs=None):
     return sent[0]
 
 
-_NEGATIVE = re.compile(r"(?:\b(?:not|never|cannot|no|nothing|unable|failed|whether|if)\b|n['\u2019]t\b)(?:(?!\b(?:but|however|although|though)\b)[^.!?;,\n])*", re.I)
-
-
-def _states(content, fact):
-    """Does this text claim the fact? "Status: processing" and "your order shipped" do. "A problem processing the request" does not."""
-    if re.search(r"[\dA-Z]", fact):
-        return fact in content
-    said = _NEGATIVE.sub(" ", content)
-    return re.search(rf"(?:\b(?:is|was|been|be|being|has|already|probably|now|status|and|order|appointment|parcel)\b(?: [A-Z]*-?\d+\b)?|[:=])[\s\"':=]*(?:\w+ )?{re.escape(fact)}\b"
-                     r"(?=\s*(?:[.,;!?\"'})\]]|$|(?:and|on|at|by|to|already|yesterday|today|tomorrow)\b))", said, re.I) is not None
-
-
 def check_error(result, *facts):
-    """An error result is marked, says something, and states none of these facts."""
+    """An error result is marked, says something, and holds none of these facts. How it is worded is not judged."""
     content = str(result.get("content", ""))
     assert result.get("is_error") is True, f"Mark it with is_error: True. Got: {result!r}"
-    assert len(re.findall(r"[A-Za-z]{2,}", content)) >= 3, f"Say what went wrong. Got: {content!r}"
+    assert len(re.findall(r"[A-Za-z]{2,}", _values(content))) >= 3, f"Say what went wrong. Got: {content!r}"
     assert ".internal" not in content, "The raw exception text names a private server."
-    found = [f for f in facts if _states(content, f)]
+    try:
+        data = json.loads(content)
+    except ValueError:
+        data = content
+    fields = [str(v) for v in data.values()] if isinstance(data, dict) else []
+    # Dates and names can't be there by chance. A status such as "processing" is an ordinary word, unless it is a field of its own.
+    found = [x for x in facts if x in fields or (re.search(r"[\dA-Z]", x) and x in content)]
     assert not found, f"An error must not contain facts such as {found[0]!r}. Got: {content!r}"
 
 
-# An outage message has to say that something is wrong with the system. That rules out every way of blaming the order or its number alone.
-_SYSTEM_PROBLEM = re.compile(
-    r"\b(?:down|unavailable|offline|outage|later|again (?:soon|shortly|in)|moment|minutes?|shortly|temporar\w+|currently|right now|at present|problems?|trouble|issues?|errors?|"
-    r"fail(?:s|ed|ure|ing)?|went wrong|crash\w*|faults?|broken|maintenance|timed? ?-?out|respon(?:d|ds|ding|se)|interrupted|technical|unreachable|overloaded|busy|unable|could(?: not|n['\u2019]t)|cannot|can['\u2019]t|"
-    r"(?:not|n['\u2019]t) (?:currently )?(?:available|working|respond\w*|running|online|reach\w*))\b", re.I)
-
-
-def _blames(thing):
-    """Plain ways of saying that the record is missing, or that its number is wrong."""
-    end = r"(?=\s*(?:[.,;!?\"'}]|$))"
-    return re.compile(
-        rf"(?:\bnot|n['\u2019]t|\bcannot|\bunable to) (?:be )?(?:find|found|locate|located)\b(?!(?: \w+){{0,2}} out\b)|\bnothing (?:was |could be )?found\b|\bfound no\b|"
-        rf"(?:\bnot|n['\u2019]t|\bno longer) exists?\b|\bno such {thing}|"
-        rf"\bno (?:matching )?(?:{thing}|record|match)(?:e?s)?(?:{end}| (?:was |were |is |could be |has been )?(?:found|located)\b| (?:with|match\w*|exists?)\b)|"
-        rf"\b{thing}(?: [A-Z]*-?\d+)? (?:is |was |seems to be |went )?missing\b|(?:\bnot|n['\u2019]t) (?:\w+ )?in our (?:system|records)|(?:\bnot|n['\u2019]t) appear\b|"
-        rf"\b(?:invalid|wrong|incorrect|bad|unknown) (?:{thing}|number|id)\b|\bnumber\b[^.!?,;]*\b(?:is|was|looks|seems) (?:wrong|incorrect|invalid|not)\b|\bnumber isn['\u2019]t\b|"
-        rf"(?:\bnot|n['\u2019]t) (?:an? )?(?:valid|recogni[sz]ed|real) (?:{thing}|number|id)\b|\b(?:problem|wrong|issue|error) with (?:your|the|that) (?:{thing} )?(?:number|id)\b", re.I)
-
-
-def check_outage(result, thing, others, *facts):
-    """An outage is an error of its own. `others` are the texts used for a missing record and for a bad number."""
+def check_failure(result, reason, *facts):
+    """An error with the two fields that Section 4 describes: a sentence for the model, and a reason for code."""
     check_error(result, *facts)
-    plain = lambda text: re.sub(r"\W+", " ", str(text)).strip().lower()
-    content = str(result["content"])
-    assert plain(content) not in map(plain, others), f"This is also what you say for a missing {thing} or a bad number. An outage needs a message of its own. Got: {content!r}"
-    # "Do not tell the customer that it doesn't exist" and "this is not a wrong number" say the opposite.
-    said = re.sub(r"(?:\bdo not|\bdon['\u2019]t|\bnever) (?:say|tell|assume|conclude)\b[^.!?;]*|(?:\bnot|n['\u2019]t) (?:mean\b[^.!?;]*|an? (?:invalid|wrong|incorrect|bad)\b[^.!?;,]*)", " ", _values(content), flags=re.I)
-    assert _SYSTEM_PROBLEM.search(said), f"Say that something is wrong with the system, for example that it is unavailable. Got: {content!r}"
-    assert not _blames(thing).search(said), f"An outage doesn't mean that the {thing} is missing or its number wrong: nobody could look. Got: {content!r}"
+    content = result["content"]
+    try:
+        data = json.loads(content)
+    except (TypeError, ValueError):
+        data = None
+    assert isinstance(data, dict) and set(data) == {"error", "reason"}, f"Send exactly two fields, error and reason, as JSON text. Got: {content!r}"
+    assert data["reason"] == reason, f"The reason should be {reason!r}. Got: {content!r}"
+    assert isinstance(data["error"], str) and len(re.findall(r"[A-Za-z]{2,}", data["error"])) >= 3, f"Put a sentence in error. Got: {content!r}"
+
+
+def check_outage(result, *others):
+    """An outage has its own reason, and a sentence that isn't used for other failures."""
+    check_failure(result, "unavailable")
+    plain = lambda content: re.sub(r"[\W\d_]+", " ", json.loads(content)["error"]).strip().lower()
+    assert plain(result["content"]) not in map(plain, others), f"You say the same for another failure. An outage needs its own sentence. Got: {result['content']!r}"
 
 
 def check_together(model):

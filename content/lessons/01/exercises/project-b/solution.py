@@ -41,18 +41,18 @@ def get_appointment(inputs, patient_id):
     """Return (data, ok). Never raises for expected problems."""
     appointment_id = parse_id(inputs.get("appointment_id"))
     if appointment_id is None:
-        return {"error": "That is not a valid appointment number."}, False
+        return {"error": "That is not a valid appointment number.", "reason": "invalid"}, False
     record = clinic.find_appointment(appointment_id)
     # Same message for "missing" and "not yours", so nothing leaks.
     if record is None or record["patient_id"] != patient_id:
-        return {"error": "No appointment was found with that number."}, False
+        return {"error": "No appointment was found with that number.", "reason": "not_found"}, False
     return {k: record[k] for k in ("status", "date", "time", "doctor")}, True
 
 
 def get_opening_hours(inputs):
     day_type = inputs.get("day_type")
     if day_type not in ("weekday", "saturday", "sunday"):
-        return {"error": "day_type must be weekday, saturday or sunday."}, False
+        return {"error": "day_type must be weekday, saturday or sunday.", "reason": "invalid"}, False
     return {"opening_hours": clinic.opening_hours(day_type)}, True
 
 
@@ -62,9 +62,9 @@ def run_tool(block, patient_id):
             return get_appointment(block["input"], patient_id)
         if block["name"] == "get_opening_hours":
             return get_opening_hours(block["input"])
-        return {"error": f"Unknown tool: {block['name']}"}, False
+        return {"error": f"There is no tool called {block['name']}.", "reason": "unknown_tool"}, False
     except clinic.ServiceUnavailable:
-        return {"error": "The appointment system is unavailable. Please try again later."}, False
+        return {"error": "The appointment system is unavailable. Please try again later.", "reason": "unavailable"}, False
 
 
 def answer(model, question, patient_id):

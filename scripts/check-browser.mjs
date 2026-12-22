@@ -478,6 +478,10 @@ async function accounts({ page, shot, type, press }) {
   const third = await learner();
   await form(third.page, "Sign in");
   await savedText(third.page);
+  // A fourth device whose person says no to adding its work.
+  const fourth = await browser.newContext(), no = await fourth.newPage();
+  await form(no, "Sign in");
+  await savedText(no);
   await page.getByText("Delete my account", { exact: true }).first().click();
   await page.getByLabel("Your password").fill(password);
   await page.getByRole("button", { name: "Delete my account" }).click();
@@ -494,10 +498,30 @@ async function accounts({ page, shot, type, press }) {
   // The third device has newer work, and signs in to the account that was made again.
   await third.page.goto(`${site}/lessons/1/1-cannot-know`);
   await third.type("s1-build", "# only on the third device");
-  await form(third.page, "Sign in");
+  await third.page.goto(`${site}/account`);
+  await third.page.getByText("it no longer works").click();
+  const password3 = third.page.getByLabel("Password").first();
+  await password3.fill(password);
+  await third.page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await third.page.waitForTimeout(3000);
+  check("the form for signing in again keeps what is typed", await password3.inputValue() === password && await third.page.getByText("Create my account again").isVisible());
+  const questions = [], answers = [false, false, false, true];
+  no.on("dialog", (d) => { questions.push(d.message()); if (answers.shift()) d.accept(); else d.dismiss(); });
+  const local = () => no.evaluate(() => { const s = JSON.parse(localStorage.getItem("course-progress-v2")); return { owner: s.owner.id, results: s.events.length }; });
+  const before = await local();
+  await Promise.all([no.waitForResponse((r) => r.request().method() === "DELETE" && r.url().endsWith("/api/session")), form(no, "Sign in")]);
+  check("saying no twice keeps the work here and signs out", before.results > 0 && JSON.stringify(await local()) === JSON.stringify(before) && !(await fourth.cookies()).some((c) => c.value));
+  await form(no, "Sign in");
+  await savedText(no);
+  const after = await local();
+  check("the earlier work can be removed instead", questions.length === 4 && after.owner !== before.owner, JSON.stringify([before, after]));
+  await fourth.close();
+  const asked = [];
+  third.page.on("dialog", (d) => asked.push(d.message()));
+  await password3.press("Enter");
   await savedText(third.page);
   const joined = await (await third.page.request.get(`${site}/api/export`)).json();
-  check("signing in to an account that was made again keeps this device's work", joined.drafts.some((d) => d.text?.includes("only on the third device")) && joined.results.length > 0
+  check("signing in to an account that was made again asks, and then keeps this device's work", asked.length === 1 && asked[0].includes("made again") && joined.drafts.some((d) => d.text?.includes("only on the third device")) && joined.results.length > 0
     && (await third.saved()).drafts["1:s1-build"].text.includes("only on the third device"), JSON.stringify(joined.drafts));
   await other.page.goto(`${site}/account`);
   await savedText(other.page);

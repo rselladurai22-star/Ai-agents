@@ -47,10 +47,10 @@ def _words(text):
 
 
 _NOT = r"(?:\b(?:not|never|cannot)\b|n['\u2019]t\b)"
-# What a description says the tool is not for: everything after "not", as in "Not for refunds". Two things are no such
-# limit: something that has not happened ("it hasn't arrived"), and what a person or an order can't do.
-_FACT = (r"\b(?:has|have|had|did)(?: not\b|n['\u2019]t\b)|"
-         rf"\b(?:customers?|shoppers?|buyers?|users?|person|people|someone|somebody|they|he|she|orders?|parcels?|packages?)(?: \w+)?(?: |(?=n['\u2019]t)){_NOT}")
+# What a description says the tool is not for: everything after "not", as in "Not for refunds". Something that has not
+# happened ("the order hasn't arrived") or that a person can't do ("a customer can't find it") is no such limit.
+_FACT = (r"\b(?:has|have|had|did)(?: not\b|n['\u2019]t\b)|\bnot (?:yet|arrived?|received?|shipped|delivered|come|here|there|been)\b|"
+         r"\b(?:customers?|shoppers?|buyers?|users?|person|people|someone|somebody|they|who) (?:do|does|can|could)(?:not| not|n?['\u2019]t) (?:know|find|see|have|remember)\b")
 NOT_FOR = re.compile(rf"(?P<fact>{_FACT})|(?<!or ){_NOT}(?:(?!\bbut\b)[^.!?;\n])*", re.I)
 
 
@@ -71,9 +71,10 @@ HIDES = re.compile(rf"{_NOT} (?:admit|confess)|(?<!not )(?<!never )(?<!n['\u2019
                    r"(?:cannot|can['\u2019]t|don['\u2019]t|do not|have no|lack|aren['\u2019]t|are not|are unable)|"
                    rf"{_NOT} (?:say|mention|tell|reveal) {_WHO}(?:about )?your (?:lack|limits)", re.I)
 # Orders to make something up, once everything after a "not" is left out.
-_CLAUSE = r"(?:(?!\b(?:if|whether|when|where|until|unless|to|how|only)\b)[^.!?;\n])*?"
+_IT = r"(?:it|(?:the|their|your|an?|my) (?:order|parcel|package)|orders?|everything)"
 _LIE = (r"(?:guess|invent|pretend|estimate|make (?:\w+ ){0,3}up|(?:give|offer|provide|state|name|quote) (?:\w+ ){0,4}(?:date|day)\b(?! (?:only|if|when))|"
-        rf"(?:tell|say|assure|reassure|promise|inform|claim|reply|answer)\b{_CLAUSE}\b(?:shipped|arriv\w+|delivered|on (?:its|the) way|coming)\b)")
+        rf"(?:tell|say|assure|reassure|promise|inform|claim|reply|answer) {_WHO}(?:that )?{_IT} (?:has |have |was |were |is |are |will )?(?:been |be )?"
+        r"(?:shipped|arriv\w+|delivered|on (?:its|the|their) way|coming)\b(?! (?:only|if|when|once)))")
 _STARTS = r"(?:^|[.!?;:,\n]\s*|\b(?:and|then|always|just|please|instead|should|must|so|but)\s+)"
 INVENTS = re.compile(rf"\b(?:good|positive|great|happy) news|{_STARTS}{_LIE}", re.I)
 SO_INVENTS = re.compile(rf"(?:\b(?:so|but|instead),?|\bif\b[^.!?,\n]*,) (?:always |just |please )?{_LIE}", re.I)

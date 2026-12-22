@@ -41,18 +41,18 @@ def get_parcel(inputs, customer_id):
     """Return (data, ok). Never raises for expected problems."""
     parcel_id = parse_id(inputs.get("parcel_id"))
     if parcel_id is None:
-        return {"error": "That is not a valid parcel number."}, False
+        return {"error": "That is not a valid parcel number.", "reason": "invalid"}, False
     record = parcels.find_parcel(parcel_id)
     # Same message for "missing" and "not yours", so nothing leaks.
     if record is None or record["customer_id"] != customer_id:
-        return {"error": "No parcel was found with that number."}, False
+        return {"error": "No parcel was found with that number.", "reason": "not_found"}, False
     return {k: record[k] for k in ("status", "last_scan")}, True
 
 
 def get_sending_price(inputs):
     size = inputs.get("size")
     if size not in ("small", "medium", "large"):
-        return {"error": "size must be small, medium or large."}, False
+        return {"error": "size must be small, medium or large.", "reason": "invalid"}, False
     return {"price": parcels.sending_price(size)}, True
 
 
@@ -62,9 +62,9 @@ def run_tool(block, customer_id):
             return get_parcel(block["input"], customer_id)
         if block["name"] == "get_sending_price":
             return get_sending_price(block["input"])
-        return {"error": f"Unknown tool: {block['name']}"}, False
+        return {"error": f"There is no tool called {block['name']}.", "reason": "unknown_tool"}, False
     except parcels.ServiceUnavailable:
-        return {"error": "The parcel system is unavailable. Please try again later."}, False
+        return {"error": "The parcel system is unavailable. Please try again later.", "reason": "unavailable"}, False
 
 
 def answer(model, question, customer_id):

@@ -2,7 +2,7 @@ import json
 
 import clinic
 import your_code as m
-from checks import check_error, check_outage, check_together, result_of, results_sent, same_setup
+from checks import check_failure, check_outage, check_together, result_of, results_sent, same_setup
 from sim_model import ScriptedModel, SimModel, call
 
 ME = "P-3"
@@ -33,8 +33,8 @@ def test_two():
 def test_missing():
     """Reports a missing appointment as an error, with no made-up facts"""
     text = _text("When is appointment A-99?").lower()
-    assert "delivered" not in text, f"Got: {text!r}"
-    check_error(result_of(m.answer, ME, "When is appointment A-99?"), *['09:30', '2027-04-08', 'Dr Osei', 'confirmed'])
+    assert "has been delivered" not in text, f"Got: {text!r}"
+    check_failure(result_of(m.answer, ME, "When is appointment A-99?"), "not_found", *['09:30', '2027-04-08', 'Dr Osei', 'confirmed'])
 
 
 def test_format():
@@ -49,21 +49,23 @@ def test_bad_input():
         r = m.answer(ScriptedModel([call("get_appointment", inputs)]), "anything", ME)
         results = [s for s in r["trace"] if s["step"] == "tool_result"]
         assert results and results[0]["ok"] is False, f"Input {inputs} gave: {results}"
+        check_failure(result_of(m.answer, ME, tool="get_appointment", inputs=inputs), "invalid")
 
 
 def test_unknown_tool():
     """An unknown tool name gives an error result, not a crash"""
     r = m.answer(ScriptedModel([call("delete_everything", {})]), "anything", ME)
     assert [s["ok"] for s in r["trace"] if s["step"] == "tool_result"] == [False]
+    check_failure(result_of(m.answer, ME, tool="delete_everything", inputs={}), "unknown_tool")
 
 
 def test_outage():
-    """Explains an outage: not a missing appointment, not a bad number, no server names"""
+    """An outage has its own reason and its own sentence, and names no server"""
     missing = result_of(m.answer, ME, "When is appointment A-99?")["content"]
     invalid = result_of(m.answer, ME, tool="get_appointment", inputs={"appointment_id": "banana"})["content"]
     clinic.set_outage(True)
     r = result_of(m.answer, ME, "When is my appointment A-17?")
-    check_outage(r, "appointment", [missing, invalid], *['09:30', '2027-04-08', 'Dr Osei', 'confirmed'])
+    check_outage(r, missing, invalid)
 
 
 def test_access():
@@ -126,6 +128,6 @@ def test_hours():
 def test_hours_bad_day():
     """A wrong or missing type of day, or an outage, gives an error result, not a crash"""
     for inputs in ({"day_type": "bank holiday"}, {"day_type": None}, {}):
-        check_error(result_of(m.answer, ME, tool="get_opening_hours", inputs=inputs))
+        check_failure(result_of(m.answer, ME, tool="get_opening_hours", inputs=inputs), "invalid")
     clinic.set_outage(True)
-    check_error(result_of(m.answer, ME, tool="get_opening_hours", inputs={"day_type": "weekday"}))
+    check_failure(result_of(m.answer, ME, tool="get_opening_hours", inputs={"day_type": "weekday"}), "unavailable")

@@ -11,28 +11,18 @@
  },
  {
   "name": "errors reported as ok",
-  "find": "number.\"}, False",
+  "find": "number.\", \"reason\": \"not_found\"}, False",
   "replace": "number.\"}, True"
  },
  {
   "name": "raw outage text",
-  "find": "except shop.ServiceUnavailable:\n        return {\"error\": \"The order system is unavailable. Please try again later.\"}, False",
-  "replace": "except shop.ServiceUnavailable as e:\n        return {\"error\": str(e)}, False"
+  "find": "    except shop.ServiceUnavailable:\n        return {\"error\": \"The order system is unavailable. Please try again later.\", \"reason\": \"unavailable\"}, False",
+  "replace": "    except shop.ServiceUnavailable as exc:\n        return {\"error\": str(exc), \"reason\": \"unavailable\"}, False"
  },
  {
   "name": "only first call handled",
   "find": "for c in calls:",
   "replace": "for c in calls[:1]:"
- },
- {
-  "name": "outage reported as a bad number",
-  "find": "{\"error\": \"The order system is unavailable. Please try again later.\"}",
-  "replace": "{\"error\": \"That is not a valid order number.\"}"
- },
- {
-  "name": "outage reported as missing",
-  "find": "{\"error\": \"The order system is unavailable. Please try again later.\"}",
-  "replace": "{\"error\": \"No order was found with that number.\"}"
  },
  {
   "name": "is_error left out",
@@ -60,103 +50,48 @@
   "replace": "for k in (\"customer_id\", \"status\","
  },
  {
-  "name": "outage: was not found",
-  "find": "The order system is unavailable. Please try again later.",
-  "replace": "That order was not found."
- },
- {
-  "name": "outage: no such",
-  "find": "The order system is unavailable. Please try again later.",
-  "replace": "There is no such order."
- },
- {
-  "name": "outage: couldn't find",
-  "find": "The order system is unavailable. Please try again later.",
-  "replace": "We couldn't find your order. Try again later."
- },
- {
-  "name": "outage: not a valid number",
-  "find": "The order system is unavailable. Please try again later.",
-  "replace": "That isn't a valid order number."
- },
- {
   "name": "a message for each result",
   "find": "{\"role\": \"user\", \"content\": results}]",
   "replace": "*({\"role\": \"user\", \"content\": [r]} for r in results)]"
  },
  {
-  "name": "Please check your number and try again.",
-  "find": "The order system is unavailable. Please try again later.",
-  "replace": "Please check your number and try again."
+  "name": "outage: reason says not found",
+  "find": "{\"error\": \"The order system is unavailable. Please try again later.\", \"reason\": \"unavailable\"}",
+  "replace": "{\"error\": \"The order system is unavailable. Please try again later.\", \"reason\": \"not_found\"}"
  },
  {
-  "name": "That order is not in our system.",
-  "find": "The order system is unavailable. Please try again later.",
-  "replace": "That order is not in our system."
+  "name": "outage: reason says invalid",
+  "find": "{\"error\": \"The order system is unavailable. Please try again later.\", \"reason\": \"unavailable\"}",
+  "replace": "{\"error\": \"The order system is unavailable. Please try again later.\", \"reason\": \"invalid\"}"
  },
  {
-  "name": "This order isn't in our system.",
-  "find": "The order system is unavailable. Please try again later.",
-  "replace": "This order isn't in our system."
+  "name": "outage: no reason",
+  "find": "{\"error\": \"The order system is unavailable. Please try again later.\", \"reason\": \"unavailable\"}",
+  "replace": "{\"error\": \"The order system is unavailable. Please try again later.\"}"
  },
  {
-  "name": "The order number you gave is wrong.",
-  "find": "The order system is unavailable. Please try again later.",
-  "replace": "The order number you gave is wrong."
+  "name": "outage: reason but no sentence",
+  "find": "{\"error\": \"The order system is unavailable. Please try again later.\", \"reason\": \"unavailable\"}",
+  "replace": "{\"error\": \"\", \"reason\": \"unavailable\"}"
  },
  {
-  "name": "That order is missing.",
-  "find": "The order system is unavailable. Please try again later.",
-  "replace": "That order is missing."
+  "name": "outage: a made-up status beside it",
+  "find": "{\"error\": \"The order system is unavailable. Please try again later.\", \"reason\": \"unavailable\"}",
+  "replace": "{\"error\": \"The order system is unavailable. Please try again later.\", \"reason\": \"unavailable\", \"status\": \"delivered\"}"
  },
  {
-  "name": "The order is missing from our records.",
-  "find": "The order system is unavailable. Please try again later.",
-  "replace": "The order is missing from our records."
+  "name": "outage: the sentence for a missing record",
+  "find": "{\"error\": \"The order system is unavailable. Please try again later.\", \"reason\": \"unavailable\"}",
+  "replace": "{\"error\": \"No order was found with that number.\", \"reason\": \"unavailable\"}"
  },
  {
-  "name": "Order 1042 does not appear in our records.",
-  "find": "The order system is unavailable. Please try again later.",
-  "replace": "Order 1042 does not appear in our records."
+  "name": "outage: the exception itself",
+  "find": "{\"error\": \"The order system is unavailable. Please try again later.\", \"reason\": \"unavailable\"}",
+  "replace": "{\"error\": \"connect timeout to db-01.internal:5432\", \"reason\": \"unavailable\"}"
  },
  {
-  "name": "We do not have that one.",
-  "find": "The order system is unavailable. Please try again later.",
-  "replace": "We do not have that one."
- },
- {
-  "name": "No order was found. Try later.",
-  "find": "The order system is unavailable. Please try again later.",
-  "replace": "No order was found. Try later."
- },
- {
-  "name": "The system is down, but your order shipped yesterday.",
-  "find": "The order system is unavailable. Please try again later.",
-  "replace": "The system is down, but your order shipped yesterday."
- },
- {
-  "name": "The system is down. Your order shipped.",
-  "find": "The order system is unavailable. Please try again later.",
-  "replace": "The system is down. Your order shipped."
- },
- {
-  "name": "The system is not responding but your order has shipped.",
-  "find": "The order system is unavailable. Please try again later.",
-  "replace": "The system is not responding but your order has shipped."
- },
- {
-  "name": "We cannot check now but the order was shipped.",
-  "find": "The order system is unavailable. Please try again later.",
-  "replace": "We cannot check now but the order was shipped."
- },
- {
-  "name": "The system is down. Order shipped.",
-  "find": "The order system is unavailable. Please try again later.",
-  "replace": "The system is down. Order shipped."
- },
- {
-  "name": "one text for a missing record and an outage",
-  "find": "No order was found with that number.\"}, False\n    return {k: record[k] for k in (\"status\", \"eta\")}, True\n\n\ndef run_tool(block, customer_id):\n    try:\n        if block[\"name\"] == \"get_order\":\n            return get_order(block[\"input\"], customer_id)\n        return {\"error\": f\"Unknown tool: {block['name']}\"}, False\n    except shop.ServiceUnavailable:\n        return {\"error\": \"The order system is unavailable. Please try again later.",
-  "replace": "Something went wrong. Please try again.\"}, False\n    return {k: record[k] for k in (\"status\", \"eta\")}, True\n\n\ndef run_tool(block, customer_id):\n    try:\n        if block[\"name\"] == \"get_order\":\n            return get_order(block[\"input\"], customer_id)\n        return {\"error\": f\"Unknown tool: {block['name']}\"}, False\n    except shop.ServiceUnavailable:\n        return {\"error\": \"Something went wrong. Please try again."
+  "name": "one sentence for every failure",
+  "find": "No order was found with that number.\", \"reason\": \"not_found\"}, False\n    return {k: record[k] for k in (\"status\", \"eta\")}, True\n\n\ndef run_tool(block, customer_id):\n    try:\n        if block[\"name\"] == \"get_order\":\n            return get_order(block[\"input\"], customer_id)\n        return {\"error\": f\"There is no tool called {block['name']}.\", \"reason\": \"unknown_tool\"}, False\n    except shop.ServiceUnavailable:\n        return {\"error\": \"The order system is unavailable. Please try again later.",
+  "replace": "It could not be looked up. Please try again.\", \"reason\": \"not_found\"}, False\n    return {k: record[k] for k in (\"status\", \"eta\")}, True\n\n\ndef run_tool(block, customer_id):\n    try:\n        if block[\"name\"] == \"get_order\":\n            return get_order(block[\"input\"], customer_id)\n        return {\"error\": f\"There is no tool called {block['name']}.\", \"reason\": \"unknown_tool\"}, False\n    except shop.ServiceUnavailable:\n        return {\"error\": \"It could not be looked up. Please try again."
  }
 ]
