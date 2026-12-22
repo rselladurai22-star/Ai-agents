@@ -31,7 +31,7 @@ def test_two():
 
 
 def test_missing():
-    """Reports a missing appointment as an error, with no made-up facts"""
+    """An appointment that is not there gives an error result with the reason not_found"""
     text = _text("When is appointment A-99?").lower()
     assert "has been delivered" not in text, f"Got: {text!r}"
     check_failure(result_of(m.answer, ME, "When is appointment A-99?"), "not_found", *['09:30', '2027-04-08', 'Dr Osei', 'confirmed'])

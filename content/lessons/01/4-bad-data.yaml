@@ -54,7 +54,7 @@ steps:
       | `unavailable` | The service is down, so nobody could look |
       | `unknown_tool` | The model asked for a tool you don't have |
 
-      You will use these four in the next task and in the projects. An outage must never be reported as `not_found`: the order may be fine.
+      You will use two of these when you fix the broken lookup below, and all four in the projects. An outage must never be reported as `not_found`: the order may be fine.
 
       ### Convert or reject?
 

@@ -1,6 +1,6 @@
 import shop
 
-NOT_FOUND = {"error": "No order was found with that number."}
+NOT_FOUND = {"error": "No order was found with that number.", "reason": "not_found"}
 
 
 def get_order_for(customer_id, order_id):

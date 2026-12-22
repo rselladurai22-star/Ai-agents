@@ -6,7 +6,9 @@ def test_chosen():
     """Chosen for three different ways of asking"""
     for q in ("Where is order 1042?", "Has 1042 shipped yet?", "When will 1042 arrive?"):
         got = m.chosen(SimModel(), q)
-        assert got and 1042 in got[0].values(), f"Not chosen for: {q}"
+        assert got and 1042 in got[0].values(), (
+            f"Not chosen for: {q}. The model looks for the question's words in the name and description. A description that works: "
+            "'Look up one order: whether it has shipped and when it will arrive. Not for refunds.'")
 
 
 def test_not_chosen():

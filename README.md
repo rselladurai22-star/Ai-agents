@@ -71,11 +71,21 @@ npm run check:browser
 
 Works through the lesson in a real browser. One of the learners it plays completes all of Lesson 1, passes the evaluation, returns the next day for reviews, and gets everything back from the database after the browser's copy is erased. Another gets stuck in every way the plan describes. It needs Playwright, and the built site running (`npm run build`, then `npm start`).
 
+`check:browser` is the full check, in Chromium. `check:engines` runs the main path in Firefox, and in WebKit, which is the engine of Safari but not Safari itself. It found a fault that stopped Firefox from saving, so run it after every change to saving or the editor. It needs a driver: `geckodriver` for Firefox, or the package `webkit2gtk-driver` on Debian or Ubuntu.
+
+```bash
+ENGINE=firefox DRIVER=geckodriver npm run check:engines
+```
+
+```bash
+ENGINE=webkit DRIVER=/usr/bin/WebKitWebDriver xvfb-run -a npm run check:engines
+```
+
 ## Known limits
 
 - Anyone who can open the site can create an account. There is no invitation, email check or limit on new accounts.
 - Without an account, a learner is recognised by a cookie. If they clear it as well as the site's data, only the database still has their work, and they can't reach it.
 - Tests and solutions are sent to the browser, so a determined learner can read them. That is fine for self-study, but not for certificates.
-- Exercise tests can't understand every sentence. For error results they check exact fields, and that an outage has its own sentence, but not what a sentence says. The task tells the learner so. In `s1-break` and `s2-break` the learner writes instructions and a tool description, and the simulated model looks for plain wording. An unusual sentence can still be misjudged there, so the failure message gives one that works. Known cases are kept in `accepted.json` and `mutants.json`.
+- Exercise tests can't understand every sentence. For error results they check exact fields, and that an outage has its own sentence, but not what a sentence says. The task tells the learner so. In `s1-break` and `s2-break` the learner writes instructions and a tool description, and the simulated model looks for plain wording. An unusual sentence can still be misjudged there, so unclear ones are read in the learner's favour, and the failure message gives one that works. Known cases are kept in `accepted.json` and `mutants.json`.
 - Learners mark their own written explanations against a rubric.
 - Suggestions follow fixed rules (`lib/adapt.ts`). Their starting values, such as offering help after two failed checks, still need tuning with real learners.

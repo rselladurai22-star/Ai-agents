@@ -11,8 +11,8 @@ export const meta = {
   ],
 }
 
-// args: { mode: "audit" | "retest", lesson: 1, scratch: "/abs/dir", date: "2027-01-31", base?: "commit before the fixes" }
-const { mode, lesson, scratch, date, base } = args
+// args: { mode: "audit" | "retest", lesson: 1, scratch: "/abs/dir", date: "2027-01-31", base?: "commit before the fixes", note?: "anything about this machine, such as where a browser driver is" }
+const { mode, lesson, scratch, date, base, note } = args
 if (!['audit', 'retest'].includes(mode) || !lesson || !scratch || !date) throw new Error('args needs mode (audit or retest), lesson, scratch and date')
 const nn = String(lesson).padStart(2, '0'), report = `docs/reviews/lesson-${nn}.md`
 
@@ -48,6 +48,7 @@ const brief = (r) => `You are one of a team reviewing Lesson ${lesson} of the co
 Ground rules
 - Change nothing in the repository, and run no git command that writes. ${r === LEAD ? `The one file you write is ${report}.` : ''} Keep scripts, copies and output in ${scratch}/${r.id} (create it). To break code on purpose, copy the needed files there first, without node_modules (link to it) or .data.
 - The site is already built. Start your own copy with its own database: DATA_DIR=${scratch}/${r.id}/data npx next start -p ${r.port}. Stop it when you finish, by its process id. Never touch the other reviewers' servers or files, and never run "next build" or "next dev" in the repository.
+- npm run check:engines runs the main path in Firefox or WebKit (see README). Set SITE to your own copy and DRIVER_PORT to ${r.port + 100}. ${note ?? ''}
 - Playwright and Chromium are installed: require("playwright") works from any directory. Don't install another. Other tools may be installed in your own folder only. Test only localhost. Send nothing about the project to outside services.
 - Lesson content is in content/lessons/${nn}/ and content/support/. Read all of it, whatever your role. README.md explains the rest.
 - Keep any single command under two minutes, and scripts to about one.

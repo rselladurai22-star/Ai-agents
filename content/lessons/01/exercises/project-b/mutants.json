@@ -108,5 +108,50 @@
   "name": "one sentence for every failure",
   "find": "No appointment was found with that number.\", \"reason\": \"not_found\"}, False\n    return {k: record[k] for k in (\"status\", \"date\", \"time\", \"doctor\")}, True\n\n\ndef get_opening_hours(inputs):\n    day_type = inputs.get(\"day_type\")\n    if day_type not in (\"weekday\", \"saturday\", \"sunday\"):\n        return {\"error\": \"day_type must be weekday, saturday or sunday.\", \"reason\": \"invalid\"}, False\n    return {\"opening_hours\": clinic.opening_hours(day_type)}, True\n\n\ndef run_tool(block, patient_id):\n    try:\n        if block[\"name\"] == \"get_appointment\":\n            return get_appointment(block[\"input\"], patient_id)\n        if block[\"name\"] == \"get_opening_hours\":\n            return get_opening_hours(block[\"input\"])\n        return {\"error\": f\"There is no tool called {block['name']}.\", \"reason\": \"unknown_tool\"}, False\n    except clinic.ServiceUnavailable:\n        return {\"error\": \"The appointment system is unavailable. Please try again later.",
   "replace": "It could not be looked up. Please try again.\", \"reason\": \"not_found\"}, False\n    return {k: record[k] for k in (\"status\", \"date\", \"time\", \"doctor\")}, True\n\n\ndef get_opening_hours(inputs):\n    day_type = inputs.get(\"day_type\")\n    if day_type not in (\"weekday\", \"saturday\", \"sunday\"):\n        return {\"error\": \"day_type must be weekday, saturday or sunday.\", \"reason\": \"invalid\"}, False\n    return {\"opening_hours\": clinic.opening_hours(day_type)}, True\n\n\ndef run_tool(block, patient_id):\n    try:\n        if block[\"name\"] == \"get_appointment\":\n            return get_appointment(block[\"input\"], patient_id)\n        if block[\"name\"] == \"get_opening_hours\":\n            return get_opening_hours(block[\"input\"])\n        return {\"error\": f\"There is no tool called {block['name']}.\", \"reason\": \"unknown_tool\"}, False\n    except clinic.ServiceUnavailable:\n        return {\"error\": \"It could not be looked up. Please try again."
+ },
+ {
+  "name": "not_found: another reason (return {\"error\": \"No appointment was found with th)",
+  "find": "        return {\"error\": \"No appointment was found with that number.\", \"reason\": \"not_found\"}, False",
+  "replace": "        return {\"error\": \"No appointment was found with that number.\", \"reason\": \"unavailable\"}, False"
+ },
+ {
+  "name": "not_found: no reason (return {\"error\": \"No appointment was found with th)",
+  "find": "        return {\"error\": \"No appointment was found with that number.\", \"reason\": \"not_found\"}, False",
+  "replace": "        return {\"error\": \"No appointment was found with that number.\"}, False"
+ },
+ {
+  "name": "invalid: another reason (return {\"error\": \"That is not a valid appointment )",
+  "find": "        return {\"error\": \"That is not a valid appointment number.\", \"reason\": \"invalid\"}, False",
+  "replace": "        return {\"error\": \"That is not a valid appointment number.\", \"reason\": \"unavailable\"}, False"
+ },
+ {
+  "name": "invalid: no reason (return {\"error\": \"That is not a valid appointment )",
+  "find": "        return {\"error\": \"That is not a valid appointment number.\", \"reason\": \"invalid\"}, False",
+  "replace": "        return {\"error\": \"That is not a valid appointment number.\"}, False"
+ },
+ {
+  "name": "invalid: another reason (return {\"error\": \"day_type must be weekday, saturd)",
+  "find": "        return {\"error\": \"day_type must be weekday, saturday or sunday.\", \"reason\": \"invalid\"}, False",
+  "replace": "        return {\"error\": \"day_type must be weekday, saturday or sunday.\", \"reason\": \"unavailable\"}, False"
+ },
+ {
+  "name": "invalid: no reason (return {\"error\": \"day_type must be weekday, saturd)",
+  "find": "        return {\"error\": \"day_type must be weekday, saturday or sunday.\", \"reason\": \"invalid\"}, False",
+  "replace": "        return {\"error\": \"day_type must be weekday, saturday or sunday.\"}, False"
+ },
+ {
+  "name": "unknown_tool: another reason (return {\"error\": f\"There is no tool called {block[)",
+  "find": "        return {\"error\": f\"There is no tool called {block['name']}.\", \"reason\": \"unknown_tool\"}, False",
+  "replace": "        return {\"error\": f\"There is no tool called {block['name']}.\", \"reason\": \"unavailable\"}, False"
+ },
+ {
+  "name": "unknown_tool: no reason (return {\"error\": f\"There is no tool called {block[)",
+  "find": "        return {\"error\": f\"There is no tool called {block['name']}.\", \"reason\": \"unknown_tool\"}, False",
+  "replace": "        return {\"error\": f\"There is no tool called {block['name']}.\"}, False"
+ },
+ {
+  "name": "missing record sent as other data",
+  "find": "{\"error\": \"No appointment was found with that number.\", \"reason\": \"not_found\"}",
+  "replace": "{\"message\": \"nothing\"}"
  }
 ]

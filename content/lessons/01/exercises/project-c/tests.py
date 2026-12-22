@@ -31,7 +31,7 @@ def test_two():
 
 
 def test_missing():
-    """Reports a missing parcel as an error, with no made-up facts"""
+    """A parcel that is not there gives an error result with the reason not_found"""
     text = _text("Where is parcel PK-999?").lower()
     assert "has been delivered" not in text, f"Got: {text!r}"
     check_failure(result_of(m.answer, ME, "Where is parcel PK-999?"), "not_found", *['in transit', 'Leeds depot', 'delivered'])

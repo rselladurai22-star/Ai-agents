@@ -88,8 +88,13 @@ for folder in sorted(root.glob("lessons/*/exercises/*")):
         mutants += 1
         if solution.count(m["find"]) < 1:
             bad(where, f"mutant '{m['name']}' does not match the solution")
-        elif all(r["ok"] for r in results(solution.replace(m["find"], m["replace"]), tests)):
+            continue
+        got = results(solution.replace(m["find"], m["replace"]), tests)
+        if all(r["ok"] for r in got):
             bad(where, f"tests miss the mistake: {m['name']}")
+        for r in got:
+            if re.match(r"(KeyError|JSONDecodeError|IndexError)\b", r["message"] or "") and "line" not in r["message"].split(":")[0]:
+                bad(where, f"{r['name']} gives a learner no help with '{m['name']}': {r['message']}")
 
 
 

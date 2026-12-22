@@ -43,5 +43,20 @@
   "name": "one sentence with the number in it",
   "find": "    try:\n        order = shop.find_order(tool_use[\"input\"][\"order_id\"])\n    except shop.ServiceUnavailable:\n        return result({\"error\": \"The order system is unavailable. Ask the customer to try again later.\", \"reason\": \"unavailable\"}, True)\n    if order is None:\n        return result({\"error\": \"No order was found with that number.\", \"reason\": \"not_found\"}, True)\n",
   "replace": "    n = tool_use[\"input\"][\"order_id\"]\n    try:\n        order = shop.find_order(n)\n    except shop.ServiceUnavailable:\n        return result({\"error\": f\"Order {n} could not be looked up. Please try again.\", \"reason\": \"unavailable\"}, True)\n    if order is None:\n        return result({\"error\": f\"Order {n} could not be looked up. Please try again.\", \"reason\": \"not_found\"}, True)\n"
+ },
+ {
+  "name": "not_found: another reason (return result({\"error\": \"No order was found with t)",
+  "find": "        return result({\"error\": \"No order was found with that number.\", \"reason\": \"not_found\"}, True)",
+  "replace": "        return result({\"error\": \"No order was found with that number.\", \"reason\": \"unavailable\"}, True)"
+ },
+ {
+  "name": "not_found: no reason (return result({\"error\": \"No order was found with t)",
+  "find": "        return result({\"error\": \"No order was found with that number.\", \"reason\": \"not_found\"}, True)",
+  "replace": "        return result({\"error\": \"No order was found with that number.\"}, True)"
+ },
+ {
+  "name": "missing record sent as other data",
+  "find": "{\"error\": \"No order was found with that number.\", \"reason\": \"not_found\"}",
+  "replace": "{\"message\": \"nothing\"}"
  }
 ]

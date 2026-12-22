@@ -31,7 +31,7 @@ def test_two():
 
 
 def test_missing():
-    """Reports a missing order as an error, with no made-up facts"""
+    """An order that is not there gives an error result with the reason not_found"""
     text = _text("Where is order 9999?").lower()
     assert "has been delivered" not in text, f"Got: {text!r}"
     check_failure(result_of(m.answer, ME, "Where is order 9999?"), "not_found", *['shipped', '2027-03-14', 'processing', 'delivered'])

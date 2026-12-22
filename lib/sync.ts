@@ -13,7 +13,7 @@ export const useSyncStatus = () => useSyncExternalStore((w) => { watchers.add(w)
 
 export class ApiError extends Error { constructor(public status: number, message: string) { super(message); } }
 /** A server that accepts a request and never answers must not look like one that is saving. */
-const WAIT_MS = 15_000, MAX_REFUSALS = 20;
+const WAIT_MS = 15_000, TURN_MS = 20_000, MAX_REFUSALS = 20;
 async function call(method: string, path: string, data?: unknown) {
   let response: Response;
   try {
@@ -25,12 +25,24 @@ async function call(method: string, path: string, data?: unknown) {
 }
 
 const pending = () => { const s = getStored(); return s.unsent.length + s.unsentDrafts.length + s.unsentAttempts.length; };
-/** Only one tab at a time, where the browser allows it, so that two tabs don't start two records for a new learner. */
-const alone = (work: () => Promise<void>) => (navigator.locks ? navigator.locks.request("course-sync", work) : work());
+/** Set while the learner is leaving this page. Firefox keeps such a page, frozen, for the Back button. */
+let gone = false, letGo = () => {};
+/**
+ * Only one tab at a time, where the browser allows it, so that two tabs don't
+ * start two records for a new learner. A page that was left gives up its turn,
+ * and nobody waits for ever: saving matters more than the turn.
+ */
+async function alone(work: () => Promise<void>) {
+  if (!navigator.locks) return work();
+  try {
+    await navigator.locks.request("course-sync", { signal: AbortSignal.timeout(TURN_MS) }, () => Promise.race([work(), new Promise<void>((r) => { letGo = r; })]));
+  } catch { await work(); }
+}
 let running: Promise<void> | null = null;
 
 /** Resolves when everything is copied, or when it can't be for now. */
 export function syncNow(): Promise<void> {
+  if (gone) return Promise.resolve();
   return (running ??= alone(run).finally(() => { running = null; }));
 }
 async function run() {
@@ -79,7 +91,9 @@ async function run() {
   } catch (e) {
     const code = e instanceof ApiError ? e.status : -1;
     if (code === -1) console.error(e);
-    setStatus(code === 401 ? "expired" : code === 400 || code === 413 ? "refused" : "offline");
+    // Without an answer from the server, someone who was signed out still is.
+    if (code === 401 || code === 400 || code === 413) setStatus(code === 401 ? "expired" : "refused");
+    else if (status !== "expired") setStatus("offline");
   }
 }
 
@@ -103,11 +117,14 @@ export function startSync() {
   // Further changes don't push this back, so work is saved even while someone types without a pause.
   const soon = () => { if (pending()) timer ??= setTimeout(now, 1500); };
   const stop = subscribe(soon);
+  const leave = () => { gone = true; letGo(); }, back = (e: PageTransitionEvent) => { gone = false; if (e.persisted) now(); };
+  window.addEventListener("pagehide", leave);
+  window.addEventListener("pageshow", back);
   document.addEventListener("visibilitychange", now);
   window.addEventListener("online", now);
   restore();
   const retry = setInterval(() => { if (status === "offline") now(); }, 20_000);
-  return () => { stop(); clearInterval(retry); clearTimeout(timer); document.removeEventListener("visibilitychange", now); window.removeEventListener("online", now); };
+  return () => { stop(); clearInterval(retry); clearTimeout(timer); window.removeEventListener("pagehide", leave); window.removeEventListener("pageshow", back); document.removeEventListener("visibilitychange", now); window.removeEventListener("online", now); };
 }
 
 /** Work done here before signing in. */

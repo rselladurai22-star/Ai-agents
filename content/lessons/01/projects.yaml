@@ -17,7 +17,8 @@ steps:
       **It must**
       - answer about one order or several
       - accept `1042` and `ORD-1042`
-      - give an error result with a sentence in `error` and a `reason` for a missing order (`not_found`), a bad number (`invalid`), an unknown tool (`unknown_tool`) and an outage (`unavailable`), as in Section 4
+      - give an error result with exactly two fields for every failure, as in Section 4: `error`, a sentence, and `reason`, which is `not_found` for a missing order, `invalid` for a bad number, `unknown_tool` for an unknown tool and `unavailable` for an outage
+      - give an outage a sentence of its own, which names no internal server. The tests can't judge your wording: check yourself that it doesn't suggest the order is missing
       - never show another customer's order, or reveal that it exists
       - keep the address and card digits away from the model and the trace
       - answer a greeting with a single request

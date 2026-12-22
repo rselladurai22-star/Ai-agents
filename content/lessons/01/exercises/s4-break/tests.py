@@ -9,7 +9,7 @@ FACTS = ["processing", "shipped", "cancelled", "delivered", "2027-"]
 
 
 def test_missing():
-    """A missing order is reported as an error, not as delivered"""
+    """An order that is not there gives an error result with the reason not_found"""
     answer = m.ask(SimModel(), "Where is order 9999?").lower()
     assert "has been delivered" not in answer, f"The customer was told: {answer!r}"
     check_failure(m.lookup(call("get_order", {"order_id": 9999})), "not_found", *FACTS)

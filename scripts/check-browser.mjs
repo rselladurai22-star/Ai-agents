@@ -78,6 +78,14 @@ async function sectionOne({ page, shot, saved, open, type, press }) {
   check("the solution is hidden at first", await page.getByText(/Show the solution|Compare with our solution/).count() === 0 && await seen(page.locator("#s1-build").getByText("becomes available after 3 checks")));
   await press("s1-build", "Check");
   check("unfinished code fails", await seen(page.locator("#s1-build .tests .bad").first()));
+  await page.locator("#s1-build .cm-content").click();
+  for (const typed of ['"""Say."""', "'''Say.''' + ''", 'f("a", "")', '""" """']) {
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.type(typed);
+    const got = await page.locator("#s1-build .cm-content").innerText();
+    check(`the editor adds no quotes of its own: ${typed}`, got === typed, got);
+  }
   await type("s1-build", file("s1-build", "solution"));
   await press("s1-build", "Run");
   check("run shows output", await seen(page.locator("#s1-build .output").getByText("Good news!").first()));
@@ -320,6 +328,15 @@ async function faults({ page, open, saved, type, press }) {
   check("the way out of the editor is shown", await page.getByText("press Escape and then Tab").first().isVisible());
   check("code blocks can be reached by keyboard", await page.locator(".prose pre:not([tabindex])").count() === 0);
 
+  // Another page holds the turn to save and never gives it back
+  const stuck = await page.context().newPage();
+  await stuck.goto(`${site}/py-worker.mjs`);
+  await stuck.evaluate(() => new Promise((ready) => navigator.locks.request("course-sync", () => { ready(); return new Promise(() => {}); })));
+  await type("s1-build", "# saved although another page is stuck");
+  await page.waitForTimeout(2000);
+  check("work is saved although another page never gives up its turn", await page.waitForFunction(() => !JSON.parse(localStorage.getItem("course-progress-v2")).unsentDrafts.length, null, { timeout: 25000 }).then(() => true, () => false));
+  await stuck.close();
+
   // The server refuses one thing, and everything else still gets through
   await page.route("**/api/sync", (r) => (r.request().postData().includes("refuse-this") ? r.fulfill({ status: 400, contentType: "application/json", body: "{}" }) : r.continue()));
   await page.locator("textarea").first().fill("refuse-this please, it can never be stored");
@@ -504,7 +521,12 @@ async function accounts({ page, shot, type, press }) {
   await password3.fill(password);
   await third.page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await third.page.waitForTimeout(3000);
-  check("the form for signing in again keeps what is typed", await password3.inputValue() === password && await third.page.getByText("Create my account again").isVisible());
+  const look = async () => { await third.page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await third.page.waitForTimeout(1500); };
+  await third.page.route("**/api/**", (r) => r.abort());
+  await look();
+  await third.page.unroute("**/api/**");
+  await look();
+  check("the form for signing in again keeps what is typed, also when the connection drops", await password3.inputValue() === password && await third.page.getByText("Create my account again").isVisible());
   const questions = [], answers = [false, false, false, true];
   no.on("dialog", (d) => { questions.push(d.message()); if (answers.shift()) d.accept(); else d.dismiss(); });
   const local = () => no.evaluate(() => { const s = JSON.parse(localStorage.getItem("course-progress-v2")); return { owner: s.owner.id, results: s.events.length }; });

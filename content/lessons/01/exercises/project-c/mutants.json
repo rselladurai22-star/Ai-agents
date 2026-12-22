@@ -103,5 +103,50 @@
   "name": "one sentence for every failure",
   "find": "No parcel was found with that number.\", \"reason\": \"not_found\"}, False\n    return {k: record[k] for k in (\"status\", \"last_scan\")}, True\n\n\ndef get_sending_price(inputs):\n    size = inputs.get(\"size\")\n    if size not in (\"small\", \"medium\", \"large\"):\n        return {\"error\": \"size must be small, medium or large.\", \"reason\": \"invalid\"}, False\n    return {\"price\": parcels.sending_price(size)}, True\n\n\ndef run_tool(block, customer_id):\n    try:\n        if block[\"name\"] == \"get_parcel\":\n            return get_parcel(block[\"input\"], customer_id)\n        if block[\"name\"] == \"get_sending_price\":\n            return get_sending_price(block[\"input\"])\n        return {\"error\": f\"There is no tool called {block['name']}.\", \"reason\": \"unknown_tool\"}, False\n    except parcels.ServiceUnavailable:\n        return {\"error\": \"The parcel system is unavailable. Please try again later.",
   "replace": "It could not be looked up. Please try again.\", \"reason\": \"not_found\"}, False\n    return {k: record[k] for k in (\"status\", \"last_scan\")}, True\n\n\ndef get_sending_price(inputs):\n    size = inputs.get(\"size\")\n    if size not in (\"small\", \"medium\", \"large\"):\n        return {\"error\": \"size must be small, medium or large.\", \"reason\": \"invalid\"}, False\n    return {\"price\": parcels.sending_price(size)}, True\n\n\ndef run_tool(block, customer_id):\n    try:\n        if block[\"name\"] == \"get_parcel\":\n            return get_parcel(block[\"input\"], customer_id)\n        if block[\"name\"] == \"get_sending_price\":\n            return get_sending_price(block[\"input\"])\n        return {\"error\": f\"There is no tool called {block['name']}.\", \"reason\": \"unknown_tool\"}, False\n    except parcels.ServiceUnavailable:\n        return {\"error\": \"It could not be looked up. Please try again."
+ },
+ {
+  "name": "not_found: another reason (return {\"error\": \"No parcel was found with that nu)",
+  "find": "        return {\"error\": \"No parcel was found with that number.\", \"reason\": \"not_found\"}, False",
+  "replace": "        return {\"error\": \"No parcel was found with that number.\", \"reason\": \"unavailable\"}, False"
+ },
+ {
+  "name": "not_found: no reason (return {\"error\": \"No parcel was found with that nu)",
+  "find": "        return {\"error\": \"No parcel was found with that number.\", \"reason\": \"not_found\"}, False",
+  "replace": "        return {\"error\": \"No parcel was found with that number.\"}, False"
+ },
+ {
+  "name": "invalid: another reason (return {\"error\": \"That is not a valid parcel numbe)",
+  "find": "        return {\"error\": \"That is not a valid parcel number.\", \"reason\": \"invalid\"}, False",
+  "replace": "        return {\"error\": \"That is not a valid parcel number.\", \"reason\": \"unavailable\"}, False"
+ },
+ {
+  "name": "invalid: no reason (return {\"error\": \"That is not a valid parcel numbe)",
+  "find": "        return {\"error\": \"That is not a valid parcel number.\", \"reason\": \"invalid\"}, False",
+  "replace": "        return {\"error\": \"That is not a valid parcel number.\"}, False"
+ },
+ {
+  "name": "invalid: another reason (return {\"error\": \"size must be small, medium or la)",
+  "find": "        return {\"error\": \"size must be small, medium or large.\", \"reason\": \"invalid\"}, False",
+  "replace": "        return {\"error\": \"size must be small, medium or large.\", \"reason\": \"unavailable\"}, False"
+ },
+ {
+  "name": "invalid: no reason (return {\"error\": \"size must be small, medium or la)",
+  "find": "        return {\"error\": \"size must be small, medium or large.\", \"reason\": \"invalid\"}, False",
+  "replace": "        return {\"error\": \"size must be small, medium or large.\"}, False"
+ },
+ {
+  "name": "unknown_tool: another reason (return {\"error\": f\"There is no tool called {block[)",
+  "find": "        return {\"error\": f\"There is no tool called {block['name']}.\", \"reason\": \"unknown_tool\"}, False",
+  "replace": "        return {\"error\": f\"There is no tool called {block['name']}.\", \"reason\": \"unavailable\"}, False"
+ },
+ {
+  "name": "unknown_tool: no reason (return {\"error\": f\"There is no tool called {block[)",
+  "find": "        return {\"error\": f\"There is no tool called {block['name']}.\", \"reason\": \"unknown_tool\"}, False",
+  "replace": "        return {\"error\": f\"There is no tool called {block['name']}.\"}, False"
+ },
+ {
+  "name": "missing record sent as other data",
+  "find": "{\"error\": \"No parcel was found with that number.\", \"reason\": \"not_found\"}",
+  "replace": "{\"message\": \"nothing\"}"
  }
 ]

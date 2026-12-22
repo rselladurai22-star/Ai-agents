@@ -93,5 +93,40 @@
   "name": "one sentence for every failure",
   "find": "No order was found with that number.\", \"reason\": \"not_found\"}, False\n    return {k: record[k] for k in (\"status\", \"eta\")}, True\n\n\ndef run_tool(block, customer_id):\n    try:\n        if block[\"name\"] == \"get_order\":\n            return get_order(block[\"input\"], customer_id)\n        return {\"error\": f\"There is no tool called {block['name']}.\", \"reason\": \"unknown_tool\"}, False\n    except shop.ServiceUnavailable:\n        return {\"error\": \"The order system is unavailable. Please try again later.",
   "replace": "It could not be looked up. Please try again.\", \"reason\": \"not_found\"}, False\n    return {k: record[k] for k in (\"status\", \"eta\")}, True\n\n\ndef run_tool(block, customer_id):\n    try:\n        if block[\"name\"] == \"get_order\":\n            return get_order(block[\"input\"], customer_id)\n        return {\"error\": f\"There is no tool called {block['name']}.\", \"reason\": \"unknown_tool\"}, False\n    except shop.ServiceUnavailable:\n        return {\"error\": \"It could not be looked up. Please try again."
+ },
+ {
+  "name": "not_found: another reason (return {\"error\": \"No order was found with that num)",
+  "find": "        return {\"error\": \"No order was found with that number.\", \"reason\": \"not_found\"}, False",
+  "replace": "        return {\"error\": \"No order was found with that number.\", \"reason\": \"unavailable\"}, False"
+ },
+ {
+  "name": "not_found: no reason (return {\"error\": \"No order was found with that num)",
+  "find": "        return {\"error\": \"No order was found with that number.\", \"reason\": \"not_found\"}, False",
+  "replace": "        return {\"error\": \"No order was found with that number.\"}, False"
+ },
+ {
+  "name": "invalid: another reason (return {\"error\": \"That is not a valid order number)",
+  "find": "        return {\"error\": \"That is not a valid order number.\", \"reason\": \"invalid\"}, False",
+  "replace": "        return {\"error\": \"That is not a valid order number.\", \"reason\": \"unavailable\"}, False"
+ },
+ {
+  "name": "invalid: no reason (return {\"error\": \"That is not a valid order number)",
+  "find": "        return {\"error\": \"That is not a valid order number.\", \"reason\": \"invalid\"}, False",
+  "replace": "        return {\"error\": \"That is not a valid order number.\"}, False"
+ },
+ {
+  "name": "unknown_tool: another reason (return {\"error\": f\"There is no tool called {block[)",
+  "find": "        return {\"error\": f\"There is no tool called {block['name']}.\", \"reason\": \"unknown_tool\"}, False",
+  "replace": "        return {\"error\": f\"There is no tool called {block['name']}.\", \"reason\": \"unavailable\"}, False"
+ },
+ {
+  "name": "unknown_tool: no reason (return {\"error\": f\"There is no tool called {block[)",
+  "find": "        return {\"error\": f\"There is no tool called {block['name']}.\", \"reason\": \"unknown_tool\"}, False",
+  "replace": "        return {\"error\": f\"There is no tool called {block['name']}.\"}, False"
+ },
+ {
+  "name": "missing record sent as other data",
+  "find": "{\"error\": \"No order was found with that number.\", \"reason\": \"not_found\"}",
+  "replace": "{\"message\": \"nothing\"}"
  }
 ]

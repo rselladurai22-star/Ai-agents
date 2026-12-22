@@ -71,7 +71,13 @@ def check_failure(result, reason, *facts):
 def check_outage(result, *others):
     """An outage has its own reason, and a sentence that isn't used for other failures."""
     check_failure(result, "unavailable")
-    plain = lambda content: re.sub(r"[\W\d_]+", " ", json.loads(content)["error"]).strip().lower()
+    def plain(content):
+        # The other failure may still be unfinished, so its content can be anything.
+        try:
+            content = json.loads(content)["error"]
+        except (TypeError, ValueError, KeyError):
+            pass
+        return re.sub(r"[\W\d_]+", " ", str(content)).strip().lower()
     assert plain(result["content"]) not in map(plain, others), f"You say the same for another failure. An outage needs its own sentence. Got: {result['content']!r}"
 
 

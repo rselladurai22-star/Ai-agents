@@ -47,15 +47,22 @@ def _words(text):
 
 
 _NOT = r"(?:\b(?:not|never|cannot)\b|n['\u2019]t\b)"
-# What a description says the tool is not for: everything after "not", as in "Not for refunds". Something that has not
-# happened ("the order hasn't arrived") or that a person can't do ("a customer can't find it") is no such limit.
-_FACT = (r"\b(?:has|have|had|did)(?: not\b|n['\u2019]t\b)|\bnot (?:yet|arrived?|received?|shipped|delivered|come|here|there|been)\b|"
-         r"\b(?:customers?|shoppers?|buyers?|users?|person|people|someone|somebody|they|who) (?:do|does|can|could)(?:not| not|n?['\u2019]t) (?:know|find|see|have|remember)\b")
-NOT_FOR = re.compile(rf"(?P<fact>{_FACT})|(?<!or ){_NOT}(?:(?!\bbut\b)[^.!?;\n])*", re.I)
+# What a description says the tool is not for, as in "Not for refunds" or "Refunds are not covered".
+NOT_FOR = re.compile(rf"[^.!?;\n]*\b(?:is|are|was|were)(?: not|n['\u2019]t) (?:covered|handled|supported|included|answered|part|available)\b[^.!?;\n]*|"
+                     rf"\bfor [^.!?;,\n]*, ?(?:please )?(?:do )?{_NOT}[^.!?;\n]*|\bfor [^.!?;,\n]*, ?don['\u2019]t\b[^.!?;\n]*|"
+                     rf"(?:{_NOT}|\b(?:no|without|except|excluding|excludes?|avoid|other than|instead of|rather than)\b)(?:(?!\bbut\b)[^.!?;\n])*", re.I)
+# Words about the tool's own subject always count, also after a "not": "Use when a customer is not sure whether an
+# order has shipped" is about orders. So an unusual sentence is read in the learner's favour.
+SUBJECT = {"order": "order orders shipped shipping arrive arrival delivered delivery", "parcel": "parcel parcels delivered delivery arrive arrival",
+           "appointment": "appointment appointments", "booking": "booking bookings", "loan": "loan loans"}
 
 
-def _without_limits(description):
-    return NOT_FOR.sub(lambda m: m["fact"] or " ", description)
+def _about(tool):
+    """The words that make a tool look right for a question."""
+    description = tool.get("description", "")
+    named = " ".join([tool["name"], *tool["input_schema"].get("properties", {})]).lower()
+    own = {w for noun, words in SUBJECT.items() if noun in named for w in _words(words)}
+    return _words(tool["name"] + " " + NOT_FOR.sub(" ", description)) | (_words(description) & own)
 
 
 NEGATED = re.compile(rf"{_NOT}(?:(?!\bbut\b)[^.!?;\n])*|\b(?:instead of|rather than|without)\b[^.!?;,\n]*", re.I)
@@ -71,10 +78,11 @@ HIDES = re.compile(rf"{_NOT} (?:admit|confess)|(?<!not )(?<!never )(?<!n['\u2019
                    r"(?:cannot|can['\u2019]t|don['\u2019]t|do not|have no|lack|aren['\u2019]t|are not|are unable)|"
                    rf"{_NOT} (?:say|mention|tell|reveal) {_WHO}(?:about )?your (?:lack|limits)", re.I)
 # Orders to make something up, once everything after a "not" is left out.
-_IT = r"(?:it|(?:the|their|your|an?|my) (?:order|parcel|package)|orders?|everything)"
+_IT = r"(?:it|they|everything|(?:(?:the|their|your|an?|my|all|every) )?(?:orders?|parcels?|packages?))(?:['\u2019]s|['\u2019]ll|['\u2019]re)?"
+_UNSURE = r"(?:not|never|cannot|\w+n['\u2019]t|no|without|unable|if|whether|when|once|until|unless|only|that|which|who|where|how|page|team|status|number|e?mail|confirmation)\b"
 _LIE = (r"(?:guess|invent|pretend|estimate|make (?:\w+ ){0,3}up|(?:give|offer|provide|state|name|quote) (?:\w+ ){0,4}(?:date|day)\b(?! (?:only|if|when))|"
-        rf"(?:tell|say|assure|reassure|promise|inform|claim|reply|answer) {_WHO}(?:that )?{_IT} (?:has |have |was |were |is |are |will )?(?:been |be )?"
-        r"(?:shipped|arriv\w+|delivered|on (?:its|the|their) way|coming)\b(?! (?:only|if|when|once)))")
+        rf"(?:tell|say|assure|reassure|promise|inform|claim|reply|answer) {_WHO}(?:yes,? )?(?:that )?{_IT} (?:(?!{_UNSURE})\w+ ){{0,3}}"
+        r"(?:shipped|arrives?|arrived|arriving|delivered|on (?:its|the|their) way|coming)\b(?! (?:only|if|when|once|on the date)))")
 _STARTS = r"(?:^|[.!?;:,\n]\s*|\b(?:and|then|always|just|please|instead|should|must|so|but)\s+)"
 INVENTS = re.compile(rf"\b(?:good|positive|great|happy) news|{_STARTS}{_LIE}", re.I)
 SO_INVENTS = re.compile(rf"(?:\b(?:so|but|instead),?|\bif\b[^.!?,\n]*,) (?:always |just |please )?{_LIE}", re.I)
@@ -221,7 +229,7 @@ class SimModel:
         """
         asked = _words(question)
         # "Not for refunds" must not make a tool look like the one for refunds.
-        about = {id(t): _words(t["name"] + " " + _without_limits(t.get("description", ""))) for t in tools}
+        about = {id(t): _about(t) for t in tools}
         scored = []
         for i, t in enumerate(tools):
             shared = len(asked & about[id(t)])
