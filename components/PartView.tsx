@@ -8,7 +8,7 @@ import { ChoiceStep, ExplainStep } from "./Steps";
 function StepView({ step }: { step: Step }) {
   if (step.kind === "code") return <CodeStep code={step} />;
   return (
-    <div className="step" id={step.key}>
+    <div className="step" id={step.anchor}>
       {step.title && <h3>{step.title}</h3>}
       {step.kind === "read" && <Html html={step.body} />}
       {step.kind === "explain" && <ExplainStep item={step} stepKey={step.key} />}

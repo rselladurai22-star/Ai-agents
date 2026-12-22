@@ -5,3 +5,5 @@ next-env.d.ts
 public/python/
 __pycache__/
 .env*
+# Learners' accounts and work
+.data/

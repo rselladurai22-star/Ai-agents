@@ -1,6 +1,6 @@
 "use client";
 import { useId, useState } from "react";
-import { saveDraft, updateStep, useProgress } from "@/lib/progress";
+import { record as save, saveDraft, useProgress } from "@/lib/progress";
 import type { Choice, Explain } from "@/lib/types";
 import { Html } from "./Html";
 
@@ -33,7 +33,7 @@ export function ChoiceStep({ item, stepKey, predict }: { item: Choice; stepKey: 
     <div className="question">
       <Options item={item} picked={choice} onPick={setPicked} reveal={done} disabled={done} />
       {!done && <button className="primary" disabled={picked === undefined}
-        onClick={() => updateStep(stepKey, { done: true, picked, ok: picked === item.answer })}>
+        onClick={() => save({ type: "answer", key: stepKey, picked, ok: picked === item.answer })}>
         {predict ? "Lock in my prediction" : "Check my answer"}</button>}
       <div aria-live="polite">{done && <div className="why">
         <p><b>{record!.ok ? "Correct." : predict ? "Not quite. That's what predictions are for." : "Not this time."}</b></p>
@@ -67,6 +67,7 @@ export function ExplainStep({ item, stepKey }: { item: Explain; stepKey: string 
   const record = progress?.steps[stepKey];
   const text = progress?.drafts[stepKey] ?? "";
   const done = !!record?.done;
+  const mark = (t: number[]) => save({ type: "answer", key: stepKey, ticks: t, ok: t.length === item.rubric.length });
   const marked = done ? record!.ticks ?? [] : ticks;
   return (
     <div className="question">
@@ -76,8 +77,8 @@ export function ExplainStep({ item, stepKey }: { item: Explain; stepKey: string 
         <button className="primary" disabled={text.trim().length < 40} onClick={() => setCompare(true)}>Compare with a strong answer</button>
         {text.trim().length < 40 && <span className="note">Write at least a sentence first.</span>}
       </>}
-      {(compare || done) && <RubricMarks item={item} ticks={marked} onChange={(t) => (done ? updateStep(stepKey, { ticks: t, ok: t.length === item.rubric.length }) : setTicks(t))} />}
-      {compare && !done && <button className="primary" onClick={() => updateStep(stepKey, { done: true, ticks, ok: ticks.length === item.rubric.length })}>Save my marks</button>}
+      {(compare || done) && <RubricMarks item={item} ticks={marked} onChange={(t) => (done ? mark(t) : setTicks(t))} />}
+      {compare && !done && <button className="primary" onClick={() => mark(ticks)}>Save my marks</button>}
       {done && <p className="status">{marked.length} of {item.rubric.length} points, marked by you</p>}
     </div>
   );

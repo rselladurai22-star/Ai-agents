@@ -3,9 +3,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { useProgress } from "@/lib/progress";
-import { type PartOutline, partDone } from "@/lib/status";
+import { type LessonOutline, partDone } from "@/lib/status";
 
-export function LessonNav({ base, parts }: { base: string; parts: PartOutline[] }) {
+export function LessonNav({ base, lesson }: { base: string; lesson: LessonOutline }) {
   const path = usePathname();
   const p = useProgress();
   const nav = useRef<HTMLElement>(null);
@@ -21,8 +21,8 @@ export function LessonNav({ base, parts }: { base: string; parts: PartOutline[] 
     <nav ref={nav} className="lesson-nav" aria-label="Parts of this lesson">
       <ul>
         {item(base, "Overview", "")}
-        {parts.map((x) => { const d = p && partDone(p, x); return item(`${base}/${x.slug}`, x.title, d ? `${d.done}/${d.of}` : ""); })}
-        {item(`${base}/evaluation`, "Evaluation", p?.evals.some((e) => e.passed) ? "Passed" : "")}
+        {lesson.parts.map((x) => { const d = p && partDone(p, x); return item(`${base}/${x.slug}`, x.title, d ? `${d.done}/${d.of}` : ""); })}
+        {item(`${base}/evaluation`, "Evaluation", p?.evals.some((e) => e.passed && e.lesson === lesson.number) ? "Passed" : "")}
       </ul>
     </nav>
   );

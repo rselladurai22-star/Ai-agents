@@ -1,9 +1,11 @@
 title: Seeing and testing it
 label: Section 5
+skill: tracing
 minutes: 75
 summary: Record each step so failures can be found, and write tests that catch wrong answers.
 steps:
   - kind: predict
+    id: 5-see-and-test-0
     phase: Problem
     title: "\"It gave me the wrong date\""
     body: |
@@ -73,6 +75,7 @@ steps:
   - kind: code
     phase: Break it
     id: s5-break
+    dimension: debugging
     title: The test that approves a wrong answer
     body: |
       This test is green, and it approves an assistant that says every order was delivered. Order 1042 is **shipped**, with an expected date of **2027-03-14**.
@@ -83,18 +86,21 @@ steps:
       - "Check for the right status and the right date."
       - "Also check that a wrong status, such as `delivered`, is absent."
   - kind: quiz
+    id: 5-see-and-test-4
     phase: Section check
     body: "Trace: the customer asks about 1042, the call has `order_id: 1042`, the result says `shipped`, and the answer says \"processing\". Where do you look?"
     options: ["The tool description", "The database", "How the result is presented to the model"]
     answer: 2
     why: "Everything up to the result is right, so the first wrong step is the answer. Check the result's format, its field names and the instructions."
   - kind: quiz
+    id: 5-see-and-test-5
     phase: Section check
     body: "All tests pass with the simulated model. What have you shown?"
     options: ["The assistant gives good answers to customers", "Your code handles the conversation and failures correctly", "A real model will choose the right tool"]
     answer: 1
     why: "The simulator tests your code. How a real model behaves needs its own evaluation."
   - kind: explain
+    id: 5-see-and-test-6
     phase: Section check
     body: "Name one thing you would record in a trace beyond today's four steps, and one thing you would deliberately leave out. Give a reason for each."
     model: "I would add the time each step took, because slow answers are otherwise impossible to explain. I would leave out the customer's address, because many people can read logs and nobody needs it to debug a lookup."

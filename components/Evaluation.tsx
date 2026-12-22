@@ -1,9 +1,9 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { type EvalScore, getProgress, update, useProgress } from "@/lib/progress";
+import { getProgress, record, setExam, setStored, useProgress } from "@/lib/progress";
 import { runTests } from "@/lib/runner";
-import type { Lesson } from "@/lib/types";
+import type { EvalScore, Lesson } from "@/lib/types";
 import { CodeStep } from "./CodeStep";
 import { Html } from "./Html";
 import { Options, RubricMarks } from "./Steps";
@@ -17,9 +17,10 @@ const PARTS = [
   { key: "quiz", name: "Questions", practise: ["Practice set", "practice"] },
 ] as const;
 
-export function Evaluation({ evaluation, base }: { evaluation: Lesson["evaluation"]; base: string }) {
+export function Evaluation({ lesson, evaluation, base }: { lesson: number; evaluation: Lesson["evaluation"]; base: string }) {
   const p = useProgress();
-  const exam = p?.exam;
+  const exam = p?.exam?.lesson === lesson ? p.exam : null;
+  const evals = p?.evals.filter((e) => e.lesson === lesson) ?? [];
   const version = evaluation.versions.find((v) => v.id === exam?.version);
   const [now, setNow] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -31,12 +32,12 @@ export function Evaluation({ evaluation, base }: { evaluation: Lesson["evaluatio
   const submit = useCallback(async () => {
     const { exam, drafts } = getProgress();
     const v = evaluation.versions.find((x) => x.id === exam?.version);
-    if (!exam || !v || exam.submitted || submitting.current) return;
+    if (!exam || exam.lesson !== lesson || !v || exam.submitted || submitting.current) return;
     submitting.current = true;
     setBusy(true);
     setProblem("");
     const grade = async (c: typeof v.build) => {
-      try { return await runTests(drafts[`exam:${c.id}`] ?? c.starter, c.tests); }
+      try { return await runTests(drafts[`exam:${c.key}`] ?? c.starter, c.tests); }
       catch (e) {
         // An endless loop is a failed answer. Python failing to load is our problem, not theirs.
         if (!(e as Error).message.startsWith("Stopped")) throw e;
@@ -48,18 +49,18 @@ export function Evaluation({ evaluation, base }: { evaluation: Lesson["evaluatio
       const debug = await grade(v.debug);
       const share = (r: { ok: boolean }[]) => r.filter((x) => x.ok).length / r.length;
       const all = [...build, ...debug];
-      update((s) => ({ ...s, exam: { ...exam, submitted: true, result: {
-        version: v.id, at: Date.now(), build: share(build),
+      setExam({ ...exam, submitted: true, result: {
+        lesson, version: v.id, at: Date.now(), build: share(build),
         debug: share(debug) * 0.7 + (exam.cause === v.cause.answer ? 0.3 : 0),
         quiz: v.quiz.filter((q, i) => exam.quiz[i] === q.answer).length / v.quiz.length,
         access: all.every((t) => t.ok || !t.name.startsWith("test_access")),
         failed: all.filter((t) => !t.ok).map((t) => t.label),
-      } } }));
+      } });
       window.scrollTo(0, 0);
     } catch (e) { setProblem((e as Error).message); }
     submitting.current = false;
     setBusy(false);
-  }, [evaluation]);
+  }, [evaluation, lesson]);
 
   const running = !!exam && !exam.submitted;
   useEffect(() => {
@@ -75,13 +76,13 @@ export function Evaluation({ evaluation, base }: { evaluation: Lesson["evaluatio
   if (!p) return <p className="note">Loading…</p>;
 
   function start() {
-    const last = p!.evals.at(-1)?.version;
+    const last = evals.at(-1)?.version;
     const i = evaluation.versions.findIndex((v) => v.id === last);
     const v = evaluation.versions[(i + 1) % evaluation.versions.length];
     setTicks({});
-    update((s) => {
+    setStored((s) => {
       const drafts = Object.fromEntries(Object.entries(s.drafts).filter(([k]) => !k.startsWith("exam:")));
-      return { ...s, drafts, exam: { version: v.id, startedAt: Date.now(), quiz: {}, explain: {} } };
+      return { ...s, drafts, exam: { lesson, version: v.id, startedAt: Date.now(), quiz: {}, explain: {} } };
     });
     window.scrollTo(0, 0);
   }
@@ -94,13 +95,14 @@ export function Evaluation({ evaluation, base }: { evaluation: Lesson["evaluatio
     const total = PARTS.reduce((sum, x) => sum + parts[x.key] * WEIGHTS[x.key], 0);
     // Rounded first, so 80% on screen is always 80% for the rule.
     const score: EvalScore = { ...r, explain, total, passed: Math.round(total * 100) >= 80 && Object.values(parts).every((x) => Math.round(x * 100) >= 60) && r.access };
-    update((s) => ({ ...s, exam: null, evals: [...s.evals, score] }));
+    setExam(null);
+    record({ type: "eval", score });
     window.scrollTo(0, 0);
   }
 
   // 1. Before starting, or looking at the last result
   if (!exam || !version) {
-    const last = p.evals.at(-1);
+    const last = evals.at(-1);
     return (
       <>
         {last && (
@@ -147,7 +149,7 @@ export function Evaluation({ evaluation, base }: { evaluation: Lesson["evaluatio
 
   // 3. In progress
   const minutes = Math.max(0, Math.floor(left / 60_000)), seconds = Math.max(0, Math.floor(left / 1000) % 60);
-  const set = (change: Partial<typeof exam>) => update((s) => ({ ...s, exam: { ...s.exam!, ...change } }));
+  const set = (change: Partial<typeof exam>) => setExam({ ...getProgress().exam!, ...change });
   const blank = version.quiz.length - Object.keys(exam.quiz).length + (exam.cause === undefined ? 1 : 0) + version.explain.filter((_, i) => !exam.explain[i]?.trim()).length;
   return (
     <>

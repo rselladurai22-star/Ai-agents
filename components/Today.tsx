@@ -1,0 +1,75 @@
+"use client";
+import Link from "next/link";
+import { when } from "@/lib/dates";
+import { type DueReview, type SkillOutline, passedEvaluation, planReviews } from "@/lib/learning";
+import { setStored, useProgress, useToday } from "@/lib/progress";
+import { type LessonOutline, nextPart, partDone } from "@/lib/status";
+
+const LENGTHS = [30, 60, 120];
+
+export function Today({ skills, lessons }: { skills: SkillOutline[]; lessons: LessonOutline[] }) {
+  const p = useProgress(), today = useToday();
+  if (!p) return <p className="note">Loading your plan…</p>;
+
+  const { now, later, doneToday } = planReviews(p, skills, today, p.minutes);
+  const reviewMinutes = now.reduce((sum, r) => sum + r.minutes, 0);
+  const upcoming = skills.filter((k) => p.reviews[k.id]?.due > today).sort((a, b) => p.reviews[a.id].due.localeCompare(p.reviews[b.id].due));
+
+  const lesson = lessons.find((l) => nextPart(p, l) || !passedEvaluation(p, l.number));
+  const part = lesson && nextPart(p, lesson);
+  const done = part && partDone(p, part);
+  const left = Math.max(0, p.minutes - reviewMinutes);
+
+  return (
+    <>
+      <fieldset className="lengths">
+        <legend>How long do you have?</legend>
+        {LENGTHS.map((m) => (
+          <label key={m}><input type="radio" name="length" checked={p.minutes === m} onChange={() => setStored((s) => ({ ...s, minutes: m }))} />{m < 60 ? `${m} minutes` : m === 60 ? "1 hour" : `${m / 60} hours`}</label>
+        ))}
+      </fieldset>
+
+      {now.length > 0 && (
+        <section className="panel" id="reviews">
+          <h2>Review first: about {reviewMinutes} minutes</h2>
+          <ReviewList items={now} />
+          <Link className="button primary" href="/review">{now.some((r) => r.review.round.length) ? "Continue your reviews" : "Start your reviews"}</Link>
+          {later.length > 0 && <p className="note">{later.length} more can wait until another day. That leaves time for new work.</p>}
+        </section>
+      )}
+      {now.length === 0 && (doneToday > 0 || later.length > 0) && (
+        <section className="panel" id="reviews">
+          <h2>Reviews are done for today</h2>
+          {later.length > 0
+            ? <p>{later.length} more {later.length === 1 ? "is" : "are"} due and can wait. <Link href="/review?all">Do {later.length === 1 ? "it" : "them"} now</Link> if you would rather.</p>
+            : <p>Nothing else is due.</p>}
+        </section>
+      )}
+
+      <section className="panel" id="work">
+        {part && done ? <>
+          <h2>{`${now.length ? "Then " : ""}${done.done ? "carry on with" : "start"} “${part.title}”`.replace(/^./, (c) => c.toUpperCase())}</h2>
+          <p>{part.summary}</p>
+          <p className="note">Lesson {lesson.number}. {done.done ? `${done.done} of ${done.of} steps done.` : `${done.of} steps, about ${part.minutes} minutes in all.`}{now.length > 0 && ` You have about ${left} minutes for it today.`}</p>
+          <Link className={`button ${now.length ? "" : "primary"}`} href={`/lessons/${lesson.number}/${part.slug}`}>{done.done ? "Carry on" : "Start"}</Link>
+        </> : lesson ? <>
+          <h2>{now.length ? "Then " : ""}{p.evals.some((e) => e.lesson === lesson.number) ? (now.length ? "retake" : "Retake") : now.length ? "take" : "Take"} the Lesson {lesson.number} evaluation</h2>
+          <p>You have done every part of this lesson. The evaluation takes {lesson.evalMinutes} minutes in one sitting.</p>
+          <Link className={`button ${now.length ? "" : "primary"}`} href={`/lessons/${lesson.number}/evaluation`}>Go to the evaluation</Link>
+        </> : <>
+          <h2>You have finished every lesson that is ready</h2>
+          <p>Reviews will keep coming back, further apart each time, to check that it lasts.</p>
+        </>}
+      </section>
+
+      <h2>Coming up</h2>
+      {upcoming.length > 0
+        ? <ul className="plain">{upcoming.map((k) => <li key={k.id}><span>{k.name}</span><span className="note">{when(p.reviews[k.id].due, today)}</span></li>)}</ul>
+        : <p>{now.length + later.length > 0 ? "Finish a review to see when it comes back." : "Finish a section, and its first review appears here for the next day. After that it returns after 3, 7, 14 and 30 days if you get it right."}</p>}
+    </>
+  );
+}
+
+function ReviewList({ items }: { items: DueReview[] }) {
+  return <ul className="plain">{items.map((r) => <li key={r.skill.id}><span><b>{r.skill.name}</b><br />{r.reason}</span><span className="note">{r.minutes} min</span></li>)}</ul>;
+}

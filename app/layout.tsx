@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import Link from "next/link";
+import { Frame } from "@/components/Frame";
+import { getSkills } from "@/lib/course";
 import "@fontsource/ibm-plex-sans/400.css";
 import "@fontsource/ibm-plex-sans/600.css";
 import "@fontsource/ibm-plex-mono/400.css";
@@ -16,7 +17,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <html lang="en">
       <body>
         <a className="skip" href="#main">Skip to content</a>
-        <header className="top"><Link href="/">Agentic AI Engineer</Link></header>
+        <Frame skills={getSkills()} />
         {children}
       </body>
     </html>

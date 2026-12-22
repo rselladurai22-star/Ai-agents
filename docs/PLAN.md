@@ -1,6 +1,6 @@
 # Agentic AI Engineer: course website plan
 
-Status: step 1 of section 8 (Lesson 1) is built and automatically tested. It still needs a trial by a real learner.
+Status: steps 1 and 2 of section 8 (Lesson 1, then accounts and spaced reviews) are built and automatically tested. They still need a trial by a real learner.
 
 ## 1. What we are building
 
@@ -229,7 +229,7 @@ Pass is 80% overall with no part below 60%, and the access test must pass. Anyth
 
 A replacement project tests the same skills with the same acceptance criteria. Only the domain and data change.
 
-**Review schedule.** 1, 3, 7, 14, then 30 days. Pass without help: move to the next interval. Pass with help: repeat the interval. Fail: return to 1 day and diagnose. Each review uses a new situation.
+**Review schedule.** 1, 3, 7, 14, then 30 days. Pass without help: move to the next interval. Pass with help: repeat the interval. Fail: return to 1 day and diagnose. Each review uses a new situation. The 1- and 3-day reviews ask two recall questions, the 7-day one asks two diagnosis questions, the 14-day one is a coding task, and the 30-day one asks two design questions. A skill's first review is due the day after its section is finished. The rules are in `lib/learning.ts`.
 
 **Today's session.** Due reviews first, capped at about a quarter of the session, then unfinished work, then the next section or lesson whose prerequisites are met.
 

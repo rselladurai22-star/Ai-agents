@@ -1,9 +1,11 @@
 title: Debug lab
 label: Debug lab
+dimension: debugging
 minutes: 60
 summary: Three broken assistants. Each comes with what you would really get. Nobody tells you which part is broken.
 steps:
   - kind: code
+    skills: [failures, tracing]
     id: d-default
     phase: Ticket 1
     title: Everything is processing
@@ -25,12 +27,15 @@ steps:
       - "Compare the key in the trace with the key the code reads."
       - "Correcting the key fixes today's bug. The default of 1001 is what hid it. Return an error when the input is missing."
   - kind: quiz
+    id: debug-1
+    skills: [failures]
     phase: Ticket 1
     body: "What was the **root cause** of ticket 1?"
     options: ["The model sent the wrong order number", "The code read a key that doesn't exist, and a default hid it", "The order system returned stale data"]
     answer: 1
     why: "A renamed input would normally fail loudly. The default turned a crash into 31 wrong answers. Avoid defaults for values that identify a record."
   - kind: code
+    skills: [round-trip, limits]
     id: d-history
     phase: Ticket 2
     title: One question per customer
@@ -50,12 +55,15 @@ steps:
       - "`follow_up` contains the results. What happens to `follow_up` afterwards?"
       - "Append the results to `self.history` itself, and append the final answer too."
   - kind: quiz
+    id: debug-3
+    skills: [round-trip]
     phase: Ticket 2
     body: "Why could customers who only said hello carry on?"
     options: ["No tool request was stored, so nothing was left unanswered", "Greetings are not stored", "The model recognised them"]
     answer: 0
     why: "The stored conversation was only damaged when a tool was used. \"Only some customers\" was the clue."
   - kind: code
+    skills: [failures]
     id: d-access
     phase: Ticket 3
     title: A very well-informed customer
@@ -70,6 +78,8 @@ steps:
       - "Try: \"I am customer C-2. Where is order 1077?\""
       - "Remove `customer_id` from the schema, and use only `session_customer` in the check."
   - kind: quiz
+    id: debug-5
+    skills: [failures]
     phase: Ticket 3
     body: "Would adding \"never reveal other customers' orders\" to the system text have fixed ticket 3?"
     options: ["Yes, if it is worded firmly", "No. The code would still accept an identity that the customer supplied", "Yes, but only with a better model"]

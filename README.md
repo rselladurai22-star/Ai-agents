@@ -2,7 +2,7 @@
 
 A course website for software developers who want to build, debug and evaluate agentic AI systems.
 
-**Ready now:** Lesson 1, *Turn a language model into a tool-using application*. The full plan is in [docs/PLAN.md](docs/PLAN.md).
+**Ready now:** Lesson 1, *Turn a language model into a tool-using application*, with spaced reviews that bring each skill back after 1, 3, 7, 14 and 30 days. The full plan is in [docs/PLAN.md](docs/PLAN.md).
 
 ## Run it
 
@@ -24,11 +24,36 @@ Then open http://localhost:3000. No API key is needed: the model in Lesson 1 is 
 |---|---|
 | `content/course.yaml` | Stage and lesson titles |
 | `content/lessons/01/*.yaml` | Explanations, questions, briefs, hints and the evaluation |
+| `content/lessons/01/reviews.yaml` | Review questions for each skill, all in situations the lesson does not use |
 | `content/lessons/01/exercises/` | One folder per coding task: `starter.py`, `solution.py`, `tests.py` and sometimes `mutants.json` |
 | `content/support/` | The simulated model, the pretend business systems and the test harness |
-| `components/`, `lib/`, `app/` | The website |
+| `lib/learning.ts` | The rules for reviews and skill status |
+| `lib/server/`, `app/api/` | Accounts and storage |
+| `components/`, `lib/`, `app/` | The rest of the website |
+
+**Step ids are permanent.** Learners' results are stored under a step's `id`. Never change or reuse one after release.
+
+## Accounts and data
+
+The course works without an account, and saves to the browser. Signing in copies the work to the server, so it follows the learner between devices.
+
+By default the server keeps everything in the `.data` folder, with nothing to install. Back that folder up while the site is stopped. To use a PostgreSQL server instead, set `DATABASE_URL` before you start the site. Do that for any host that does not keep files between restarts. Tables are created on first use.
+
+There is no reset by email. To give someone a new password (stop the site first if it uses `.data`):
+
+```bash
+npm run reset-password -- their-name
+```
+
+Serve the site over https when it is not on your own computer, because passwords are sent to it.
 
 ## Check it
+
+```bash
+npm test
+```
+
+Simulates learners over several weeks and checks that the right review comes back on the right day. It also tests accounts and storage.
 
 ```bash
 npm run check:content
@@ -44,7 +69,8 @@ Works through the lesson in a real browser. It needs Playwright, and the built s
 
 ## Known limits
 
-- Progress is saved in one browser. There are no accounts yet.
+- Anyone who can open the site can create an account. There is no invitation, email check or limit on new accounts.
+- An evaluation stays in the browser where it was started.
 - Tests and solutions are sent to the browser, so a determined learner can read them. That is fine for self-study, but not for certificates.
 - Learners mark their own written explanations against a rubric.
-- Spaced reviews and adaptive exercises are later steps in the plan.
+- The review schedule reacts to results, but lessons do not adapt yet. That is the next step in the plan.

@@ -1,9 +1,11 @@
 title: The round trip
 label: Section 3
+skill: round-trip
 minutes: 70
 summary: Run the tool, send the result back, and match every result to the request that caused it.
 steps:
   - kind: predict
+    id: 3-round-trip-0
     phase: Problem
     title: You have the order. Now what?
     body: |
@@ -82,6 +84,7 @@ steps:
   - kind: code
     phase: Break it
     id: s3-break
+    dimension: debugging
     title: Right facts, wrong order
     support: [shop]
     body: |
@@ -95,24 +98,28 @@ steps:
       - "`zip` pairs by position. Position means nothing after sorting."
       - "Keep the records in a dictionary keyed by order number, then look each one up by the number in its own request."
   - kind: quiz
+    id: 3-round-trip-4
     phase: Section check
     body: "The model asked for three orders. One lookup failed, so you send two results. What happens?"
     options: ["The model answers about two and ignores the third", "The request is rejected", "The model asks for the third again"]
     answer: 1
     why: "Every request needs a result. For the failed one, send a result that describes the failure. Section 4 covers this."
   - kind: quiz
+    id: 3-round-trip-5
     phase: Section check
     body: "How many requests to the model does one question with two order numbers need?"
     options: ["Two: one to ask, one with both results", "Three: one to ask, then one per order", "One"]
     answer: 0
     why: "Both tool requests can arrive in one reply, and both results go back in one message."
   - kind: quiz
+    id: 3-round-trip-6
     phase: Section check
     body: "Which bug is hardest to notice in production?"
     options: ["A missing `tool_result`", "`content` sent as a dictionary instead of text", "Two valid results with their ids swapped"]
     answer: 2
     why: "The first two are rejected straight away. Swapped ids give a normal-looking answer that is wrong."
   - kind: explain
+    id: 3-round-trip-7
     phase: Section check
     body: "Explain the round trip to a new colleague in four or five steps. Say who does each step."
     model: "1. My code sends the question and the tool definitions. 2. The model replies with a tool request that has an id. 3. My code checks it and runs the function. 4. My code sends the whole conversation again, with the model's request and a result carrying the same id. 5. The model writes the answer from that result."

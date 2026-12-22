@@ -2,6 +2,7 @@
 //   npm run build && npm start      then      npm run check:browser
 import { mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
+const YAML = createRequire(import.meta.url)("yaml");
 const { chromium } = createRequire(import.meta.url)("playwright");
 
 const site = process.env.SITE ?? "http://localhost:3000";
@@ -11,18 +12,22 @@ const file = (id, name) => readFileSync(`${dir}/${id}/${name}.py`, "utf8");
 let failures = 0;
 const check = (name, ok, extra = "") => { if (!ok) failures++; console.log(`${ok ? "ok  " : "FAIL"} ${name} ${ok ? "" : extra}`); };
 
+/** Waits for something to appear, because pages draw a moment after they open. */
+const seen = (locator) => locator.waitFor({ timeout: 8000 }).then(() => true, () => false);
 const browser = await chromium.launch();
 const errors = [];
+// The browser logs every refused request. These are refused on purpose.
+const expected = ["status of 401", "status of 409", "ERR_INTERNET_DISCONNECTED"];
 
 /** A separate learner with their own saved progress. */
 async function learner() {
   const context = await browser.newContext({ viewport: { width: 1360, height: 900 } });
   const page = await context.newPage();
   page.on("pageerror", (e) => errors.push(String(e)));
-  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  page.on("console", (m) => m.type() === "error" && !expected.some((e) => m.text().includes(e)) && errors.push(m.text()));
   page.on("dialog", (d) => d.accept());
   const shot = async (name) => { if (shots) { mkdirSync(shots, { recursive: true }); await page.screenshot({ path: `${shots}/${name}.png`, fullPage: true }); } };
-  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("course-progress-v1")));
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("course-progress-v2")));
   const open = (part) => page.goto(`${site}/lessons/1${part ? `/${part}` : ""}`);
   const type = async (id, code) => {
     await page.locator(`#${id} .cm-content`).click();
@@ -63,37 +68,37 @@ async function exercises({ page, shot, saved, open, type, press }) {
 async function sectionOne({ page, shot, saved, open, type, press }) {
   // 2. A learner works through Section 1
   await open();
-  check("overview starts as not started", await page.getByText("Not started").isVisible());
+  check("overview starts as not started", await seen(page.getByText("Not started")));
   await open("1-cannot-know");
   await page.locator(".option").nth(0).click();
   await page.getByRole("button", { name: "Lock in my prediction" }).click();
-  check("prediction shows the explanation", await page.getByText("Not quite.").isVisible());
+  check("prediction shows the explanation", await seen(page.getByText("Not quite.")));
   await press("s1-build", "Check");
-  check("unfinished code fails", await page.locator("#s1-build .tests .bad").first().isVisible());
+  check("unfinished code fails", await seen(page.locator("#s1-build .tests .bad").first()));
   await type("s1-build", file("s1-build", "solution"));
   await press("s1-build", "Run");
-  check("run shows output", await page.locator("#s1-build .output").getByText("Good news!").first().isVisible());
-  check("run shows the conversation", await page.locator("#s1-build .lanes .got").isVisible());
+  check("run shows output", await seen(page.locator("#s1-build .output").getByText("Good news!").first()));
+  check("run shows the conversation", await seen(page.locator("#s1-build .lanes .got")));
   await press("s1-build", "Check");
-  check("solution passes without help", await page.locator("#s1-build").getByText("Passed without help").isVisible());
+  check("solution passes without help", await seen(page.locator("#s1-build").getByText("Passed without help")));
   await page.locator("#s1-break").getByRole("button", { name: /Show a hint/ }).click();
   await type("s1-break", file("s1-break", "solution"));
   await press("s1-break", "Check");
-  check("a hint is recorded as help", await page.locator("#s1-break").getByText("Passed with help").isVisible());
+  check("a hint is recorded as help", await seen(page.locator("#s1-break").getByText("Passed with help")));
   await type("s1-check", "while True:\n    pass\n");
   await press("s1-check", "Run");
-  check("an endless loop is stopped", await page.locator("#s1-check").getByText("Stopped after 10 seconds").isVisible());
+  check("an endless loop is stopped", await seen(page.locator("#s1-check").getByText("Stopped after 10 seconds")));
   await type("s1-check", "print(1/0)");
   await press("s1-check", "Run");
-  check("Python restarts and shows the line of an error", await page.locator("#s1-check").getByText("Line 1: ZeroDivisionError").isVisible());
+  check("Python restarts and shows the line of an error", await seen(page.locator("#s1-check").getByText("Line 1: ZeroDivisionError")));
   await page.locator("textarea").fill("The instruction makes it less likely but the model still has no order data.");
   await page.getByRole("button", { name: "Compare with a strong answer" }).click();
   await page.locator(".why input[type=checkbox]").first().check();
   await page.getByRole("button", { name: "Save my marks" }).click();
-  check("explanation is marked", await page.getByText("1 of 3 points, marked by you").isVisible());
+  check("explanation is marked", await seen(page.getByText("1 of 3 points, marked by you")));
   await shot("section-1");
   await page.reload();
-  check("progress and code survive a reload", await page.locator("#s1-check .cm-content").getByText("1/0").isVisible());
+  check("progress and code survive a reload", await seen(page.locator("#s1-check .cm-content").getByText("1/0")));
 }
 
 async function projectsAndEvaluation({ page, shot, saved, open, type, press }) {
@@ -102,27 +107,27 @@ async function projectsAndEvaluation({ page, shot, saved, open, type, press }) {
   for (let i = 0; i < 3; i++) await press("s4-check", "Check");
   await page.locator("#s4-check").getByRole("button", { name: "Show the solution" }).click();
   await press("s4-check", "Check");
-  check("using the solution counts as help", await page.locator("#s4-check").getByText("Passed with help").isVisible());
+  check("using the solution counts as help", await seen(page.locator("#s4-check").getByText("Passed with help")));
 
   // 4. Projects
   await open("projects");
-  check("Project B offers a way out", await page.locator("#project-b").getByText("Not getting anywhere?").isVisible());
+  check("Project B offers a way out", await seen(page.locator("#project-b").getByText("Not getting anywhere?")));
   await type("project-b", file("project-b", "solution"));
   await press("project-b", "Run");
   await shot("projects");
   await press("project-b", "Check");
-  check("Project B passes", await page.locator("#project-b").getByText("Passed without help").isVisible());
+  check("Project B passes", await seen(page.locator("#project-b").getByText("Passed without help")));
 
   // 5. Evaluation: fail version A, then pass version B
   await open("evaluation");
   await page.getByRole("button", { name: "Start the evaluation" }).click();
-  check("the clock runs", await page.getByText(/59:\d\d left|60:00 left/).isVisible());
+  check("the clock runs", await seen(page.getByText(/59:\d\d left|60:00 left/)));
   await page.waitForTimeout(500);
   await shot("evaluation");
   await page.getByRole("button", { name: "Submit" }).click();
   await page.getByText("Mark your explanations").waitFor({ timeout: 60000 });
   await page.getByRole("button", { name: "See my result" }).click();
-  check("an empty attempt does not pass", await page.getByText(/Not passed yet/).isVisible());
+  check("an empty attempt does not pass", await seen(page.getByText(/Not passed yet/)));
   await shot("result");
   await page.getByRole("button", { name: "Start the other version" }).click();
   await type("eval-b-build", file("eval-b-build", "solution"));
@@ -137,18 +142,18 @@ async function projectsAndEvaluation({ page, shot, saved, open, type, press }) {
   await page.getByText("Mark your explanations").waitFor({ timeout: 60000 });
   for (const b of await page.locator(".why input").all()) await b.check();
   await page.getByRole("button", { name: "See my result" }).click();
-  check("a full attempt passes with 100%", await page.getByText("Passed: 100%").isVisible(), await page.locator(".panel").innerText().catch(() => ""));
+  check("a full attempt passes with 100%", await seen(page.getByText("Passed: 100%")), await page.locator(".panel").innerText().catch(() => ""));
   await open();
-  check("the lesson is now demonstrated", await page.getByText("Demonstrated", { exact: true }).isVisible());
+  check("the lesson is now demonstrated", await seen(page.getByText("Demonstrated", { exact: true })));
   await shot("overview");
 
   // 6. Time runs out while the page is closed
   await open("evaluation");
   await page.getByRole("button", { name: "Start the other version" }).click();
   await page.evaluate(() => {
-    const s = JSON.parse(localStorage.getItem("course-progress-v1"));
+    const s = JSON.parse(localStorage.getItem("course-progress-v2"));
     s.exam.startedAt -= 61 * 60 * 1000;
-    localStorage.setItem("course-progress-v1", JSON.stringify(s));
+    localStorage.setItem("course-progress-v2", JSON.stringify(s));
   });
   await page.reload();
   await page.getByText("Mark your explanations").waitFor({ timeout: 60000 });
@@ -164,6 +169,13 @@ async function layout({ page, shot, saved, open, type, press }) {
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     check(`no sideways scrolling on a phone: ${part || "overview"}`, wide <= 0, `${wide}px`);
     await shot(`phone-${part || "overview"}`);
+  }
+  for (const path of ["today", "progress", "account"]) {
+    await page.goto(`${site}/${path}`);
+    await page.waitForTimeout(300);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    check(`no sideways scrolling on a phone: ${path}`, wide <= 0, `${wide}px`);
+    await shot(`phone-${path}`);
   }
   await open("3-round-trip");
   await page.locator("#s3-build .cm-editor").scrollIntoViewIfNeeded();
@@ -182,8 +194,166 @@ async function layout({ page, shot, saved, open, type, press }) {
   await shot("section-2");
 }
 
-// The four journeys do not depend on each other, so they run at the same time.
-await Promise.all([exercises, sectionOne, projectsAndEvaluation, layout].map(async (journey) => {
+const lessonFile = (name) => YAML.parse(readFileSync(`content/lessons/01/${name}.yaml`, "utf8"));
+/** Results as if these sections had been finished on this day. */
+const finishedSections = (day, ...names) => names.flatMap((n) => lessonFile(n).steps).filter((s) => s.kind !== "read" && !s.optional)
+  .map((s, i) => ({ id: `seed-${day}-${s.id}`, at: Date.parse(day) + i, day, type: s.kind === "code" ? "check" : "answer", key: `1:${s.id}`, ok: true }));
+const seed = (page, events) => page.evaluate((events) => localStorage.setItem("course-progress-v2", JSON.stringify({ events, unsent: events.map((e) => e.id) })), events);
+
+async function reviews({ page, shot, saved, type, press }) {
+  // 8. The right review on the right day
+  const bank = lessonFile("reviews");
+  const main = page.locator("#main");
+  const go = async (day, path = "/today") => { await page.clock.setSystemTime(new Date(`${day}T09:00:00`)); await page.goto(site + path); await main.getByText(/^Loading/).waitFor({ state: "detached" }); };
+  const dueCount = async () => Number.parseInt((await page.locator(".count").count()) ? await page.locator(".count").innerText() : "0");
+  /** Answers the question on screen and returns its item. */
+  const answerOne = async (right = true) => {
+    const text = await main.locator("legend").innerText();
+    const item = bank.flatMap((k) => k.items.map((i) => ({ ...i, skill: k.id }))).find((i) => i.options && text.replace(/\W+/g, "").startsWith(i.body.replace(/```(text)?/g, "").replace(/\W+/g, "").slice(0, 60)));
+    if (!item) throw new Error(`unknown question: ${text}`);
+    await main.locator(".option").nth(right ? item.answer : (item.answer + 1) % 3).click();
+    await main.getByRole("button", { name: "Check my answer" }).click();
+    return item;
+  };
+  const carryOn = () => main.getByRole("button", { name: /Next question|Finish/ }).click();
+
+  await go("2027-03-01");
+  check("a new learner is sent to Section 1", await seen(main.getByText("Start “What a model cannot know”")));
+  await seed(page, finishedSections("2027-03-01", "1-cannot-know", "2-describe"));
+  await go("2027-03-01");
+  check("nothing is due on the day itself", (await dueCount()) === 0 && await main.getByText("tomorrow").count() === 2);
+  await go("2027-03-02");
+  check("both sections are due the next day", (await dueCount()) === 2);
+  await shot("today");
+  await main.getByRole("link", { name: "Start your reviews" }).click();
+  await page.waitForURL("**/review");
+  await main.getByRole("button", { name: "Check my answer" }).waitFor();
+  const first = await answerOne();
+  check("a right answer explains why", await seen(main.getByText("Correct.", { exact: true })));
+  await page.reload();
+  const second = await answerOne();
+  check("reviews mix the skills, and a reload keeps your place", second.skill !== first.skill && second.id !== first.id);
+  await carryOn();
+  await main.getByRole("button", { name: /Remind me/ }).click();
+  await shot("review");
+  const third = await answerOne();
+  check("the end of a review says when it comes back", await seen(main.getByText(/You used a reminder.*comes back tomorrow/)), await main.innerText());
+  await carryOn();
+  await answerOne();
+  check("a review passed alone comes back in 3 days", await seen(main.getByText(/comes back in 3 days \(Fri,? 5 Mar\)/)), await main.innerText());
+  await carryOn();
+  check("the session ends with the results", await seen(main.getByText("Remembered with a reminder")));
+  await shot("review-done");
+  await go("2027-03-03");
+  check("the next day only the reminded skill is due", (await dueCount()) === 1 && await seen(main.locator("#reviews").getByText(bank.find((k) => k.id === third.skill).name)));
+
+  // A coding review, by moving one skill on to its 14-day review
+  const done = (item, day) => ({ id: `r-${item}`, at: Date.parse(day), day, type: "review", skill: "1:limits", item, ok: true });
+  await seed(page, [...finishedSections("2027-03-01", "1-cannot-know"), done("limits-1", "2027-03-02"), done("limits-2", "2027-03-02"), done("limits-3", "2027-03-05"),
+    done("limits-4", "2027-03-05"), done("limits-7", "2027-03-12"), done("limits-8", "2027-03-12")]);
+  await go("2027-03-25");
+  check("the 14-day review is not early", (await dueCount()) === 0);
+  await go("2027-03-26", "/review");
+  await press("r-limits-1", "Check");
+  await type("r-limits-1", file("r-limits-1", "solution"));
+  await press("r-limits-1", "Check");
+  check("a coding review passes and returns in 30 days", await seen(main.getByText("comes back in 30 days")), await main.innerText());
+  await shot("review-code");
+  await go("2027-03-26", "/progress");
+  check("progress shows how long it lasted", await seen(main.getByText("14 days", { exact: true })));
+  await go("2027-04-25", "/review");
+  await main.getByRole("button", { name: "I don’t know" }).click();
+  await shot("review-missed");
+  await carryOn();
+  await answerOne();
+  await go("2027-04-25", "/progress");
+  check("a missed review shows Needs review", await main.locator(".state.needs-review").count() === 1);
+  await shot("progress");
+}
+
+async function oldProgress({ page, open, saved }) {
+  // 9. Work saved by the first version of the site
+  await open();
+  await page.evaluate(() => {
+    localStorage.clear();
+    localStorage.setItem("course-progress-v1", JSON.stringify({ steps: { "s1-build": { done: true, ok: true, attempts: 2 }, "s1-break": { done: true, attempts: 0, hints: 1, helped: true }, "1-cannot-know-0": { done: true, picked: 0, ok: false } },
+      drafts: { "s1-build": "print('my old code')" }, exam: null, evals: [] }));
+  });
+  await open("1-cannot-know");
+  await page.locator("#s1-build .cm-content").waitFor();
+  check("older progress is carried over", await seen(page.locator("#s1-build").getByText("Passed without help")) && await seen(page.locator("#s1-break").getByText("Passed with help"))
+    && await seen(page.getByText("my old code")) && await seen(page.getByText("Not quite.")));
+}
+
+async function accounts({ page, shot, type, press }) {
+  // 10. One account on two devices
+  const name = `test-${Date.now().toString(36)}`, password = "a long password";
+  const other = await learner();
+  const form = async (p, title, who = name, word = password) => {
+    await p.goto(`${site}/account`);
+    const f = p.locator("form").filter({ has: p.getByRole("heading", { name: title }) });
+    await f.getByLabel("Name").fill(who);
+    await f.getByLabel("Password").fill(word);
+    await f.getByRole("button").click();
+  };
+  const savedText = (p) => p.getByText("Everything is saved to your account.").waitFor({ timeout: 15000 });
+  await page.goto(site);
+  await seed(page, finishedSections("2027-03-01", "1-cannot-know"));
+  await page.goto(`${site}/account`);
+  await shot("account");
+  await form(page, "Create an account");
+  await savedText(page);
+  await form(other.page, "Sign in", name, "the wrong password");
+  check("a wrong password is refused", await other.page.getByText("don't match").waitFor().then(() => true));
+  await form(other.page, "Sign in");
+  await savedText(other.page);
+  await other.page.goto(`${site}/progress`);
+  check("work done before signing up reaches a second device", await seen(other.page.getByText("Practising", { exact: true }).first()));
+  await page.goto(`${site}/lessons/1/2-describe`);
+  await type("s2-build", "# written on the first device");
+  await page.waitForResponse((r) => r.url().endsWith("/api/sync") && r.ok());
+  await other.page.goto(`${site}/lessons/1/2-describe`);
+  check("code follows the learner", await other.page.getByText("written on the first device").waitFor({ timeout: 10000 }).then(() => true, () => false));
+
+  await page.context().setOffline(true);
+  await type("s2-build", "# written offline");
+  await page.getByRole("link", { name: /not synced/ }).waitFor({ timeout: 10000 });
+  await page.context().setOffline(false);
+  await page.getByRole("link", { name, exact: true }).waitFor({ timeout: 10000 });
+  await other.page.reload();
+  check("work done offline is sent later", await other.page.getByText("written offline").waitFor({ timeout: 10000 }).then(() => true, () => false));
+
+  const cookie = (await page.context().cookies()).find((c) => c.name === "session");
+  check("the session cookie is hidden from scripts", cookie.httpOnly && cookie.sameSite === "Lax");
+  const post = (headers) => fetch(`${site}/api/session`, { method: "DELETE", headers: { cookie: `session=${cookie.value}`, ...headers }, body: "{}" });
+  check("requests from other sites are refused", (await post({ origin: "https://evil.example" })).status === 403 && (await post({})).status === 403);
+
+  await page.goto(`${site}/account`);
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("heading", { name: "Create an account" }).waitFor();
+  check("signing out clears this browser", await page.evaluate(() => !localStorage.getItem("course-progress-v2").includes("seed-")));
+  await form(page, "Create an account", `${name}-b`);
+  await savedText(page);
+  await page.goto(`${site}/progress`);
+  await page.locator(".state").first().waitFor();
+  check("the next person starts with nothing", await page.getByText("Not started", { exact: true }).count() === 5);
+  await page.goto(`${site}/account`);
+  await page.getByText("Delete my account", { exact: true }).first().click();
+  await page.getByLabel("Your password").fill(password);
+  await page.getByRole("button", { name: "Delete my account" }).click();
+  await page.getByRole("heading", { name: "Create an account" }).waitFor();
+  await form(page, "Sign in", `${name}-b`);
+  check("a deleted account is gone", await page.getByText("don't match").waitFor().then(() => true));
+  await other.page.goto(`${site}/account`);
+  await savedText(other.page);
+  await other.page.getByText("Delete my account", { exact: true }).first().click();
+  await other.page.getByLabel("Your password").fill(password);
+  await other.page.getByRole("button", { name: "Delete my account" }).click();
+  await other.page.getByRole("heading", { name: "Create an account" }).waitFor();
+}
+
+// The journeys do not depend on each other, so they run at the same time.
+await Promise.all([exercises, sectionOne, projectsAndEvaluation, layout, reviews, oldProgress, accounts].map(async (journey) => {
   try { await journey(await learner()); } catch (e) { check(`${journey.name} finished`, false, String(e)); }
 }));
 check("no errors in the browser console", errors.length === 0, errors.join("\n"));

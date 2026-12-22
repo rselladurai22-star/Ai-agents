@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { getProgress, saveDraft, update, updateStep, useProgress } from "@/lib/progress";
+import { getProgress, record as save, saveDraft, useProgress } from "@/lib/progress";
 import { runCode, runTests } from "@/lib/runner";
 import type { Code, RunResult, TestResult } from "@/lib/types";
 import { Conversation } from "./Conversation";
@@ -10,16 +10,21 @@ import { Html } from "./Html";
 type Output = { run?: RunResult; tests?: TestResult[]; problem?: string };
 const CHECKS_BEFORE_SOLUTION = 3;
 
-/** exam: tests stay hidden and there is no help. Drafts are kept separately. */
-export function CodeStep({ code, exam }: { code: Code; exam?: boolean }) {
+/**
+ * exam: tests stay hidden and there is no help. Drafts are kept separately.
+ * review: the result goes to the review schedule. Each review starts afresh.
+ */
+type Review = { due: string; done: boolean; onResult: (ok: boolean) => void };
+export function CodeStep({ code, exam, review }: { code: Code; exam?: boolean; review?: Review }) {
   const progress = useProgress();
   const [busy, setBusy] = useState("");
   const [out, setOut] = useState<Output>({});
-  const draftKey = exam ? `exam:${code.id}` : code.id;
+  const draftKey = exam ? `exam:${code.key}` : review ? `${code.key}@${review.due}` : code.key;
   if (!progress) return <p className="note">Loading the editor…</p>;
 
   const source = progress.drafts[draftKey] ?? code.starter;
-  const record = progress.steps[code.id] ?? {};
+  const lesson = !exam && !review;
+  const record = (lesson && progress.steps[code.key]) || {};
   const shown = record.hints ?? 0;
   const attempts = record.attempts ?? 0;
 
@@ -33,13 +38,8 @@ export function CodeStep({ code, exam }: { code: Code; exam?: boolean }) {
       else {
         const tests = await runTests(text, code.tests);
         const passed = tests.every((t) => t.ok);
-        const old = getProgress().steps[code.id] ?? {};
-        updateStep(code.id, {
-          attempts: (old.attempts ?? 0) + (passed ? 0 : 1),
-          done: old.done || passed,
-          // "ok" means passed without hints or the solution.
-          ok: old.ok || (passed && !old.helped),
-        });
+        if (lesson) save({ type: "check", key: code.key, ok: passed });
+        else if (review && passed && !review.done) review.onResult(true);
         setOut({ tests });
       }
     } catch (e) { setOut({ problem: (e as Error).message }); }
@@ -48,12 +48,12 @@ export function CodeStep({ code, exam }: { code: Code; exam?: boolean }) {
 
   function showSolution() {
     if (!confirm("Show the solution? It replaces your code, and this task will be recorded as completed with help.")) return;
-    updateStep(code.id, { helped: true });
+    save({ type: "solution", key: code.key });
     saveDraft(draftKey, code.solution);
   }
   function reset() {
     if (!confirm("Go back to the starter code? Your changes to this task will be lost.")) return;
-    update((p) => { const { [draftKey]: _, ...drafts } = p.drafts; return { ...p, drafts }; });
+    saveDraft(draftKey, null);
     setOut({});
   }
 
@@ -65,23 +65,23 @@ export function CodeStep({ code, exam }: { code: Code; exam?: boolean }) {
     <div className="code-step" id={code.id}>
       <div className="brief">
         <h3>{code.title}</h3>
-        {!exam && record.done && <p className="status good">{record.ok ? "Passed without help" : "Passed with help"}</p>}
+        {record.done && <p className="status good">{record.ok ? "Passed without help" : "Passed with help"}</p>}
         <Html html={code.body} />
-        {!exam && code.hints.length > 0 && (
+        {lesson && code.hints.length > 0 && (
           <div className="help">
             {shown > 0 && <ol>{code.hints.slice(0, shown).map((h, i) => <li key={i}><Html html={h} inline /></li>)}</ol>}
             {shown < code.hints.length && (
-              <button className="quiet" onClick={() => updateStep(code.id, { hints: shown + 1, helped: true })}>
+              <button className="quiet" onClick={() => save({ type: "hint", key: code.key })}>
                 {shown ? "Show another hint" : "Show a hint"} ({shown + 1} of {code.hints.length})
               </button>
             )}
           </div>
         )}
-        {!exam && code.stuck && <details><summary>Not getting anywhere?</summary><Html html={code.stuck} /></details>}
-        {!exam && !record.done && (attempts >= CHECKS_BEFORE_SOLUTION
+        {lesson && code.stuck && <details><summary>Not getting anywhere?</summary><Html html={code.stuck} /></details>}
+        {lesson && !record.done && (attempts >= CHECKS_BEFORE_SOLUTION
           ? <button className="quiet" onClick={showSolution}>Show the solution</button>
           : <p className="note">The solution becomes available after {CHECKS_BEFORE_SOLUTION} checks that don’t pass.</p>)}
-        {!exam && record.done && <details><summary>Compare with our solution</summary><pre tabIndex={0}>{code.solution}</pre></details>}
+        {(record.done || review?.done) && <details open={review && !record.done && !out.tests}><summary>Compare with our solution</summary><pre tabIndex={0}>{code.solution}</pre></details>}
       </div>
 
       <div className="bench">

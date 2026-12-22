@@ -1,9 +1,11 @@
 title: Bad inputs and missing data
 label: Section 4
+skill: failures
 minutes: 70
 summary: Make failure clear. An empty result is an invitation to invent.
 steps:
   - kind: predict
+    id: 4-bad-data-0
     phase: Problem
     title: There is no order 9999
     body: |
@@ -72,6 +74,7 @@ steps:
   - kind: code
     phase: Break it
     id: s4-break
+    dimension: debugging
     title: Delivered, apparently
     support: [shop]
     body: |
@@ -83,18 +86,21 @@ steps:
       - "Handle `order is None` separately, and catch `shop.ServiceUnavailable` around the lookup."
       - "Write your own outage text. Don't use `str(exc)`, which contains the server name."
   - kind: quiz
+    id: 4-bad-data-4
     phase: Section check
     body: "The model sends `order_id: \"10 or 42\"`. What should your code do?"
     options: ["Use 10, the first number", "Look up both", "Return an error saying it needs one order number"]
     answer: 2
     why: "Choosing would be a guess, and a wrong guess shows the wrong order. The error lets the model ask the customer."
   - kind: quiz
+    id: 4-bad-data-5
     phase: Section check
     body: "The schema requires an integer and the provider enforces it. Which problem can still reach your code?"
     options: ["`order_id: \"abc\"`", "`order_id: 1077`, which belongs to another customer", "A missing `order_id`"]
     answer: 1
     why: "It has a perfect shape and must still be refused. Schemas can't check ownership."
   - kind: quiz
+    id: 4-bad-data-6
     phase: Section check
     body: "Which outage message should go in the `tool_result`?"
     options:
@@ -104,6 +110,7 @@ steps:
     answer: 1
     why: "The first leaks a private server name. The third is untrue, and the customer may think the order is lost."
   - kind: explain
+    id: 4-bad-data-7
     phase: Section check
     body: "Someone suggests a single message, \"Something went wrong\", for every failure. What is lost, and is there any case where using one message for two failures is right?"
     model: "The model can't choose a useful reply: a mistyped number needs checking, while an outage needs a later retry. Engineers also lose the reason unless it is logged separately. One message is right for \"doesn't exist\" and \"isn't yours\", because a difference would reveal that the order exists."

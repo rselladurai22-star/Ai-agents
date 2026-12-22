@@ -1,0 +1,55 @@
+import { cookies } from "next/headers";
+import { Refused } from "./refused.ts";
+import { type Account, accountFor, startSession } from "./auth.ts";
+
+export { Refused };
+const COOKIE = "session";
+const MAX_BODY = 6_000_000;
+
+/** Wraps a handler: errors become JSON, and details of unexpected ones stay in the log. */
+export const handle = (work: (request: Request) => Promise<unknown>) => async (request: Request) => {
+  try {
+    if (request.method !== "GET") sameSite(request);
+    return Response.json(await work(request), { headers: { "Cache-Control": "no-store" } });
+  } catch (e) {
+    if (e instanceof Refused) return Response.json({ error: e.message }, { status: e.status });
+    // The learner left the page while it was still sending. It sends again next time.
+    if ((e as NodeJS.ErrnoException).code === "ECONNRESET") return new Response(null, { status: 400 });
+    console.error(e);
+    return Response.json({ error: "The server had a problem. Your work is still saved in this browser." }, { status: 500 });
+  }
+};
+
+/** Another website must not be able to act for a signed-in learner. */
+function sameSite(request: Request) {
+  const origin = request.headers.get("origin");
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  let from: string | null = null;
+  try { from = origin && new URL(origin).host; } catch { /* not a usable origin */ }
+  if (from !== host) throw new Refused(403, "This request came from another site.");
+}
+
+export async function body(request: Request): Promise<Record<string, unknown>> {
+  if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY) throw new Refused(413, "That is too much data at once.");
+  const text = await request.text();
+  if (text.length > MAX_BODY) throw new Refused(413, "That is too much data at once.");
+  try {
+    const value = JSON.parse(text);
+    if (value && typeof value === "object" && !Array.isArray(value)) return value;
+  } catch { /* handled below */ }
+  throw new Refused(400, "The request was not valid.");
+}
+
+export const sessionToken = async () => (await cookies()).get(COOKIE)?.value;
+export async function signedIn(): Promise<Account> {
+  const account = await accountFor(await sessionToken());
+  if (!account) throw new Refused(401, "Sign in again to keep saving to your account.");
+  return account;
+}
+export async function signIn(request: Request, account: Account) {
+  const { token, maxAge } = await startSession(account);
+  const secure = (request.headers.get("x-forwarded-proto") ?? new URL(request.url).protocol).startsWith("https");
+  (await cookies()).set(COOKIE, token, { httpOnly: true, sameSite: "lax", secure, maxAge, path: "/" });
+  return { account };
+}
+export const forgetCookie = async () => { (await cookies()).delete(COOKIE); };

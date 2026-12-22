@@ -1,7 +1,9 @@
 """Checks every exercise: the solution must pass, the starter must fail, and
 every listed mistake (mutants.json) must be caught by the tests."""
+import collections
 import json
 import pathlib
+import subprocess
 import sys
 
 root = pathlib.Path(__file__).resolve().parent.parent / "content"
@@ -44,5 +46,26 @@ for folder in sorted(root.glob("lessons/*/exercises/*")):
         elif all(r["ok"] for r in results(solution.replace(m["find"], m["replace"]), tests)):
             bad(where, f"tests miss the mistake: {m['name']}")
 
-print(f"{count} exercises, {mutants} deliberate mistakes, {problems} problems")
+reviews = 0
+for path in sorted(root.glob("lessons/*/reviews.yaml")):
+    # Read with the site's own YAML package, so nothing extra has to be installed.
+    text = subprocess.run(["node", "-p", "JSON.stringify(require('yaml').parse(require('fs').readFileSync(process.argv[1], 'utf8')))", str(path)],
+                          cwd=root.parent, capture_output=True, text=True, check=True).stdout
+    for skill in json.loads(text):
+        items = skill["items"]
+        reviews += len(items)
+        levels = collections.Counter(i["level"] for i in items)
+        for level, least in {"recall": 4, "diagnose": 2, "code": 1, "design": 2}.items():
+            if levels[level] < least:
+                bad(skill["id"], f"needs {least} {level} items for one full pass, and has {levels[level]}")
+        if len({i["id"] for i in items}) < len(items):
+            bad(skill["id"], "two items share an id")
+        for i in items:
+            if i["level"] == "code":
+                if not (path.parent / "exercises" / i["id"] / "tests.py").exists():
+                    bad(i["id"], "has no exercise folder")
+            elif not (0 <= i["answer"] < len(i["options"]) and i.get("why")):
+                bad(i["id"], "needs a valid answer and a reason")
+
+print(f"{count} exercises, {mutants} deliberate mistakes, {reviews} review items, {problems} problems")
 sys.exit(bool(problems))

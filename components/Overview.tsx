@@ -1,12 +1,13 @@
 "use client";
 import Link from "next/link";
 import { useProgress } from "@/lib/progress";
-import { type PartOutline, lessonStatus, partDone } from "@/lib/status";
+import { type LessonOutline, lessonStatus, nextPart, partDone } from "@/lib/status";
 
-export function Overview({ base, parts, evalMinutes }: { base: string; parts: PartOutline[]; evalMinutes: number }) {
+export function Overview({ base, lesson }: { base: string; lesson: LessonOutline }) {
   const p = useProgress();
-  const next = p && parts.find((x) => { const d = partDone(p, x); return d.done < d.of; });
-  const status = p && lessonStatus(p);
+  const { parts, evalMinutes } = lesson;
+  const next = p && nextPart(p, lesson);
+  const status = p && lessonStatus(p, lesson);
   const review = p ? parts.flatMap((x) => x.steps.filter((s) => s.quiz && p.steps[s.key]?.done && !p.steps[s.key].ok).map((s) => ({ ...s, part: x }))) : [];
   return (
     <>
@@ -34,7 +35,7 @@ export function Overview({ base, parts, evalMinutes }: { base: string; parts: Pa
       {review.length > 0 && <>
         <h2>Worth another look</h2>
         <p>You missed these the first time.</p>
-        <ul>{review.map((r) => <li key={r.key}><Link href={`${base}/${r.part.slug}#${r.key}`}>{r.label}</Link></li>)}</ul>
+        <ul>{review.map((r) => <li key={r.key}><Link href={`${base}/${r.part.slug}#${r.anchor}`}>{r.label}</Link></li>)}</ul>
       </>}
     </>
   );

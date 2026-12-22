@@ -1,9 +1,11 @@
 title: Describing a tool
 label: Section 2
+skill: tools
 minutes: 60
 summary: Tell the model what it may ask for. It only ever sees your description, never your code.
 steps:
   - kind: predict
+    id: 2-describe-0
     phase: Problem
     title: Who runs the code?
     body: |
@@ -93,6 +95,7 @@ steps:
   - kind: code
     phase: Break it
     id: s2-break
+    dimension: debugging
     title: The tool that is never chosen
     body: |
       The tool works. The model ignores it. Run the starter and look at the definition from the model's side: a function named `lookup` that "Gets data", with an input called `id`.
@@ -107,18 +110,21 @@ steps:
       - "Use the customers' words: status, shipped, arrive."
       - "Leave out words such as 'refund' and 'policy', and the word 'any'. Say that it needs an order number."
   - kind: quiz
+    id: 2-describe-4
     phase: Section check
     body: "The response has `stop_reason: \"tool_use\"`. What has happened to the order so far?"
     options: ["It has been looked up, and the result is in `content`", "It has been looked up, but the result is not sent yet", "Nothing. The model has only asked"]
     answer: 2
     why: "Until your code runs the function, nothing has happened anywhere."
   - kind: quiz
+    id: 2-describe-5
     phase: Section check
     body: "A shop's opening hours are 40 characters long and are needed in most conversations. What is the simplest good design?"
     options: ["A `get_opening_hours` tool", "Put the hours in the system text", "Let the model answer from training"]
     answer: 1
     why: "The data is tiny, stable and often needed. A tool would add a second request to most conversations for no benefit. The model can't know your hours from training."
   - kind: quiz
+    id: 2-describe-6
     phase: Section check
     body: "Which description is most useful to the model?"
     options:
@@ -128,6 +134,7 @@ steps:
     answer: 2
     why: "The first describes how it works inside, which the model can't use. The third says what comes back and when to use it."
   - kind: explain
+    id: 2-describe-7
     phase: Section check
     body: "Why does it matter for **security** that your code runs the tool, and the model doesn't?"
     model: "The model's output is only a request, so my code is the place where every rule can be enforced: is this tool allowed, is the input valid, does this customer own this order? The input may be wrong or influenced by whatever the customer typed, so I treat it like any other untrusted input."

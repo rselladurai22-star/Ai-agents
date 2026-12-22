@@ -1,0 +1,91 @@
+"use client";
+import { useState } from "react";
+import { useProgress } from "@/lib/progress";
+import { beforeSignOut, deleteAccount, hasGuestWork, signIn, signOut, syncNow, useSyncStatus } from "@/lib/sync";
+
+const MESSAGES = {
+  saved: "Everything is saved to your account.",
+  saving: "Saving…",
+  offline: "The server can't be reached. Your work is saved in this browser and will be copied when it is back.",
+  refused: "The server refused some of your work. It is still saved in this browser.",
+  expired: "You have been signed out. Your work is still saved in this browser. Sign in again to copy it to your account.",
+};
+
+export function Account() {
+  const p = useProgress(), status = useSyncStatus();
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  if (!p) return <p className="note">Loading…</p>;
+
+  /** Runs one action at a time and shows its error. */
+  const act = async (work: () => Promise<unknown>) => {
+    setBusy(true);
+    setProblem("");
+    try { await work(); } catch (e) { setProblem((e as Error).message); }
+    setBusy(false);
+  };
+  const alert = <div aria-live="polite">{problem && <p className="status bad">{problem}</p>}</div>;
+
+  if (!p.owner || status === "expired") return (
+    <>
+      {p.owner && <p className="status bad">{MESSAGES.expired}</p>}
+      {!p.owner && <p className="lead">You can use the whole course without an account. With one, your work and review schedule follow you to any device.</p>}
+      {alert}
+      <div className="pair">
+        <Form title="Sign in" button="Sign in" busy={busy} name={p.owner?.name} onSubmit={(name, password, keep) => act(async () => {
+          if (p.owner && name.trim().toLowerCase() !== p.owner.name && !confirm(`This browser holds work by ${p.owner.name}. Signing in as someone else removes it from here, including anything not yet saved. Continue?`)) return;
+          await signIn(false, name, password, keep);
+        })} />
+        {!p.owner && <Form title="Create an account" button="Create account" create busy={busy} onSubmit={(name, password, keep) => act(() => signIn(true, name, password, keep))} />}
+      </div>
+    </>
+  );
+  return (
+    <>
+      <div className="panel">
+        <h2>Signed in as {p.owner.name}</h2>
+        <p aria-live="polite" className={status === "offline" || status === "refused" ? "bad" : ""}>{MESSAGES[status]}</p>
+        {alert}
+        <div className="actions">
+          {(status === "offline" || status === "refused") && <button onClick={() => syncNow()}>Try again now</button>}
+          <button disabled={busy} onClick={() => act(async () => {
+            const lost = await beforeSignOut();
+            if (!lost || confirm(`${lost} Sign out anyway?`)) await signOut();
+          })}>Sign out</button>
+        </div>
+        <p className="note">Signing out removes your work from this browser. It stays in your account.</p>
+      </div>
+      <details>
+        <summary>Delete my account</summary>
+        <form onSubmit={(e) => {
+          e.preventDefault();
+          const password = String(new FormData(e.currentTarget).get("password"));
+          if (confirm("Delete your account and all your work, here and on the server? This can't be undone.")) act(() => deleteAccount(password));
+        }}>
+          <p>This removes your account, answers, code and review schedule for good.</p>
+          <label className="field">Your password<input name="password" type="password" required autoComplete="current-password" /></label>
+          <button disabled={busy}>Delete my account</button>
+        </form>
+      </details>
+    </>
+  );
+}
+
+function Form({ title, button, create, busy, name, onSubmit }: {
+  title: string; button: string; create?: boolean; busy: boolean; name?: string; onSubmit: (name: string, password: string, keepGuestWork: boolean) => void;
+}) {
+  return (
+    <form className="panel" onSubmit={(e) => {
+      e.preventDefault();
+      const f = new FormData(e.currentTarget);
+      onSubmit(String(f.get("name")), String(f.get("password")), f.has("keep"));
+    }}>
+      <h2>{title}</h2>
+      <label className="field">Name<input name="name" defaultValue={name} required autoComplete="username" autoCapitalize="none" spellCheck={false} /></label>
+      <label className="field">Password<input name="password" type="password" required minLength={create ? 10 : undefined} autoComplete={create ? "new-password" : "current-password"} /></label>
+      {create && <p className="note">At least 10 characters. There is no email reset yet, so keep it somewhere safe.</p>}
+      {hasGuestWork() && <label className="keep"><input type="checkbox" name="keep" defaultChecked /> Add the work in this browser to {create ? "my new" : "my"} account. If you untick this, it is deleted.</label>}
+      <button className="primary" disabled={busy}>{button}</button>
+    </form>
+  );
+}

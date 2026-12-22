@@ -19,7 +19,7 @@ export default async function PartPage({ params }: Props) {
   const lesson = getLesson(Number(number));
   if (!lesson) notFound();
   const base = `/lessons/${number}`;
-  if (slug === "evaluation") return <><h1>Lesson evaluation</h1><Evaluation evaluation={lesson.evaluation} base={base} /></>;
+  if (slug === "evaluation") return <><h1>Lesson evaluation</h1><Evaluation lesson={lesson.number} evaluation={lesson.evaluation} base={base} /></>;
   const i = lesson.parts.findIndex((p) => p.slug === slug);
   if (i < 0) notFound();
   const part = lesson.parts[i], next = lesson.parts[i + 1];

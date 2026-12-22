@@ -1,9 +1,11 @@
 title: What a model cannot know
 label: Section 1
+skill: limits
 minutes: 50
 summary: Send your first request, read the raw response, and see why a fluent answer can be invented.
 steps:
   - kind: predict
+    id: 1-cannot-know-0
     phase: Problem
     title: A customer asks about order 1042
     body: |
@@ -85,6 +87,7 @@ steps:
   - kind: code
     phase: Break it
     id: s1-break
+    dimension: debugging
     title: Stop the invented delivery date
     body: |
       Run the starter. The assistant announces a delivery that nobody checked.
@@ -99,18 +102,21 @@ steps:
       - "`model.create(system=SYSTEM, messages=...)`"
       - "Say three things: you do not have access to order records, say so if asked, and do not guess."
   - kind: quiz
+    id: 1-cannot-know-4
     phase: Section check
     body: "The assistant says order 1042 arrives tomorrow. It has no connection to the order system. Which field in the response reveals that the answer is invented?"
     options: ["`stop_reason`", "`usage`", "None of them", "`role`"]
     answer: 2
     why: "The response format describes the message, not whether it is true. You find out by comparing it with a trusted source."
   - kind: quiz
+    id: 1-cannot-know-5
     phase: Section check
     body: "You send \"My name is Sam\" in one request, then \"What is my name?\" in a new request with only that message. What does the model know?"
     options: ["The name, because the requests came from the same program", "Nothing about the name, because each request stands alone", "The name, if the second request arrives soon enough"]
     answer: 1
     why: "The model keeps nothing between requests. To continue a conversation you send the earlier messages again. You will build this in the practice set."
   - kind: explain
+    id: 1-cannot-know-6
     phase: Section check
     body: "A colleague says: \"We added *never make things up* to the instructions, so the invented-answer problem is solved.\" In two or three sentences, explain what that instruction does and doesn't achieve."
     model: "The instruction makes invented answers less likely, but it does not make them impossible, because the model still produces likely text. It also adds no information: the assistant now declines instead of helping. To answer correctly, it needs the real order data at the time of the question."

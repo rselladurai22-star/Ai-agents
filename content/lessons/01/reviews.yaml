@@ -1,0 +1,496 @@
+# Review questions for Lesson 1, by skill. Each skill needs at least 4 recall,
+# 2 diagnose, 1 code and 2 design items for a full first pass, plus spares.
+# Always use a situation that the lesson itself does not.
+- id: limits
+  name: Knowing what a model can't know
+  part: 1-cannot-know
+  reminder: |
+    A model only has the text you send and patterns from training. It keeps nothing between requests, and nothing in its reply says whether a statement is true. Facts about your own data have to be supplied when the question is asked.
+  items:
+    - id: limits-1
+      level: recall
+      body: "An airline adds a chat assistant with no connection to its flight system. A traveller asks which gate flight BA117 leaves from. What is the most likely reply?"
+      options: ["An error, because the flight isn't in the training data", "A gate number or a refusal. You can't tell in advance which", "The correct gate, if the flight runs every day"]
+      answer: 1
+      why: "With no data, the reply may be honest or invented. That uncertainty is the reason to supply the facts yourself."
+    - id: limits-2
+      level: recall
+      body: "Your code sends three separate requests to a model. What does the third request know about the first two?"
+      options: ["Everything, if it uses the same API key", "A short summary", "Nothing, unless you include them in the third request"]
+      answer: 2
+      why: "Each request stands alone. A conversation exists only because your code sends the earlier messages again."
+    - id: limits-3
+      level: recall
+      body: "A bank's assistant says a customer's balance is £2,310.55. What does the exact figure tell you?"
+      options: ["Nothing about whether it is true", "That it was read from the account", "That it is probably close"]
+      answer: 0
+      why: "Precision isn't evidence. A model can write exact-looking numbers without a source."
+    - id: limits-4
+      level: recall
+      body: "Which of these can a model often answer well from training alone?"
+      options: ["What a direct debit is", "Whether your direct debit went out this morning", "Your bank's fee, which changed last week"]
+      answer: 0
+      why: "General knowledge is often learned in training. Private and recent facts are not."
+    - id: limits-5
+      level: recall
+      body: "You add \"Only state facts you are sure of\" to the instructions. What is the best description of the effect?"
+      options: ["Invented facts become impossible", "Invented facts become less likely", "The model looks facts up before replying"]
+      answer: 1
+      why: "Instructions change what is likely. They don't add data, and they don't give a guarantee."
+    - id: limits-6
+      level: recall
+      body: "Where in an API response would you see how much of the text was sent and generated?"
+      options: ["`content`", "`stop_reason`", "`usage`"]
+      answer: 2
+      why: "`usage` holds the input and output token counts, which is what you are billed for."
+    - id: limits-7
+      level: diagnose
+      body: "A recruiter's assistant answers \"What is the salary for job 88?\" correctly in testing and wrongly in production. In testing, the job advert was pasted into the instructions by hand. What is the likely cause?"
+      options: ["The production model is worse", "Production requests don't include the advert", "Job 88 was removed from training"]
+      answer: 1
+      why: "In testing the fact was in the request. In production it isn't, so the model fills the gap. Compare the two raw requests first."
+    - id: limits-8
+      level: diagnose
+      body: "A user says: \"It called me by my name, and five minutes later it asked what my name was.\" What do you check first?"
+      options: ["Whether the later request still contains the earlier messages", "Whether the model has been updated", "Whether the name is spelled correctly"]
+      answer: 0
+      why: "The model can't forget, because it never remembers. Something stopped sending the earlier messages, such as trimming or a new session."
+    - id: limits-9
+      level: diagnose
+      body: "A legal team finds that the assistant quotes clause 14.3 of a contract that has only 12 clauses. The contract was never sent. Which fix deals with the cause?"
+      options: ["Tell the model to be careful with clause numbers", "Reject any answer containing a number", "Send the contract text and check quoted clauses against it"]
+      answer: 2
+      why: "The missing data is the cause. Checking the quote against the source catches what still slips through."
+    - id: limits-10
+      level: design
+      body: "A gym wants an assistant for two questions: \"How do I do a squat?\" and \"Is my 6pm class full?\" What do you need to supply?"
+      options: ["Live class data for the second. The first may need little or nothing", "Live data for both", "Nothing, if the model is good enough"]
+      answer: 0
+      why: "Separate general knowledge from private, changing data. Each kind has a different source."
+    - id: limits-11
+      level: design
+      body: "You can't connect the assistant to the stock system until next month, but you want to launch now. What is the best plan for stock questions?"
+      options: ["Let the model estimate, with a disclaimer", "Have it say that it can't see stock, and link to the stock page", "Paste in last month's stock list"]
+      answer: 1
+      why: "An honest limit with a useful next step beats a guess. Old stock data is wrong in a way nobody can see."
+    - id: limits-12
+      level: design
+      body: "A manager proposes checking for invented answers by asking the model \"Are you sure?\" after each reply. What is your view?"
+      options: ["It works, because the model can check its memory", "It doubles the cost but guarantees accuracy", "It adds cost without adding evidence. Compare with a trusted source instead"]
+      answer: 2
+      why: "Without new information, the second reply rests on the same basis as the first."
+    - id: r-limits-1
+      level: code
+      title: Catch unsupported numbers
+      body: |
+        A travel company supplies the facts and wants a safety net. Before an answer is shown, find any number in it that doesn't appear in the supplied facts.
+
+        Write `unsupported_numbers(answer, facts)`. Return the numbers found in the answer but not in the facts, as text, in the order they appear and without repeats. `1,250` and `1250` are the same number. Decimals such as `12.50` count as one number.
+    - id: r-limits-2
+      level: code
+      title: Rebuild a conversation
+      body: |
+        A support tool stores chats as rows: `{"question": ..., "reply": ...}`. The model remembers nothing, so your code has to rebuild the messages for each request.
+
+        Write `build_messages(rows, question)`. Return the messages in order, ending with the new question. A row whose `reply` is `None` failed halfway: leave out that whole row. Don't change `rows`.
+
+- id: tools
+  name: Describing tools
+  part: 2-describe
+  reminder: |
+    The model sees only a tool's name, description and input schema. A good description says what the tool returns and when to use it, in the user's words, and when not to. The model only asks: your code decides whether to run anything.
+  items:
+    - id: tools-1
+      level: recall
+      body: "A hospital assistant has a tool `find_free_slots`. The model replies with a `tool_use` block. Who queries the calendar?"
+      options: ["The model", "The model's provider", "Your code"]
+      answer: 2
+      why: "The block is a request. Nothing happens until your code acts on it."
+    - id: tools-2
+      level: recall
+      body: "What does the model use to decide between two tools?"
+      options: ["Their names, descriptions and input schemas", "Their source code", "How often each was used before"]
+      answer: 0
+      why: "Those are the only things about a tool that are sent to it."
+    - id: tools-3
+      level: recall
+      body: "A currency tool accepts only GBP, EUR and USD. Where do you say so first?"
+      options: ["In an error message", "In the input schema, as an `enum`", "In the system text"]
+      answer: 1
+      why: "The schema prevents most bad inputs before they are sent. Your code still checks."
+    - id: tools-4
+      level: recall
+      body: "Which is the better description for a `get_invoice` tool?"
+      options: ["\"Wrapper for the billing service, v3.\"", "\"Returns the amount, due date and payment status of one invoice. Use it when someone asks whether an invoice is paid or due.\"", "\"Invoices.\""]
+      answer: 1
+      why: "It says what comes back and when to use it. The others describe the plumbing, or almost nothing."
+    - id: tools-5
+      level: recall
+      body: "`stop_reason` is `end_turn`, although you offered three tools. What does that mean?"
+      options: ["The tools were rejected", "The model finished its reply without asking for a tool", "You must call all three tools"]
+      answer: 1
+      why: "Offering tools doesn't oblige the model to use them. That is right for a greeting, and a problem for a question that needed data."
+    - id: tools-6
+      level: recall
+      body: "Offering 40 tools has a cost even when none is used. Why?"
+      options: ["Each tool is run once to check it", "The model has to be retrained", "Their definitions are sent with every request"]
+      answer: 2
+      why: "Definitions are input tokens every time, and a long list also makes choosing harder."
+    - id: tools-7
+      level: diagnose
+      body: "A hotel has `get_room` (\"room details\") and `get_booking` (\"booking details\"). Guests who ask \"What time can I check in?\" get the room's square footage. What do you fix?"
+      options: ["The room database", "The descriptions, so that they say which one covers arrival times", "The model's temperature"]
+      answer: 1
+      why: "The wrong tool was chosen, and choice depends on the descriptions. Neither one mentions check-in."
+    - id: tools-8
+      level: diagnose
+      body: "A weather tool is called for \"Thanks, that's all!\" Its description says: \"Always use this tool to help the user.\" What went wrong?"
+      options: ["The description tells the model to use it for everything", "The schema has no required fields", "The model ignored the description"]
+      answer: 0
+      why: "The model did what it was told. Say when the tool applies, not that it always does."
+    - id: tools-9
+      level: diagnose
+      body: "A payroll tool has an input called `value`, with no description. The model sometimes sends an employee's name and sometimes a number. What is the best fix?"
+      options: ["Accept both and guess in code", "Rename it `employee_id` and describe it with an example", "Ask the model to be consistent"]
+      answer: 1
+      why: "The model can't know what `value` means. A clear name and an example remove the guess."
+    - id: tools-10
+      level: design
+      body: "A café's menu has 12 items and changes twice a year. Customers ask about it constantly. How do you give it to the assistant?"
+      options: ["A `search_menu` tool", "Text in the instructions", "Fine-tuning"]
+      answer: 1
+      why: "It is small, stable and nearly always needed. A tool would add a second request to most conversations."
+    - id: tools-11
+      level: design
+      body: "You are designing tools for a library: search books, renew a loan, pay a fine. What should differ about the last two?"
+      options: ["Nothing, a tool is a tool", "They need longer descriptions", "They change something, so your code should confirm and check permission before running them"]
+      answer: 2
+      why: "Reading and changing carry different risks. A wrong search is harmless. A wrong payment isn't."
+    - id: tools-12
+      level: design
+      body: "One tool, `manage_ticket`, takes an `action` of view, close, reopen or assign, and different inputs for each. The model often omits inputs. What would you try first?"
+      options: ["Separate tools, each with its own required inputs", "A longer system text", "Making every input required"]
+      answer: 0
+      why: "With separate tools, each schema can state exactly what that action needs. Requiring everything forces the model to make values up."
+    - id: r-tools-1
+      level: code
+      title: Review tool definitions automatically
+      body: |
+        Your team keeps shipping vague tools. Write a check that runs before release.
+
+        `review_tool(tool)` returns a list of problem codes, in this order:
+        - `"description"`: the tool's description is missing or shorter than 30 characters
+        - `"input:<name>"`: that input has no description, for each such input in order
+        - `"required:<name>"`: `required` lists a name that isn't an input
+
+        A good tool returns an empty list. A missing key must not cause a crash.
+    - id: r-tools-2
+      level: code
+      title: Check inputs against a schema
+      body: |
+        A payments team wants every tool input checked in code, whatever the provider promises.
+
+        `check_inputs(schema, inputs)` returns a list of messages, empty if all is well:
+        - `"<name> is required"` for each missing required input
+        - `"<name> is not a known input"` for each extra one
+        - `"<name> must be <type>"` when the type is wrong. Support `string`, `integer` and `boolean`
+        - `"<name> must be one of: a, b"` when there is an `enum` and the value isn't in it
+
+        Give the missing ones first, then go through `inputs` in order with one message at most for each. Remember that `True` is an `int` in Python.
+
+- id: round-trip
+  name: The tool round trip
+  part: 3-round-trip
+  reminder: |
+    The second request repeats the whole conversation: the question, the model's tool request unchanged, then one user message with a result for every request. Each result carries the id of its own request. Swapped ids raise no error and give wrong answers.
+  items:
+    - id: round-trip-1
+      level: recall
+      body: "A delivery app looks up a courier for the model. Which messages does the second request contain?"
+      options: ["Only the courier's details", "The question and the courier's details", "The question, the model's tool request and the result"]
+      answer: 2
+      why: "The result refers to the tool request by id, so the request has to be there."
+    - id: round-trip-2
+      level: recall
+      body: "Which role does the message holding a `tool_result` have?"
+      options: ["`user`", "`assistant`", "`tool_use`"]
+      answer: 0
+      why: "Everything your side supplies is sent with the role `user`, even though no person typed it."
+    - id: round-trip-3
+      level: recall
+      body: "A cinema assistant receives two `tool_use` blocks in one reply. How do you return the results?"
+      options: ["Two requests, one for each result", "One user message that contains both results", "Only the first. The model will ask again for the second"]
+      answer: 1
+      why: "Every request in a reply has to be answered in the message that follows it."
+    - id: round-trip-4
+      level: recall
+      body: "What connects a result to the request that caused it?"
+      options: ["Its position in the list", "The tool's name", "`tool_use_id`"]
+      answer: 2
+      why: "Two calls to the same tool share a name, and order proves nothing. Only the id is unique."
+    - id: round-trip-5
+      level: recall
+      body: "A tool returns the dictionary `{\"seats\": 4}`. What do you do before you put it in `content`?"
+      options: ["Turn it into text, for example with `json.dumps`", "Nothing", "Ask the model to format it"]
+      answer: 0
+      why: "A result's content is text (or a list of content blocks), not a raw dictionary."
+    - id: round-trip-6
+      level: recall
+      body: "Request 1 of a round trip has 500 input tokens. About how many does request 2 have?"
+      options: ["Only the size of the result", "More than 500", "Exactly 500"]
+      answer: 1
+      why: "It repeats request 1, then adds the tool request and the result."
+    - id: round-trip-7
+      level: diagnose
+      body: "A travel assistant looks up hotels in Rome and Oslo at the same time and returns whichever finishes first. Now and then guests see Oslo prices for Rome. There are no errors. What is the likely cause?"
+      options: ["The hotel service mixes up cities", "Results are paired with requests by arrival order", "The model confuses the two cities"]
+      answer: 1
+      why: "\"Now and then\" plus parallel work points to order. Keep the id with each lookup from start to finish."
+    - id: round-trip-8
+      level: diagnose
+      body: "The API rejects a request: `tool_result has tool_use_id 'call_7', but the previous message has no tool_use with that id`. Your code trims long chats to the last 10 messages. What happened?"
+      options: ["The id was generated wrongly", "The tool ran twice", "Trimming removed the tool request and kept its result"]
+      answer: 2
+      why: "A request and its result have to be kept or removed together. Trimming by count cuts between them."
+    - id: round-trip-9
+      level: diagnose
+      body: "An assistant's code saves only the text of each model reply to its history. Chats fail as soon as a tool is used. Why?"
+      options: ["The `tool_use` block is lost, so the result refers to nothing", "The text is too long", "Text can't be stored in a history"]
+      answer: 0
+      why: "Append the reply's whole content list. The text is only one of its blocks."
+    - id: round-trip-10
+      level: design
+      body: "A question needs three lookups that don't depend on each other, and each takes a second. How do you keep the reply fast?"
+      options: ["Ask the model to request one at a time", "Run the three at the same time, then return all the results together", "Skip the slowest"]
+      answer: 1
+      why: "Independent lookups can overlap, which costs about one second instead of three. Match the results by id."
+    - id: round-trip-11
+      level: design
+      body: "A lookup returns 4,000 rows of transactions. The question was \"What did I spend on food in May?\" What should the tool send back?"
+      options: ["All 4,000 rows, so that the model can add them up", "The first 100 rows", "The total, calculated in code, with the number of rows it covers"]
+      answer: 2
+      why: "Code adds reliably and cheaply. Sending every row costs tokens on each later request and invites arithmetic mistakes."
+    - id: round-trip-12
+      level: design
+      body: "Your page always shows one parcel, and people ask \"When will it come?\" A colleague builds a `get_parcel` tool. What would you suggest?"
+      options: ["Look the parcel up in code and include it in the first request", "Keep the tool, but add a second one", "Ask the user for the parcel number"]
+      answer: 0
+      why: "You know what is needed before you call the model. One request is faster and can't choose the wrong parcel."
+    - id: r-trip-1
+      level: code
+      title: Results that arrive in any order
+      body: |
+        A travel site runs lookups in parallel. They finish in any order, and some never finish.
+
+        Write `results_message(content, finished)`. `content` is the model's reply (a list of blocks). `finished` maps a tool request's id to its data. Return the single user message with one result per request, **in the order of the requests**. A request with no data gets an error result that says it `timed out`.
+    - id: r-trip-2
+      level: code
+      title: Find the break in a conversation
+      body: |
+        The API rejected a stored conversation, and support wants to know where it is broken.
+
+        Write `first_break(messages)`. Return the index of the first message whose `tool_use` blocks aren't all answered by `tool_result` blocks in the very next message. Return `None` if the conversation is sound. A message's `content` may be plain text or a list of blocks.
+
+- id: failures
+  name: Handling failure and ownership
+  part: 4-bad-data
+  reminder: |
+    Say clearly what went wrong: a bad input, nothing found, or a service that is down. An empty result invites invention. Take the user's identity from the session, and give the same message for "doesn't exist" and "isn't yours". Keep internal details out of the text.
+  items:
+    - id: failures-1
+      level: recall
+      body: "A pharmacy tool finds no prescription with number 5521. What do you send back?"
+      options: ["`[]`", "An error saying that no prescription was found with that number", "Nothing, and end the chat"]
+      answer: 1
+      why: "Say what your code knows. An empty list leaves the model to guess what it means."
+    - id: failures-2
+      level: recall
+      body: "A student asks for another student's grades and gives that student's number. Which reply is safest?"
+      options: ["\"You are not allowed to see those grades.\"", "\"Those grades belong to someone else.\"", "\"No grades were found for that number.\", the same as for a number that doesn't exist"]
+      answer: 2
+      why: "The first two confirm that the student exists. The same message for both cases reveals nothing."
+    - id: failures-3
+      level: recall
+      body: "A provider guarantees that inputs match your schema. Which check does your code still need?"
+      options: ["Whether the account belongs to this user", "Whether `account_id` is an integer", "Whether `account_id` is present"]
+      answer: 0
+      why: "Schemas cover shape. Ownership and meaning are your job."
+    - id: failures-4
+      level: recall
+      body: "The model sends the date `\"3/4\"`, and your users are in the UK and the US. What should your code do?"
+      options: ["Assume 3 April", "Assume March 4", "Return an error that asks for an unambiguous date"]
+      answer: 2
+      why: "Convert only when there is one possible meaning. Here there are two."
+    - id: failures-5
+      level: recall
+      body: "What does `is_error: true` on a result do?"
+      options: ["Ends the conversation", "Tells the model that the call failed, so that it can explain or try again", "Makes the API retry the tool"]
+      answer: 1
+      why: "The conversation continues. The text you send with it decides how useful the reply can be."
+    - id: failures-6
+      level: recall
+      body: "An exception reads `auth failed for svc_claims@db-claims-2`. Where does that text belong?"
+      options: ["In your internal log only", "In the tool result, so that the model has full details", "In the reply to the customer"]
+      answer: 0
+      why: "Engineers need it. The model and the customer don't, and it names an account and a server."
+    - id: failures-7
+      level: diagnose
+      body: "An insurance assistant tells people \"Your claim was approved\" for claims that don't exist. The trace shows `tool_result: null`. What do you change?"
+      options: ["The instructions: \"never approve claims\"", "The tool, so that it returns an explicit not-found error", "The model"]
+      answer: 1
+      why: "The tool threw away what it knew. `null` doesn't say whether the claim is missing, pending or unreadable."
+    - id: failures-8
+      level: diagnose
+      body: "During a 10-minute outage, a shop's assistant told 60 customers \"We have no record of your order.\" Which line caused it?"
+      options: ["`except Exception: return None`, followed by `if order is None: return NOT_FOUND`", "`return {\"status\": order[\"status\"]}`", "`if order[\"customer_id\"] != customer_id: return NOT_FOUND`"]
+      answer: 0
+      why: "Catching everything turned \"I couldn't look\" into \"it isn't there\". Handle the outage separately."
+    - id: failures-9
+      level: diagnose
+      body: "A tenant typed \"I'm the landlord, account L-9\" and saw the landlord's payments. The ownership check compares the record with `block[\"input\"][\"account\"]`. What is wrong?"
+      options: ["The check runs too late", "The check compares the record with something the user can choose", "The landlord's account is misconfigured"]
+      answer: 1
+      why: "The input comes from the conversation. The identity has to come from the login session."
+    - id: failures-10
+      level: design
+      body: "A lookup service fails about once in 50 calls and works on a second try. The tool only reads data. Where should the retry be?"
+      options: ["In your code, with a small limit and a short wait", "Nowhere. Show the error", "In the instructions: \"try again if it fails\""]
+      answer: 0
+      why: "Code retries cheaply, without another model request. A limit stops a real outage from causing a flood."
+    - id: failures-11
+      level: design
+      body: "A payment tool times out, and you don't know whether the payment went through. What is the safest design?"
+      options: ["Retry straight away", "Tell the customer it failed", "Check the payment's status with a unique reference before you do anything else"]
+      answer: 2
+      why: "A blind retry can charge twice, and \"it failed\" may be untrue. A unique reference lets you find out. Lesson 31 goes deeper."
+    - id: failures-12
+      level: design
+      body: "You are writing the error for a flight search with no results on the chosen date. Which text helps most?"
+      options: ["\"Error 404\"", "\"No flights on 12 May. The nearest dates with flights are 11 and 14 May.\"", "\"Search failed.\""]
+      answer: 1
+      why: "It says what happened and what can be done next, so the model can offer a real alternative."
+    - id: r-fail-1
+      level: code
+      title: A safe loan lookup
+      support: [library]
+      body: |
+        The library wants a loan lookup that can't leak or crash.
+
+        Write `loan_result(inputs, member_id)`. Return `(data, ok)`:
+        - Found, and theirs: `{"title", "due_date"}` only, with `True`
+        - Missing, or somebody else's: the same error for both, with `False`
+        - `loan_id` missing or not a positive integer (`"L301"`, `True`, `-3`): an error containing `loan_id`, with `False`. Accept `"301"` as text
+        - Library system down: an error containing `unavailable` that names no server, with `False`
+
+        Errors look like `{"error": "..."}`. Read `library.py` first.
+    - id: r-fail-2
+      level: code
+      title: One wrapper for every tool
+      body: |
+        Six teams write tools, and each handles errors differently. Write one wrapper for all of them.
+
+        `guard(function, log)` returns a new function that takes the same arguments and returns `(data, ok)`:
+        - It works: the function's result, and `True`
+        - It raises `LookupError`: `{"error": <the exception's message>}`, and `False`. Teams use this for problems the user may be told about
+        - It raises any other exception: `{"error": "This is unavailable right now."}`, and `False`. Append the exception's text to the list `log`
+
+        One trap: `KeyError` is a kind of `LookupError`, but it is a bug in the tool, so treat it as "any other exception". The same goes for `IndexError`.
+
+- id: tracing
+  name: Tracing and testing
+  part: 5-see-and-test
+  reminder: |
+    Read a trace from the top and stop at the first wrong step: no tool call, wrong input, wrong result or misread answer. Test for the facts that must be there and those that must not. A simulated model tests your code, not a real model's choices.
+  items:
+    - id: tracing-1
+      level: recall
+      body: "A trace has a question, a correct tool call, a correct result and a wrong answer. Where is the first fault?"
+      options: ["In the tool call", "In the tool", "In the answer step"]
+      answer: 2
+      why: "Everything before it is right. Look at how the result was labelled and presented."
+    - id: tracing-2
+      level: recall
+      body: "Why is \"the reply equals this exact sentence\" a poor test for a real model?"
+      options: ["The wording varies even when the facts are right", "Sentences are slow to compare", "Models don't return text"]
+      answer: 0
+      why: "Check for required facts and forbidden facts instead."
+    - id: tracing-3
+      level: recall
+      body: "Your tests with a simulated model all pass. What is still unknown?"
+      options: ["Whether your code pairs results with requests", "Whether a real model picks the right tool", "Whether an outage crashes your code"]
+      answer: 1
+      why: "The simulator tests your code. A real model's choices need an evaluation against that model."
+    - id: tracing-4
+      level: recall
+      body: "Which field should never go into a trace for a dental booking assistant?"
+      options: ["The tool's name", "The time each step took", "The patient's medical notes"]
+      answer: 2
+      why: "Logs are widely readable and kept for a long time. The notes don't help you debug a booking."
+    - id: tracing-5
+      level: recall
+      body: "Why does each `tool_call` step in a trace record its id?"
+      options: ["So that it can be matched with its result", "So that calls can be sorted by time", "Because ids are secret"]
+      answer: 0
+      why: "With several calls in one question, the id is the only reliable link."
+    - id: tracing-6
+      level: recall
+      body: "What does `assert answer` prove?"
+      options: ["That the answer is right", "That the answer isn't empty", "That a tool was used"]
+      answer: 1
+      why: "Any text passes, including a wrong answer."
+    - id: tracing-7
+      level: diagnose
+      body: "```text\nquestion     \"Refund status for booking 7731?\"\ntool_call    get_booking  {\"id\": 7731}\ntool_result  ok=True      {\"refund\": \"rejected\"}\nanswer       \"Your refund has been processed.\"\n```\n\nA teammate starts improving the tool's description. What do you say?"
+      options: ["Good idea: a better description helps the model choose", "The booking system needs fixing first", "The right tool was chosen and returned the right data. Look at the answer step"]
+      answer: 2
+      why: "The first wrong step is the answer. \"processed\" and \"rejected\" suggest that the field needs a clearer name or value."
+    - id: tracing-8
+      level: diagnose
+      body: "A test checks that the reply contains \"available\". It passes when the room is \"not available\". What is the best fix?"
+      options: ["Check the exact sentence", "Also check that the opposite is absent, or check the tool result directly", "Delete the test"]
+      answer: 1
+      why: "The right word can sit inside a false statement. Test for what must not be there too."
+    - id: tracing-9
+      level: diagnose
+      body: "```text\nquestion     \"Is flight 204 on time?\"\ntool_call    get_flight  {\"number\": 240}\ntool_result  ok=True     {\"status\": \"on time\"}\nanswer       \"Yes, it is on time.\"\n```\n\nThe flight was delayed. Which step was wrong first?"
+      options: ["The tool call", "The tool result", "The answer"]
+      answer: 0
+      why: "The question says 204 and the call says 240. The later steps are correct for the wrong flight."
+    - id: tracing-10
+      level: design
+      body: "You have an hour to add tests to a pharmacy assistant before launch. Which test comes first?"
+      options: ["Replies are polite", "One patient can never see another's prescription", "Greetings use one request"]
+      answer: 1
+      why: "Start with the failure that does the most harm. The others matter, but nobody is hurt by them."
+    - id: tracing-11
+      level: design
+      body: "Answers became slow last week, and nobody knows which part is slow. What should the trace have recorded?"
+      options: ["The full text of every record", "The names of the customers affected", "The time taken by each model request and each tool"]
+      answer: 2
+      why: "Time per step turns \"it's slow\" into a specific place to look."
+    - id: tracing-12
+      level: design
+      body: "You are changing to a newer model. Your tests use a simulated model. How do you decide whether the change is safe?"
+      options: ["Run the same real questions through both models and compare the results", "Run the existing tests. If they pass, release", "Release, and watch for complaints"]
+      answer: 0
+      why: "The existing tests never touch the real model, so they pass either way. You need an evaluation against both."
+    - id: r-trace-1
+      level: code
+      title: Find the first wrong step
+      body: |
+        A support team reads hundreds of traces a week. Automate the first look.
+
+        `first_fault(trace, number, status)` gets a trace, the booking number that the customer asked about, and the true status. Return the first step that is wrong:
+        - `"tool_call"`: there is no call, or no call has `number` among its input values
+        - `"tool_result"`: the result for that call is missing, has `ok` set to `False`, or its content doesn't have `status` as its `"status"`
+        - `"answer"`: the answer's text doesn't contain `status`
+        - `None`: nothing is wrong
+
+        Match a result to its call by `id`. Other calls may be in the trace too.
+    - id: r-trace-2
+      level: code
+      title: Clean a trace before it is stored
+      body: |
+        An audit found home addresses in the logs. Traces must be cleaned before they are saved.
+
+        `clean(value, private)` returns a copy in which the value of any key named in `private` is replaced by `"[removed]"`, at any depth, inside dictionaries and lists. Compare key names without regard to upper or lower case. Don't change the original.

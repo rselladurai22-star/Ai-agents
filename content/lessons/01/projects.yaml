@@ -4,6 +4,7 @@ minutes: 180
 summary: Build A with guidance and B on your own. C is there if you want a different domain or an extra challenge.
 steps:
   - kind: code
+    skills: [limits, tools, round-trip, failures, tracing]
     id: project-a
     phase: "Project A: guided"
     title: Order status assistant
@@ -28,6 +29,8 @@ steps:
       - "TODO 4: check `block[\"name\"]` first, then wrap the call in `try` / `except shop.ServiceUnavailable`. Return `(data, ok)` in every case."
       - "TODO 5: start from your Section 5 `ask`. The result's `is_error` is `not ok`."
   - kind: explain
+    id: projects-1
+    skills: [tools]
     phase: "Project A: guided"
     body: "**Reflect.** Name two requests that your assistant still gets wrong or can't handle. What would you change first?"
     model: "It can't answer \"Where is my latest order?\", because the only lookup needs a number. I would add a tool that lists the signed-in customer's recent orders. It also can't cancel an order. I would add that later, with a confirmation step, because it changes something."
@@ -36,7 +39,9 @@ steps:
       - "Links each one to a missing tool, missing data or a design choice"
       - "Chooses one to do first and says why"
   - kind: code
+    skills: [limits, tools, round-trip, failures, tracing]
     id: project-b
+    dimension: transfer
     stuck: |
       Choose what fits:
 
@@ -60,6 +65,8 @@ steps:
       6. Bad inputs, unknown tools and outages give clear error results. The outage text must not name internal servers, or say that the appointment was not found.
       7. A greeting takes one request.
   - kind: explain
+    id: projects-3
+    skills: [failures]
     phase: "Project B: independent"
     body: "**Defend your design.** A reviewer asks: \"Why does the code remove the medical note, instead of telling the model not to mention it?\""
     model: "An instruction is a request that the model may not follow every time, and the note would already have been sent to the provider and possibly logged. If the code never sends it, no wording from a patient can bring it out."
@@ -68,7 +75,9 @@ steps:
       - "The data would already have left our system"
       - "Removing it in code works whatever the patient types"
   - kind: code
+    skills: [limits, tools, round-trip, failures, tracing]
     id: project-c
+    dimension: transfer
     stuck: |
       Choose what fits:
 
