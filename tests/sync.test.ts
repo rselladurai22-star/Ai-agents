@@ -52,7 +52,7 @@ test("two devices end up with the same events, once each", async () => {
 });
 
 test("requests for help and suggestions put off are saved", async () => {
-  const { id } = await newUser("margaret");
+  const { id } = await newUser("stucklearner");
   const list = [
     { type: "guided", key: "1:s2-build" }, { type: "retry", key: "1:s2-build" }, { type: "stuck", key: "1:project-b", why: "steps" },
     { type: "skip", key: "explain/1:tools" }, { type: "check", key: "1:project-b", ok: false, passed: ["test_greeting"] },
