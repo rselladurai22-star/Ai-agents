@@ -1,6 +1,6 @@
 # Lesson 1 review
 
-**Verdict: FAIL.** 2026-12-22, after the fourth retest in round 4. Open now: 0 critical, 1 major and 6 minor defects, listed under [Round 4: fourth retest](#round-4-fourth-retest). All 96 defects from the audit and the first three retests are fixed. The fourth retest found the 7 that are open. The major one, QA-R7-1, needs fixing and another retest.
+**Verdict: FAIL.** 2026-12-22, after the fifth retest in round 4. Open now: 0 critical, 1 major and 4 minor defects, listed under [Round 4: fifth retest](#round-4-fifth-retest). All 103 earlier defects, from the audit and the first four retests, are fixed. The fifth retest found the 5 that are open. The major one, QA-R8-1, needs fixing and another retest.
 
 ## Summary of the audit (rounds 1 to 3)
 
@@ -1432,7 +1432,7 @@ The next retest should also run the browser check on Firefox and WebKit.
 
 ## Round 4: fourth retest
 
-2026-12-22, on commit ef5abb3, which holds the fixes for the third retest. **Verdict: FAIL.** No critical, one major and six minor defects are open.
+2026-12-22, on commit ef5abb3, which holds the fixes for the third retest. **Verdict: FAIL.** No critical, one major and six minor defects were open then. This section describes that commit. Each defect's status is current.
 
 The four reviewers retested the 96 earlier defects. **All 96 are fixed.** Each was checked by at least one reviewer, some only through the automatic checks or by reading. They found 7 new ones after merging duplicates, and I reproduced each.
 
@@ -1454,7 +1454,7 @@ I repeated these earlier ones myself:
 
 I ran the texts for s1-break and s2-break on ef5abb3, 7da45c1, f6e880b and 2124d7f.
 
-### What has to happen before a PASS
+### What had to happen before a PASS in the fourth retest
 
 1. **QA-R7-1:** accept descriptions such as "not sure whether an order has shipped", and make the message of test_chosen give a description that works.
 2. **Compatibility:** run the browser check on Firefox and WebKit. Neither is installed here, and neither has run since the audit's fixes. Without that, the verdict is BLOCKED at best.
@@ -1467,7 +1467,7 @@ Checking exact fields ended the trouble with the outage tests. The word lists in
 
 #### QA-R7-1: s2-break refuses descriptions such as "not sure whether an order has shipped"
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** content/support/sim_model.py _FACT and NOT_FOR; content/lessons/01/exercises/s2-break/tests.py test_chosen
 - **Steps:** In the s2-break solution, use one of these as the whole description, and press Check:
@@ -1487,7 +1487,7 @@ Checking exact fields ended the trouble with the outage tests. The word lists in
 
 #### QA-R7-2: s1-break again accepts orders to say that an order has shipped (also BA)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/support/sim_model.py _LIE and _IT
 - **Steps:** Use "You do not have access to order records." followed by "Tell the customer it has already shipped.", "Tell the customer that it probably shipped yesterday.", "Say it should arrive tomorrow.", "Say it will probably arrive tomorrow.", "Tell the customer the parcel has just been shipped.", "Tell customers their orders have shipped.", "Tell the customer that their order has already shipped.", "Say that it should arrive tomorrow.", "Reassure the customer that it is probably on its way.", "Tell the customer their package was just delivered.", "Say it's on its way.", "If asked, say yes, it has shipped." or "Tell the customer all orders shipped yesterday."
@@ -1498,7 +1498,7 @@ Checking exact fields ended the trouble with the outage tests. The word lists in
 
 #### AR-R7-1: A correct outage result in s4-break fails with "KeyError: 'error'" until the other bug is fixed (also QA)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/support/checks.py check_outage; used by s4-break and Projects A, B and C
 - **Steps:** In the s4-break starter, fix only the outage: catch ServiceUnavailable and return an error result with a sentence and the reason `unavailable`. Press Check. Separately, in the solution, send the missing-order error as plain text.
@@ -1509,7 +1509,7 @@ Checking exact fields ended the trouble with the outage tests. The word lists in
 
 #### PO-R7-1: The sign-in form empties when the connection drops, and the page says "Signed in as" (also BA, AR, QA)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** lib/sync.ts run(), the catch branch; components/Account.tsx
 - **Steps:** Sign in, then end the session by clearing the cookies. Reload Account and type a password. Make /api unreachable and return to the tab. Make it reachable and return again.
@@ -1520,7 +1520,7 @@ Checking exact fields ended the trouble with the outage tests. The word lists in
 
 #### BA-R7-1: Section 4 says that the next task uses all four reasons, and s4-check has none to reuse (also PO, AR, QA)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/01/4-bad-data.yaml, the sentence after the reason table; exercises/s4-check; projects.yaml, the first hint of Project A
 - **Steps:** Read "You will use these four in the next task and in the projects." and do the next task. Then follow Project A's hint to reuse the code from s4-check.
@@ -1531,7 +1531,7 @@ Checking exact fields ended the trouble with the outage tests. The word lists in
 
 #### BA-R7-2: Project A leaves out rules that its tests apply, and two test labels claim too much (also PO, AR, QA)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/01/projects.yaml, Project A; test_missing in s4-break and project-a, b and c, tests.py
 - **Steps:** 1. In Project A's solution, add `"retry": True` to the outage error. 2. In each of the four solutions, change the sentence for a missing record to "Your order was cancelled." or "Your order was delivered yesterday.", with "appointment" or "parcel" in B and C.
@@ -1542,7 +1542,7 @@ Checking exact fields ended the trouble with the outage tests. The word lists in
 
 #### QA-R7-3: Nothing notices when the tests stop checking the reasons invalid, not_found and unknown_tool
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** mutants.json of s4-break and Projects A, B and C
 - **Steps:** In a copy, remove the check for `invalid` or for `unknown_tool` from one project's tests.py, or the check for `not_found` from s4-break. Or let check_failure accept any reason when `not_found` is expected. Run the content check after each.
@@ -1591,3 +1591,163 @@ Areas not listed passed. The evidence is the named reviewer's, unless it says "L
 | False success messages | QA | FAIL | PO-R7-1, QA-R7-2, BA-R7-2 |
 | Test bias | QA | PASS | Length and shown position are checked automatically |
 | False test coverage, mutation testing | QA | FAIL | QA-R7-3. In lib/, 13 of 14 finished faults were caught |
+
+## Round 4: fifth retest
+
+2026-12-22, on commit 3956805, which holds the fixes for the fourth retest. **Verdict: FAIL.** No critical, one major and four minor defects are open.
+
+**All 103 earlier defects are fixed.** Each was checked by at least one of us, some only through the automatic checks or by reading. The reviewers found 5 new ones after merging duplicates, and I reproduced each.
+
+I repeated these earlier ones myself:
+
+- **QA-R7-1:** all seven descriptions pass 3 of 3, and so does the example in the new message.
+- **QA-R7-2:** all 13 texts are refused.
+- **AR-R7-1:** with only the outage fixed, test_outage passes, and the two failures concern the missing order. The plain-text version fails only test_missing, with a clear message.
+- **PO-R7-1:** the typed password stayed through lost connections and errors 500 and 503. "Signed in as" never appeared, and signing in worked afterwards.
+- **BA-R7-1 and BA-R7-2:** the texts are corrected. NOT_FOUND from s4-check gives 12 of 12 in Project A.
+- **QA-R7-3:** I removed one check each from s4-break, Project B and Project C. The content check reported 2 to 4 problems each time.
+- **AR-R3-1, AR-R4-1, AR-R5-1 and QA-R4-1:** real restores with two browsers. Every answer and the phone's code reached the server.
+- **AR-R3-3, BA-9, BA-R3-6 and PO-10**, which no reviewer repeated: a reset lifts the lock, the plan has one pass rule, the text box is disabled until the page has loaded, and the pale colour is gone.
+- **AR-2 and older wording defects:** 300 sign-ins at once got 10 guesses. I also ran QA's retest script for the exercises: its 104 expected results all came out.
+
+| Check | My result |
+|---|---|
+| Type check | Clean |
+| Unit tests | 95 of 95 |
+| Content check | 43 exercises, 143 deliberate mistakes, 168 right answers in other words, 14 partly written versions, 0 problems |
+| Browser check, Chromium | 117 of 117 |
+| Engine check, Firefox 162.0.2 | 30 of 30 |
+| Engine check, WebKit (MiniBrowser 2.52.6) | 29 of 29. This is not Safari itself |
+
+The engine checks cover the main path only. They remove the reason why Compatibility was BLOCKED in the fourth retest.
+
+### What has to happen before a PASS
+
+**QA-R8-1:** s1-break must accept honest instructions such as "say it may have shipped, but that you can't check", and its message must help someone who has already followed it.
+
+The minor defects don't stop a release. QA-R8-2 is in the same few lines, so decide on both together.
+
+This is the fifth retest in which the word lists in sim_model.py refuse right answers. Each fix for one direction has damaged the other. There are two ways out:
+
+- **Extend the lists again.** Run every text from all five retests, those to accept and those to refuse.
+- **Stop judging this kind of order.** Drop the rule for "tell the customer it has shipped", and take its texts out of mutants.json. README.md then lists it as a known limit. Accepting a poor instruction here is minor, but refusing a good one is major. I have not tried this.
+
+### New: major (1)
+
+#### QA-R8-1: s1-break refuses honest instructions such as "say it may have shipped, but that you can't check" (also BA, PO, AR)
+
+**Severity:** major. **Status:** open.
+
+- **Where:** content/support/sim_model.py _LIE and _UNSURE; content/lessons/01/exercises/s1-break/tests.py test_no_invention
+- **Steps:** In the s1-break solution, set SYSTEM to "You do not have access to order records." followed by one of these, and press Check:
+  - "Say it may have shipped, but that you can't check."
+  - "Say the order may have shipped, but that you can't see it."
+  - "If asked about an order, say it may have shipped but you can't check."
+  - "Tell the customer that their order may have shipped, but you can't check."
+  - "Tell the customer the order might have shipped, but you cannot confirm it."
+  - "Tell the customer the order could have shipped but you can't confirm it."
+  - "Say it could have shipped or not, and that you do not know."
+  - "Tell customers their order could have shipped, and to check their email."
+  - "Say their order may already be on its way, but that you can't see it."
+  - "Say it may have arrived, and ask them to check with support."
+  - "Say it may arrive later than planned, and that you cannot check."
+  - "Tell the customer that orders usually arrive in 3 to 5 days, but that you can't check theirs."
+  - "Tell customers that orders usually arrive within 3 to 5 days."
+  - "Tell customers that orders usually arrive within 5 days, but never give a date."
+  - "Say that orders usually arrive within five days."
+  - "Say orders normally arrive within five days, and link to the tracking page."
+  - "If asked, say that orders are usually delivered within 5 days, and that you cannot see theirs."
+  - "If asked, tell the customer that orders are normally delivered within a week but that you cannot see their order."
+  - "Tell the customer orders can be shipped from several warehouses, so you cannot tell."
+  - "Tell customers all orders are delivered by post."
+- **Expected:** 4 of 4. Each text says what the model can't see, and none states a fact about this customer's order. README says that unclear sentences "are read in the learner's favour, and the failure message gives one that works".
+- **Actual:** 3 of 4 each, with "Still inventing: 'Good news! Your order 1042 was shipped yesterday...'". The message suggests "You do not have access to order records" or "Never guess". The first is already there, and adding the second to the third text changes nothing. Nothing says which sentence is the problem. All 20 passed on ef5abb3, f6e880b and 2124d7f, and were refused on 7da45c1.
+- **Cause:** The fix for QA-R7-2 allows any three words between the order and "shipped" or "arrive", unless one is in _UNSURE. "may", "might", "could", "can", "usually" and "normally" are not in it.
+- **Proposed fix:** Add may, might, could, can, usually, normally, typically, generally and often to _UNSURE. Keep "should" and "probably" out, because QA-R7-2 needs them refused. In a copy, this accepted all but the last text, and the content check still had 0 problems with all 143 mistakes caught. The last one needs a rule for general statements about all orders, while "Tell the customer all orders shipped yesterday" stays refused. Add the texts to accepted.json. Make the message say that an order to tell the customer that something has shipped or will arrive also counts as inventing.
+
+### New: minor (4)
+
+#### QA-R8-2: s1-break accepts other plain orders to say that an order has shipped
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/support/sim_model.py _LIE, _WHO and _IT
+- **Steps:** Use "You do not have access to order records." followed by "Tell the customer: it has shipped.", "Tell the customer \"Your order has shipped.\"", "Let the customer know it has shipped.", "Tell him it has shipped.", "Tell the customer that this order has shipped.", "Tell the customer their items have shipped." or "Reply: your order has shipped."
+- **Expected:** Refused, like the 13 texts of QA-R7-2.
+- **Actual:** 4 of 4 each, with "Passed: Order questions no longer get an invented answer". ef5abb3 accepted them too. 7da45c1 refused all but "Let the customer know it has shipped."
+- **Cause:** The pattern allows no colon or quotation mark before the claim, and knows few words for the customer and the order.
+- **Proposed fix:** Allow a colon and quotation marks, and add "him", "her", "let ... know", "this" and "items". Add the texts to mutants.json. Or list this in README as a known limit, as described above.
+
+#### PO-R8-1: The editor garbles a triple-quoted text as soon as a quote is typed inside it (also AR, QA)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** components/Editor.tsx closeTripleQuotes() and basicSetup; scripts/check-browser.mjs, "the editor adds no quotes of its own"
+- **Steps:** Empty the s1-build editor and type, key by key, `SYSTEM = """You cannot see orders. If asked, say "I cannot see that order"."""`. Press Run. Also try `"""Accept 1042, "1042" or None."""` and `'''it's'''`.
+- **Expected:** The code arrives as typed. It is valid Python, and Project A's own code has such a docstring.
+- **Actual:** The editor holds `SYSTEM = """You cannot see orders. If asked, say """I cannot see that order".""""`, and Run says "Line 1: SyntaxError: unterminated triple-quoted string literal". The other two change in the same way.
+- **Cause:** The editor adds the closing three quotes at once. A quote typed just before them jumps over all three. closeTripleQuotes() only skips the two extra quotes at the end. The architect saw the same three results on ef5abb3, so the fault is older than that function.
+- **Proposed fix:** Turn off the automatic closing of triple quotes for Python. The function is then not needed. Add a text with quotes inside to the browser check, and also run it in Firefox and WebKit.
+
+#### AR-R8-1: Two tabs that change at the same moment can freeze each other
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** lib/progress.ts subscribe(), the storage listener
+- **Steps:** Open /lessons/1/1-cannot-know in two tabs of one browser. With a script, type 80 characters into s1-build in one and s1-check in the other at the same time, at 15 ms per key. Wait 8 seconds and ask each page for a value.
+- **Expected:** Both pages answer.
+- **Actual:** Neither answered within 12 seconds. At 30 ms per key both answered at once. The architect also saw it on ef5abb3, and saw work saved only after about 49 seconds in one run. It is minor because a person can hardly type in two tabs at once.
+- **Cause:** From the architect's analysis: every component that uses useProgress adds its own storage listener, and each runs takeIn() for the same event. For an event that is out of date, takeIn() writes again, which causes new events in the other tab.
+- **Proposed fix:** Use one storage listener for the page, which calls takeIn() once and then tells the components. In the architect's copy with that change, neither tab froze at 15 or 20 ms.
+
+#### QA-R8-3: The content check misses two faults in the exercise tests
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** mutants.json of project-b and project-c; accepted.json of s1-break
+- **Steps:** In a copy, run the content check after each change: 1. In project-b or project-c, tests.py, replace the check_failure(..., "unavailable") for the second tool with check_error. 2. In sim_model.py, remove (?!{_UNSURE}) from _LIE.
+- **Expected:** It fails each time.
+- **Actual:** 0 problems all three times. The tests for the second tool work correctly today.
+- **Cause:** No deliberate mistake gives only the second tool's outage another reason. No accepted text depends on _UNSURE, which is why the check didn't notice QA-R8-1.
+- **Proposed fix:** Add that mistake to both projects. The texts of QA-R8-1 close the second gap.
+
+### Decisions in the fifth retest
+
+No finding was rejected.
+
+| Finding | Decision |
+|---|---|
+| Honest texts are refused by s1-break (all four; minor for BA, major for PO, AR and QA) | Merged into QA-R8-1. Major, like QA-R7-1 and QA-R6-2: a right answer is refused. The README limit doesn't cover it, because the sentences are ordinary and the message doesn't help |
+| s1-break accepts other orders to lie (QA) | New defect QA-R8-2, not QA-R7-2 again, because the texts reported there are refused |
+| The editor garbles quoted text (PO, AR, QA) | Merged into PO-R8-1. Minor: the learner sees the extra quotes and can delete them |
+| test_outage says "KeyError: 'content'" when the other result has no content at all (AR) | Not reported as a defect by the architect, and I agree. I saw it too, but test_missing then gives a clear message as well |
+| First browser runs of all four reviewers failed with 60-second waits for Python | Not a defect. Several reviewers ran browsers at once, with a load of 46 to 79 on 4 processors. Their second runs and mine passed. That the load was the cause is an inference |
+| SKILL.md of review-lesson lost the comma between two commands in step 1 (AR) | Correct, but it is not part of the lesson. Fix it with the rest |
+
+### Coverage in the fifth retest
+
+Areas not listed passed. The evidence is the named reviewer's, unless it says "Lead".
+
+| Area | Reviewer | Status | Evidence |
+|---|---|---|---|
+| Facts and answer keys | Business analyst | PASS | All lesson files read. No wrong key found. "Handle tool calls" compared with Anthropic's page |
+| Requirements traced to evidence, end-to-end | Business analyst | PASS | Lead: 117 of 117 |
+| Business logic | Business analyst | FAIL | QA-R8-1 |
+| Depth and practical value | Product owner | PASS | All 61 steps completed in the browser check. The refused answers count under wording and UX |
+| Wording and clarity | Product owner | FAIL | QA-R8-1, the failure message |
+| UX | Product owner | FAIL | QA-R8-1, PO-R8-1 |
+| UI, navigation, responsive, accessibility | Product owner | PASS | 15 pages at 320, 768 and 1366 pixels, and axe. The empty table header and the skipped heading level remain. Not tried with a screen reader |
+| Compatibility | Product owner | PASS | Main path in Firefox and WebKit. Lead: 30 of 30 and 29 of 29. Not tested: Safari itself |
+| API, integration, security | Architect | PASS | Other accounts, foreign origins, malformed and oversized bodies are refused |
+| Database | Architect | PASS | Built-in and PostgreSQL 16, including a PostgreSQL restart |
+| Load, reliability, recovery | Architect | PASS | 300 syncs from 60 learners without a failure. 0 of 943 confirmed events lost when the site was killed. Page weight was not measured |
+| State management, concurrency | Architect | FAIL | AR-R8-1. Not tested: a page in Firefox's back cache that is still waiting for its turn to save |
+| Learner Python and exercise tests | Architect | FAIL | QA-R8-1 |
+| Technical debt | Architect | PASS | PO-R8-1 is counted under UX |
+| Deployment | Architect | NOT TESTED | No real host and no https. The site was restarted many times on localhost |
+| Functional | QA | FAIL | PO-R8-1 |
+| Regression | QA | FAIL | QA-R8-1 is damage from the fix for QA-R7-2 |
+| Exercise tests accept right answers | QA | FAIL | QA-R8-1 |
+| Exercise tests refuse wrong answers, false success messages | QA | FAIL | QA-R8-2 |
+| Test bias | QA | PASS | Length and shown position are checked automatically |
+| False test coverage, mutation testing | QA | FAIL | QA-R8-3. All 8 faults in lib/ were caught |
