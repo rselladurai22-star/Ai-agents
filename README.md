@@ -26,10 +26,12 @@ Then open http://localhost:3000. No API key is needed: the model in Lesson 1 is 
 | `content/lessons/01/*.yaml` | Explanations, questions, briefs, hints and the evaluation |
 | `content/lessons/01/reviews.yaml` | Review questions for each skill, all in situations the lesson does not use |
 | `content/lessons/01/extra.yaml` | For each skill: a second explanation, new questions, and working code to read and change. Offered only when needed |
-| `content/lessons/01/exercises/` | One folder per coding task: `starter.py`, `solution.py`, `tests.py`, sometimes `guided.py` (the solution with `___` blanks) and `mutants.json` |
+| `content/lessons/01/exercises/` | One folder per coding task: `starter.py`, `solution.py`, `tests.py`, sometimes `guided.py` (the solution with `___` blanks), `mutants.json` (mistakes that the tests must catch) and `accepted.json` (right answers in other words, which must pass) |
 | `content/support/` | The simulated model, the pretend business systems and the test harness |
 | `lib/learning.ts` | The rules for reviews and skill status |
 | `lib/adapt.ts` | The rules that choose what to suggest when something goes wrong |
+| `lib/scoring.ts` | How the evaluation is scored |
+| `lib/stored.ts`, `lib/valid.ts` | What the browser keeps, how two tabs are combined, and which data is accepted |
 | `lib/server/`, `app/api/` | The database, accounts and saving. The tables are in `lib/server/db.ts` |
 | `components/`, `lib/`, `app/` | The rest of the website |
 
@@ -39,7 +41,7 @@ Then open http://localhost:3000. No API key is needed: the model in Lesson 1 is 
 
 Everything a learner does is saved in a database, from the first click and without signing in: every answer, every run and check with the code as it was, evaluation answers, review results and unfinished work. A copy in the browser keeps the site working offline. Choosing a name and password lets the learner reach the same work from another device. The Account page has a link that downloads it all.
 
-The database is created the first time it is needed, in the `.data` folder, with nothing to install. Back that folder up while the site is stopped. To use a PostgreSQL server instead, set `DATABASE_URL` before you start the site. Do that for any host that does not keep files between restarts. Tables are created on first use.
+The database is created the first time it is needed, in the `.data` folder, with nothing to install. Back that folder up while the site is stopped. After you restore an older copy, each browser notices that newer answers and code are missing and sends its own copy again. The history of runs and checks since the backup is lost, because browsers don't keep it. To use a PostgreSQL server instead, set `DATABASE_URL` before you start the site. Do that for any host that does not keep files between restarts. Tables are created on first use.
 
 There is no reset by email. To give someone a new password (stop the site first if it uses `.data`):
 
@@ -55,13 +57,13 @@ Serve the site over https when it is not on your own computer, because passwords
 npm test
 ```
 
-Simulates learners over several weeks and checks that the right review comes back on the right day, and that each kind of difficulty leads to the right help. It also tests accounts and storage.
+Simulates learners over several weeks and checks that the right review comes back on the right day, and that each kind of difficulty leads to the right help. It also tests the evaluation's pass rules, accounts and storage.
 
 ```bash
 npm run check:content
 ```
 
-Runs every exercise with Python 3: solutions must pass, starters must fail, and each deliberate mistake in `mutants.json` must be caught. Partly written versions must have blanks, and a replacement project must ask for the same things as the original.
+Runs every exercise with Python 3: solutions must pass, starters must fail, and each deliberate mistake in `mutants.json` must be caught, while right answers in other words must pass. The right option may not be the longest one too often. Partly written versions must have blanks, and a replacement project must ask for the same things as the original.
 
 ```bash
 npm run check:browser

@@ -20,11 +20,11 @@ const errors = [];
 const expected = ["status of 401", "status of 409", "ERR_INTERNET_DISCONNECTED", "ERR_FAILED"];
 
 /** A separate learner with their own saved progress. */
-async function learner() {
+async function learner(alsoExpected = []) {
   const context = await browser.newContext({ viewport: { width: 1360, height: 900 } });
   const page = await context.newPage();
   page.on("pageerror", (e) => errors.push(String(e)));
-  page.on("console", (m) => m.type() === "error" && !expected.some((e) => m.text().includes(e)) && errors.push(m.text()));
+  page.on("console", (m) => m.type() === "error" && ![...expected, ...alsoExpected].some((e) => m.text().includes(e)) && errors.push(m.text()));
   page.on("dialog", (d) => d.accept());
   const shot = async (name) => { if (shots) { mkdirSync(shots, { recursive: true }); await page.screenshot({ path: `${shots}/${name}.png`, fullPage: true }); } };
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("course-progress-v2")));
@@ -73,6 +73,7 @@ async function sectionOne({ page, shot, saved, open, type, press }) {
   await page.locator(".option").nth(0).click();
   await page.getByRole("button", { name: "Lock in my prediction" }).click();
   check("prediction shows the explanation", await seen(page.getByText("Not quite.")));
+  check("the solution is hidden at first", await page.getByText(/Show the solution|Compare with our solution/).count() === 0 && await seen(page.locator("#s1-build").getByText("becomes available after 3 checks")));
   await press("s1-build", "Check");
   check("unfinished code fails", await seen(page.locator("#s1-build .tests .bad").first()));
   await type("s1-build", file("s1-build", "solution"));
@@ -88,6 +89,8 @@ async function sectionOne({ page, shot, saved, open, type, press }) {
   await type("s1-check", "while True:\n    pass\n");
   await press("s1-check", "Run");
   check("an endless loop is stopped", await seen(page.locator("#s1-check").getByText("Stopped after 10 seconds")));
+  await press("s1-check", "Check");
+  check("a check that never ends counts as a failed check", (await saved()).events.some((e) => e.key === "1:s1-check" && e.type === "check" && e.ok === false));
   await type("s1-check", "print(1/0)");
   await press("s1-check", "Run");
   check("Python restarts and shows the line of an error", await seen(page.locator("#s1-check").getByText("Line 1: ZeroDivisionError")));
@@ -124,15 +127,18 @@ async function projectsAndEvaluation({ page, shot, saved, open, type, press }) {
   check("the clock runs", await seen(page.getByText(/59:\d\d left|60:00 left/)));
   await page.waitForTimeout(500);
   await shot("evaluation");
+  check("no help is shown during the evaluation", await page.getByText(/Show a hint|Show the solution|Compare with our solution/).count() === 0 && await page.getByText("Results are stored under a key").count() === 0);
   await page.getByRole("button", { name: "Submit" }).click();
   await page.getByText("Mark your explanations").waitFor({ timeout: 60000 });
   await page.getByRole("button", { name: "See my result" }).click();
   check("an empty attempt does not pass", await seen(page.getByText(/Not passed yet/)));
+  check("the result says what was missed", await seen(page.getByText("You didn’t name the right cause")) && await seen(page.getByText("Where a person's identity comes from")));
   await shot("result");
   await page.getByRole("button", { name: "Start the other version" }).click();
   await type("eval-b-build", file("eval-b-build", "solution"));
   await type("eval-b-debug", file("eval-b-debug", "solution"));
   const answers = [2, 1, 1, 0, 2, 1];
+  await page.getByRole("button", { name: "Show the possible causes" }).click();
   const sets = page.locator("fieldset");
   for (let i = 0; i < answers.length; i++) await sets.nth(i).locator(".option").nth(answers[i]).click();
   for (const t of await page.locator("textarea").all()) await t.fill("My code sends the question; the model asks; my code runs it.");
@@ -141,6 +147,8 @@ async function projectsAndEvaluation({ page, shot, saved, open, type, press }) {
   await page.getByRole("button", { name: "Submit" }).click();
   await page.getByText("Mark your explanations").waitFor({ timeout: 60000 });
   for (const b of await page.locator(".why input").all()) await b.check();
+  await page.reload();
+  check("marks survive a reload", await seen(page.locator(".why input").first()) && await page.locator(".why input:not(:checked)").count() === 0);
   await page.getByRole("button", { name: "See my result" }).click();
   check("a full attempt passes with 100%", await seen(page.getByText("Passed: 100%")), await page.locator(".panel").innerText().catch(() => ""));
   await open();
@@ -160,6 +168,8 @@ async function projectsAndEvaluation({ page, shot, saved, open, type, press }) {
   await page.reload();
   await page.getByText("Mark your explanations").waitFor({ timeout: 60000 });
   check("an expired attempt is submitted", JSON.parse((await saved()).drafts.$exam.text).submitted === true);
+  await page.getByRole("button", { name: "See my result" }).click();
+  check("a worse attempt doesn't take a pass away", await seen(page.getByRole("heading", { name: "Passed", exact: true })) && await seen(page.getByText("Your latest attempt scored")));
 }
 
 async function layout({ page, shot, saved, open, type, press }) {
@@ -276,6 +286,113 @@ async function reviews({ page, shot, saved, type, press }) {
   await go("2027-04-25", "/progress");
   check("a missed review shows Needs review", await main.locator(".state.needs-review").count() === 1);
   await shot("progress");
+}
+
+async function faults({ page, open, saved, type, press }) {
+  // 13. Things that once lost work or broke a page
+  const waitSaved = () => page.waitForFunction(() => {
+    const s = JSON.parse(localStorage.getItem("course-progress-v2"));
+    return s?.owner && !s.unsent.length && !s.unsentDrafts.length && !s.unsentAttempts.length;
+  }, null, { timeout: 15000 });
+  const fresh = async (text) => {
+    await page.goto(`${site}/py-worker.mjs`);
+    await page.context().clearCookies();
+    await page.evaluate((text) => { localStorage.clear(); if (text) localStorage.setItem("course-progress-v2", text); }, text);
+  };
+  const html = await (await fetch(`${site}/lessons/1`)).text();
+  check("before the page's code loads, Start leads to Section 1", /href="\/lessons\/1\/1-cannot-know"[^>]*>Start Section 1/.test(html));
+
+  await open("1-cannot-know");
+  await type("s1-build", 'print("half a pair: \\ud800")\n' + file("s1-build", "solution"));
+  await press("s1-build", "Check");
+  await waitSaved();
+  const { attempts, results } = await (await page.request.get(`${site}/api/export`)).json();
+  check("odd characters in the output don't stop saving", attempts.length > 0 && results.some((e) => e.key === "1:s1-build" && e.ok));
+  await type("s1-build", 'print("clue 42")\n' + file("s1-build", "starter"));
+  await press("s1-build", "Check");
+  await page.locator("#s1-build .tests").getByText("What your code printed").first().click();
+  check("a failed test shows what the code printed", await seen(page.locator("#s1-build .tests").getByText("clue 42").first()));
+  await type("s1-build", 'model.create(system=[{"type": "text", "text": "list as system"}], messages=[{"role": "user", "content": "hi"}])\nmodel.create(messages=[{"role": "user", "content": float("nan")}])');
+  await press("s1-build", "Run");
+  check("odd requests don't break the page", await seen(page.locator("#s1-build .cm-content")) && await page.getByText("Stopped after 10 seconds").count() === 0);
+  check("the way out of the editor is shown", await page.getByText("press Escape and then Tab").first().isVisible());
+  check("code blocks can be reached by keyboard", await page.locator(".prose pre:not([tabindex])").count() === 0);
+
+  // The server refuses one thing, and everything else still gets through
+  await page.route("**/api/sync", (r) => (r.request().postData().includes("refuse-this") ? r.fulfill({ status: 400, contentType: "application/json", body: "{}" }) : r.continue()));
+  await page.locator("textarea").first().fill("refuse-this please, it can never be stored");
+  await page.locator(".option").first().click();
+  await page.getByRole("button", { name: "Lock in my prediction" }).click();
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem("course-progress-v2")).aside.drafts.length === 1, null, { timeout: 15000 });
+  await waitSaved();
+  const kept = (await (await page.request.get(`${site}/api/export`)).json()).results;
+  check("one refused thing doesn't hold up the rest", kept.some((e) => e.type === "answer"));
+  await page.unroute("**/api/sync");
+  await type("s1-check", `# ${"x".repeat(100_100)}`);
+  check("code that is too long is not called saved", await seen(page.locator("#s1-check").getByText("longer than 100,000 characters")));
+  await page.getByRole("link", { name: "Not saved to the database" }).click();
+  check("Account says that something isn't stored", await seen(page.getByText(/The database can’t store/)));
+
+  // A database that went back in time
+  await fresh(JSON.stringify({ events: finishedSections("2027-03-01", "1-cannot-know"), unsent: finishedSections("2027-03-01", "1-cannot-know").map((e) => e.id) }));
+  await open("1-cannot-know");
+  await waitSaved();
+  const bodies = [];
+  let told = false;
+  await page.route("**/api/sync", async (r) => {
+    bodies.push(JSON.parse(r.request().postData()));
+    const answer = await r.fetch();
+    const json = await answer.json();
+    if (!told) { told = true; json.lost = true; }
+    await r.fulfill({ response: answer, json });
+  });
+  await page.reload();
+  const total = (await saved()).events.length;
+  for (let i = 0; i < 50 && bodies.length < 2; i++) await page.waitForTimeout(100);
+  check("after a restore, everything is sent again", bodies[1]?.events.length === total && bodies[0].events.length === 0, bodies.map((b) => b.events.length).join());
+  await page.unroute("**/api/sync");
+
+  // Two tabs typing at the same moment
+  await fresh();
+  await open("1-cannot-know");
+  const two = await page.context().newPage();
+  await two.goto(`${site}/lessons/1/2-describe`);
+  await two.locator("#s2-build .cm-content").waitFor();
+  const [a, b] = ["abcdefghijklmnopqrstuvwxyz0123456789", "ZYXWVUTSRQPONMLKJIHGFEDCBA9876543210"];
+  await type("s1-build", "# "); await two.locator("#s2-build .cm-content").click(); await two.keyboard.press("ControlOrMeta+a");
+  await page.locator("#s1-build .cm-content").click(); await page.keyboard.press("ControlOrMeta+a");
+  await Promise.all([page.keyboard.type(a, { delay: 5 }), two.keyboard.type(b, { delay: 5 })]);
+  await page.waitForTimeout(500);
+  const drafts = (await saved()).drafts;
+  check("two tabs typing at once lose nothing", drafts["1:s1-build"]?.text === a && drafts["1:s2-build"]?.text === b, JSON.stringify(drafts));
+  await two.close();
+
+  // Damaged data in the browser
+  for (const [what, text] of [["not JSON", "{oops"], ["wrong shapes", '{"events":[null,{"id":"x","at":1,"day":"2027-02-31","type":"review","skill":"1:limits","item":"limits-1","ok":true}],"drafts":{"$exam":{"text":"{","at":1},"1:s1-build":7},"unsent":"x"}']]) {
+    await fresh(text);
+    for (const path of ["today", "progress", "lessons/1/evaluation"]) {
+      await page.goto(`${site}/${path}`);
+      check(`damaged data (${what}) doesn't break ${path}`, await seen(page.locator("#main h1").first()) && await page.getByText("couldn’t load").count() === 0 && await page.getByText("couldn't load").count() === 0);
+    }
+  }
+
+  // The question under a ticket would give its cause away
+  await fresh();
+  await open("debug");
+  check("the cause of a ticket stays hidden until it is fixed", await seen(page.locator("#debug-1").getByText("once your fix passes")) && await page.getByText("a default hid it").count() === 0);
+
+  // Giving up on a review while a check is still running
+  const done = (item, day) => ({ id: `r-${item}`, at: Date.parse(day), day, type: "review", skill: "1:limits", item, ok: true });
+  await seed(page, [...finishedSections("2027-03-01", "1-cannot-know"), done("limits-1", "2027-03-02"), done("limits-2", "2027-03-02"), done("limits-3", "2027-03-05"),
+    done("limits-4", "2027-03-05"), done("limits-7", "2027-03-12"), done("limits-8", "2027-03-12")]);
+  await page.clock.setSystemTime(new Date("2027-03-26T09:00:00"));
+  await page.goto(`${site}/review`);
+  await type("r-limits-1", file("r-limits-1", "solution"));
+  await page.locator("#r-limits-1 .actions").getByRole("button", { name: "Check", exact: true }).click();
+  await page.getByRole("button", { name: /I can’t solve this/ }).click();
+  await page.locator("#r-limits-1 .output h4").waitFor({ timeout: 60000 });
+  await page.waitForTimeout(300);
+  check("giving up on a review can't turn into a pass", await seen(page.getByText("Not this time.")) && (await saved()).events.filter((e) => e.type === "review" && e.item === "r-limits-1").length === 1);
 }
 
 async function oldProgress({ page, open, saved }) {
@@ -400,6 +517,7 @@ async function wholeLesson({ page, open, type, press, shot }) {
   await page.getByRole("button", { name: "Start the evaluation" }).click();
   const exam = lessonFile("evaluation").versions[0];
   for (const c of [exam.build, exam.debug]) await type(c.id, file(c.id, "solution"));
+  await page.getByRole("button", { name: "Show the possible causes" }).click();
   const sets = page.locator("fieldset");
   for (const [i, q] of [exam.cause, ...exam.quiz].entries()) await sets.nth(i).locator(".option").nth(q.answer).click();
   for (const t of await page.locator("textarea").all()) await t.fill("My code sends the question, the model asks, and my code runs it.");
@@ -552,8 +670,8 @@ async function stuckProjectThenSetup({ page, open, type, press, shot, saved }) {
 }
 
 // The journeys do not depend on each other, so they run at the same time.
-await Promise.all([exercises, sectionOne, projectsAndEvaluation, layout, reviews, oldProgress, accounts, wholeLesson, wrongAnswerThenCode, weakExplanationThenTwoMisses, stuckProjectThenSetup].map(async (journey) => {
-  try { await journey(await learner()); } catch (e) { check(`${journey.name} finished`, false, String(e)); }
+await Promise.all([exercises, sectionOne, projectsAndEvaluation, layout, reviews, oldProgress, accounts, wholeLesson, wrongAnswerThenCode, weakExplanationThenTwoMisses, stuckProjectThenSetup, faults].map(async (journey) => {
+  try { await journey(await learner(journey === faults ? ["status of 400", "could not be read"] : [])); } catch (e) { check(`${journey.name} finished`, false, String(e)); }
 }));
 check("no errors in the browser console", errors.length === 0, errors.join("\n"));
 await browser.close();
