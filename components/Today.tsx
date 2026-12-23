@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { advise } from "@/lib/adapt";
 import { when } from "@/lib/dates";
 import { type DueReview, type SkillOutline, planReviews } from "@/lib/learning";
@@ -12,6 +13,13 @@ const LENGTHS = [30, 60, 120];
 
 export function Today({ skills, lessons }: { skills: SkillOutline[]; lessons: LessonOutline[] }) {
   const p = useProgress(), today = useToday();
+  // The time of an open evaluation can run out while this page is shown.
+  const [, tick] = useState(0), open = !!p?.exams.length;
+  useEffect(() => {
+    if (!open) return;
+    const t = setInterval(() => tick((n) => n + 1), 5000);
+    return () => clearInterval(t);
+  }, [open]);
   if (!p) return <p className="note">Loading your plan…</p>;
 
   const { now, later, doneToday } = planReviews(p, skills, today, p.minutes);

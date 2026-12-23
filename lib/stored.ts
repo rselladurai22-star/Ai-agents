@@ -11,6 +11,8 @@ export type ExamState = {
   /** The learner's own marks, by explanation. */
   ticks?: Record<number, number[]>;
   result?: Omit<EvalScore, "explain" | "total" | "passed">;
+  /** The code as it was submitted, by task. */
+  code?: Record<string, string>;
 };
 /** One run or check, with the code as it was. Kept here only until it reaches the database. */
 export type Attempt = { id: string; at: number; key: string; kind: "run" | "check" | "evaluation"; code: string; result: Record<string, unknown> };
@@ -181,10 +183,6 @@ export function receive(s: Stored, batch: Batch, got: Answer): Stored {
   // Two devices finished the same evaluation without a connection. The database keeps the first result, and so does every device.
   const results = new Map(got.events.filter((e) => e.type === "eval" && validEvent(e) && known.has(e.id)).map((e) => [e.id, e]));
   const drafts = { ...s.drafts };
-  for (const e of s.events) {
-    const theirs = results.get(e.id);
-    if (theirs?.type === "eval" && e.type === "eval" && (theirs.score.at !== e.score.at || theirs.score.total !== e.score.total)) drafts[replacedKey(e.score.lesson)] = { text: e.id, at: Math.max(theirs.at, e.at) };
-  }
   for (const d of got.drafts) if (validDraft(d) && d.at > (drafts[d.key]?.at ?? -1)) drafts[d.key] = { text: d.text, at: d.at };
   return sent({
     ...s, cursor: Math.max(s.cursor, got.cursor), drafts,
@@ -226,13 +224,16 @@ export const examDraft = (examKey: string, codeKey: string) => `${examKey.slice(
 /** Its result has this id, so that it counts once, however many devices finish it. */
 export const resultId = (e: Start) => `eval-${e.lesson}-${e.startedAt}`;
 const answers = (e: Start) => `exam:${e.lesson}:${e.startedAt}/`;
-export type AnswerPlace = "cause" | `quiz/${number}` | `explain/${number}` | `ticks/${number}`;
+export type AnswerPlace = "cause" | `quiz/${number}` | `explain/${number}` | /** The marks for an explanation, with the time of the submission that it belongs to. */ `ticks/${number}/${number}`;
 export const answerDraft = (e: Start, place: AnswerPlace) => answers(e) + place;
 /**
  * The newest draft wins everywhere: in a tab, on a device and in the database. A submission is the other way round, because the first
  * one counts, so its time is counted backwards.
  */
-export const submission = (e: Start, at: number) => ({ key: `${answers(e)}submitted`, at: 8e15 - at });
+export const submission = (e: Start, at: number) => ({ key: `${answers(e)}submitted`, at: BACKWARDS - at });
+const BACKWARDS = 8e15;
+/** The time at which a draft was really saved. */
+export const savedAt = (d: { key: string; at: number }) => (/^exam:\d+:\d+\/submitted$/.test(d.key) ? BACKWARDS - d.at : d.at);
 /** The code of the very first format stands under exam:<lesson>:, where newer evaluations keep everything of theirs. */
 const isCodeOf = (e: Start & { key: string }, k: string) =>
   e.key === "$exam" ? k.startsWith(`exam:${e.lesson}:`) && !/^exam:\d+:\d+[:/]/.test(k) : k.startsWith(`${e.key.slice(1)}:`);
@@ -248,9 +249,9 @@ export function openExams(drafts: Record<string, string>, draftAt: Record<string
     const e: ExamState = { ...start, quiz: { ...start.quiz }, explain: { ...start.explain }, ticks: { ...start.ticks } };
     const places = Object.keys(drafts).filter((k) => k.startsWith(answers(start)));
     for (const k of places) {
-      const [what, i] = k.slice(answers(start).length).split("/"), n = Number(i), text = drafts[k];
-      // After it was submitted, only the marks can change.
-      if (start.submitted && what !== "ticks") continue;
+      const [what, i, of] = k.slice(answers(start).length).split("/"), n = Number(i), text = drafts[k];
+      // After it was submitted, only the marks can change. Marks for another text don't count.
+      if (start.submitted && what !== "ticks" || of && Number(of) !== start.result?.at) continue;
       if (what === "explain") { e.explain[n] = text; continue; }
       let value: unknown;
       try { value = JSON.parse(text); } catch { continue; }
@@ -262,10 +263,27 @@ export function openExams(drafts: Record<string, string>, draftAt: Record<string
     return [{ ...e, key, changedAt: Math.max(start.startedAt, start.result?.at ?? 0, ...timed.map((k) => draftAt[k] ?? 0)) }];
   }).sort((a, b) => a.startedAt - b.startedAt || (a.key < b.key ? -1 : 1));
 }
-/** Everything that a finished evaluation kept. */
-export const examDrafts = (e: OpenExam, drafts: Record<string, unknown>) => Object.keys(drafts).filter((k) => k === e.key || k.startsWith(answers(e)) || isCodeOf(e, k));
-/** Says that the last result of a lesson took the place of the one that this browser had. */
-export const replacedKey = (lesson: number) => `$replaced:${lesson}`;
+/**
+ * What was written for an evaluation but isn't part of what was submitted: on another device without a connection, say. Nothing of an
+ * evaluation is ever deleted, so the page can show it.
+ */
+export function leftOut(drafts: Record<string, string>, e: Start): { explain: Record<number, string>; code: Record<string, string>; options: number } {
+  const key = readExam(drafts.$exam)?.startedAt === e.startedAt ? "$exam" : examKey(e);
+  const out: ReturnType<typeof leftOut> = { explain: {}, code: {}, options: 0 }, sent = readExam(drafts[submission(e, 0).key]);
+  if (!sent?.submitted) return out;
+  for (const [k, text] of Object.entries(drafts)) {
+    if (k.startsWith(answers(e))) {
+      const [what, i] = k.slice(answers(e).length).split("/"), n = Number(i);
+      if (what === "explain" && text.trim() && text.trim() !== sent.explain[n]?.trim()) out.explain[n] = text;
+      if (what === "quiz" && text !== JSON.stringify(sent.quiz[n])) out.options++;
+      if (what === "cause" && text !== JSON.stringify(sent.cause)) out.options++;
+    } else if (sent.code && isCodeOf({ ...e, key }, k)) {
+      const task = k.slice(key.length);
+      if (text !== sent.code[task]) out.code[task] = text;
+    }
+  }
+  return out;
+}
 
 /** An evaluation is stored as text, and may be damaged like anything else. */
 export function readExam(text: string | null | undefined): ExamState | null {

@@ -1,6 +1,6 @@
 # Foundation lesson review
 
-**Verdict: FAIL.** 2026-12-23, after the third retest in round 4, on commit a1e607d. Open now: 1 critical, 2 major and 3 minor defects, listed under [Round 4: third retest](#round-4-third-retest). All 63 earlier defects are fixed. Not tested: Safari itself, a screen reader, a real PostgreSQL server in this review, and the public site on Render.
+**Verdict: FAIL.** 2026-12-23, after the fourth retest in round 4, on commit 56bd477. Open now: 1 critical, 2 major and 8 minor defects, listed under [Round 4: fourth retest](#round-4-fourth-retest). All 69 earlier defects are fixed. Not tested: Safari itself, a screen reader, a real PostgreSQL server in this review, and the public site on Render.
 
 ## Summary of the audit (rounds 1 to 3)
 
@@ -18,7 +18,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 ## Defects
 
-"Also" names the findings that were merged. These 48 come from the audit, and each status is current. Defects found later are under [Round 4: first retest](#round-4-first-retest), [Round 4: second retest](#round-4-second-retest) and [Round 4: third retest](#round-4-third-retest).
+"Also" names the findings that were merged. These 48 come from the audit, and each status is current. Defects found later are under [Round 4: first retest](#round-4-first-retest), [Round 4: second retest](#round-4-second-retest), [Round 4: third retest](#round-4-third-retest) and [Round 4: fourth retest](#round-4-fourth-retest).
 
 ### Critical (1)
 
@@ -1039,7 +1039,7 @@ The evidence is the named reviewer's, unless it says "Lead".
 
 ## Round 4: third retest
 
-2026-12-23, on commit a1e607d, which holds the fixes for the second retest. **Verdict: FAIL.** One critical, two major and three minor defects are open, all of them new in this report.
+2026-12-23, on commit a1e607d, which holds the fixes for the second retest. **Verdict: FAIL.** One critical, two major and three minor defects were open then, all of them new. This section describes that commit. Each defect's status is current.
 
 **All 9 defects of the second retest are fixed.** The other 54 were fixed before, and no reviewer saw one come back. The four reviewers reported 13 findings, which are 6 defects after merging. I reproduced all 6.
 
@@ -1086,7 +1086,7 @@ The three minor defects don't block a PASS.
 
 #### BA-R6-1: Finishing an evaluation from the oldest format deletes every answer and all code of another open one (also PO, AR, QA)
 
-**Severity:** critical. **Status:** open.
+**Severity:** critical. **Status:** fixed.
 
 - **Where:** lib/stored.ts, examDrafts(), and the same prefix in openExams(); called by clearExam() in lib/progress.ts
 - **Steps:**
@@ -1105,7 +1105,7 @@ The three minor defects don't block a PASS.
 
 #### QA-R6-1: A later submission from a device that was offline replaces the first one
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** lib/progress.ts, submitExam(); lib/stored.ts, receive() and merge(); lib/server/sync.ts
 - **Steps:**
@@ -1121,7 +1121,7 @@ The three minor defects don't block a PASS.
 
 #### QA-R6-2: A result, even a pass, is replaced by another device's result without a word (also AR)
 
-**Severity:** major, raised from minor. **Status:** open.
+**Severity:** major, raised from minor. **Status:** fixed.
 
 - **Where:** lib/stored.ts, receive(); components/Evaluation.tsx, doneElsewhere
 - **Steps:**
@@ -1138,7 +1138,7 @@ The three minor defects don't block a PASS.
 
 #### BA-R6-2: An explanation or an option can still change after the evaluation was submitted (also AR)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** lib/stored.ts, openExams()
 - **Steps:** Open one evaluation on A and B, with an explanation and an option chosen. Take B offline. Submit on A and stay on "Mark your explanations". On B, change both answers and connect. Wait 10 seconds, then finish on A.
@@ -1149,7 +1149,7 @@ The three minor defects don't block a PASS.
 
 #### BA-R6-3: Today says that the clock is running when the time is long over (also PO, AR)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** components/Today.tsx, section #exam; components/Evaluation.tsx, the panels about another open evaluation
 - **Steps:** Have a foundation evaluation that began 26 hours ago and was never submitted. Open Today, and then /lessons/1/evaluation.
@@ -1160,7 +1160,7 @@ The three minor defects don't block a PASS.
 
 #### QA-R6-3: No test notices when two protections of the submission are removed
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** scripts/check-browser.mjs, evaluationsOnTwoDevices; tests/stored.test.ts
 - **Steps:** In a copy, remove syncNow() from submit() and from finish() in components/Evaluation.tsx, and the check for `now.submitted` in submitExam(). Build it. Run the journeys evaluationsOnTwoDevices, twoEvaluations and projectsAndEvaluation.
@@ -1218,5 +1218,241 @@ The evidence is the named reviewer's, unless it says "Lead".
 | Who knows the basics may start at Lesson 1 | Met |
 | Evaluation: 60 minutes, two versions, unseen | Partly met: BA-R6-1, QA-R6-1, QA-R6-2 |
 | Lesson 1 keeps its number and its saved work | Partly met: BA-R6-1 can empty an open Lesson 1 evaluation. All other saved work is unharmed |
+
+All other requirements are met, as before.
+
+## Round 4: fourth retest
+
+2026-12-23, on commit 56bd477, which holds the fixes for the third retest. **Verdict: FAIL.** One critical, two major and eight minor defects are open, all of them new in this report.
+
+**All 6 defects of the third retest are fixed.** Their own steps now work. The other 63 were fixed before, and no reviewer saw one come back. The four reviewers reported 21 findings, which are 11 defects after merging. I reproduced all 11.
+
+| Check | My result |
+|---|---|
+| Type check and unit tests | Clean, and 122 of 122 |
+| Content check | 87 exercises, 316 deliberate mistakes, 207 right answers in other words, 31 partly written versions, 0 problems |
+| Browser check, Chromium | 196 of 196 in one full run |
+| Main path in Firefox 162 and WebKit | All checks passed, one after the other. In both, 44 foundation solutions and 43 from Lesson 1 pass |
+
+The special questions about submissions that keep the first one:
+
+| Question | Result |
+|---|---|
+| Does an evaluation from before survive? | Yes. In both lessons, four older formats kept their text, options and marks, could be finished with 100%, and left nothing behind. An old one next to a newer one no longer harms it |
+| Two tabs in one browser | No answer is lost. One tab may say that another device submitted, which is false (BA-R7-1) |
+| Two devices, the first submission | It stays, also when the second device submits later or its clock runs out. **But it loses when the second device also finishes without a connection** (AR-R7-1) |
+| Two devices, answers that aren't in the first submission | **Deleted without a word** (QA-R7-1) |
+| Is `$replaced:<lesson>` local? | **No.** It reaches the database and every device (QA-R7-2) |
+| Lesson 1 and saved work | Its content is unchanged and its journey passes. Its evaluation uses the same page, and I saw QA-R7-1 and QA-R7-2 there too |
+
+### What has to happen before a PASS after the fourth retest
+
+1. **No answer disappears without a word** (QA-R7-1). What isn't part of the first submission doesn't have to count. But the page must say so, and the record must keep it.
+2. **The first submission counts, also when the other device has already finished** (AR-R7-1). This is the rest of condition 2 of the third retest.
+3. **Only the device whose result was replaced says so** (QA-R7-2).
+
+The eight minor defects don't block a PASS. Four of the messages about two devices (QA-R7-2, PO-R7-1, BA-R7-1, BA-R7-2) can be fixed together: decide from stored data which submission and which result this browser had, and keep that note out of what is sent.
+
+### How the 6 defects of the third retest were checked
+
+| Defect | Status | Evidence |
+|---|---|---|
+| BA-R6-1 | Fixed | Lead: its steps, with the newer evaluation in each lesson. After the old one was finished, the phone still had both explanations, the option and `phone_code = 1`, and /api/export held all five drafts |
+| QA-R6-1 | Fixed | Lead: its steps. Both devices quote A's text, B says that the other device was first, and A gets "Passed: 100%". It is the same when B's clock runs out. One more click on B is AR-R7-1 |
+| QA-R6-2 | Fixed | Lead: its steps. B now says why its result changed, also after a reload. The new sentence has faults of its own: QA-R7-2 and PO-R7-1 |
+| BA-R6-2 | Fixed | Lead: its steps. A late explanation, option and code change nothing, and the attempt holds the submitted text. Changes during the hidden tests are BA-R7-4 |
+| BA-R6-3 | Fixed | Lead: its steps in both lessons. Today: "Its time has run out. Open it to submit what you have and to see your result." Two other places are PO-R7-2 |
+| QA-R6-3 | Fixed | Lead: built a copy without the two protections. Three browser checks fail, also "answers given just before on the other device are graded". Leaving out the code in changedAt, or the marks in an older evaluation, now fails a unit test |
+
+### Fourth retest, critical (1)
+
+#### QA-R7-1: Answers and code that weren't in the first submission are deleted without a word
+
+**Severity:** critical, raised from major. **Status:** open.
+
+- **Where:** lib/stored.ts, openExams(); lib/progress.ts, clearExam(); components/Evaluation.tsx, "Mark your explanations"
+- **Steps:**
+  1. Open one evaluation on A and B, signed in to one account, with "Shared" as the first explanation. On B, press Run once, and then go offline.
+  2. On B, write the second explanation and type code, without pressing Run or Check. **After that**, submit on A.
+  3. Connect B, and press "See my result" there.
+- **Expected:** The first submission counts. The page says that it was submitted on another device and that what was written here isn't part of it. The text and the code stay in the record. The README promises that evaluation answers and unfinished work are saved.
+- **Actual:** B jumps to "Mark your explanations" and says "You left this blank, so it scores zero." about the text that the learner wrote. There is no other message. After the result, the text and the code are gone from B's browser and from /api/export.
+- **Also:** When B submits first, but offline, A's own submission is replaced. After a reload of A, its two explanations become B's text and a blank, without a message. After the result, A's text is nowhere in /api/export.
+- **Not affected:** Code that was run or checked, which is in the attempts. Until "See my result", the text of the first case is still in the database.
+- **Cause:** After a submission, openExams() ignores the separate answers, and clearExam() then deletes them. The attempt holds only what was submitted. The message depends on sentAt, which exists only on a page that submitted.
+- **Proposed fix:** When a separate answer or code differs from the submission, say so on the marking page and show it. In finish(), store what didn't count in the attempt before clearing. Keep a submission that was replaced in the same way. Add a browser check for both cases that looks in /api/export.
+
+### Fourth retest, major (2)
+
+#### AR-R7-1: A first submission worth 100% still loses to a later one, if the second device also finishes offline
+
+**Severity:** major. **Status:** open.
+
+- **Where:** components/Evaluation.tsx, finish(); lib/progress.ts, record() with resultId(); lib/stored.ts, receive()
+- **Steps:**
+  1. Open one foundation evaluation on A and B. On B, press Run once and go offline.
+  2. On A, put in the right code, cause and answers, write both explanations and submit. Stay on "Mark your explanations".
+  3. On B, press Submit and then "See my result". Connect B and wait 10 seconds.
+- **Expected:** The first submission counts, as the comments on submission() and submitExam() say.
+- **Actual:** A shows "This evaluation was finished on another device. This is its result." and "Not passed yet: 4%", with 0% for Build, 18% for Diagnose and 0% for Questions. A had 100% in all three, and would have passed after marking.
+- **Also:** A's submission stays in the database as a draft that nothing shows or clears.
+- **Cause:** The first submission wins only among submissions. For results, the first to reach the database wins, whichever submission it was made from.
+- **Proposed fix:** score.at already holds the time of the submission. When a result comes from a later submission than the one that this browser or the database holds, keep the evaluation open for marking, and let the result of the earlier one count. The server needs the same rule. Add a browser check.
+
+#### QA-R7-2: The device whose result counts is told that its result does not count (also BA, PO, AR)
+
+**Severity:** major. **Status:** open.
+
+- **Where:** lib/stored.ts, receive() and have(); lib/server/sync.ts, differs(); components/Evaluation.tsx, the sentence for replacedKey
+- **Steps:**
+  1. Submit an evaluation on A, and open it on B, so that both show "Mark your explanations". Take B offline.
+  2. On B, tick all points and press "See my result". On A, press it without ticks.
+  3. Connect B, wait until all is saved, and reload A.
+- **Expected:** Only B says that its result was replaced. The mark stays in B's browser.
+- **Actual:** A says too: "You finished this evaluation on two devices. The other device was first, so its result counts and not the one that this device showed." A's own result is the one that counts, and A never showed another. The sentence stays. It is the same in Lesson 1.
+- **Also:** B believes that the database lost work and sends everything again: its sync answers are lost: false, lost: true, lost: false, and its resends counter goes from 0 to 1. /api/export then holds `$replaced:0`.
+- **Cause:** receive() puts `$replaced:<lesson>` into the drafts without marking it as unsent. have() then lists it as a draft that the database holds. The server doesn't have it, so it answers "lost".
+- **Proposed fix:** Keep the mark in a field of its own in Stored, which clean(), merge() and sameWork() know and which is never sent. Ignore keys that begin with `$replaced:` when they come from the server. Add a unit test for have() and sendAll(), and a browser check that the first device shows no such sentence after a reload.
+
+### Fourth retest, minor (8)
+
+#### PO-R7-1: "The other device was first" is false when the offline device finished first
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** components/Evaluation.tsx, the sentence "You finished this evaluation on two devices"
+- **Steps:** The steps of QA-R7-2. B finishes offline, and A finishes after that. Connect B.
+- **Expected:** A true reason.
+- **Actual:** B says "The other device was first", although the learner finished on B before A.
+- **Cause:** The result that reaches the database first counts, not the one that was finished first.
+- **Proposed fix:** Write: "The other device's result was saved first, so that one counts and not the one that this device showed." Adjust it if AR-R7-1 changes the rule.
+
+#### BA-R7-1: "You submitted this evaluation on two devices" appears when that did not happen (also PO, AR, QA)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** components/Evaluation.tsx, sentAt
+- **Steps:**
+  - Case 1: On A, submit and finish an evaluation, and press "Start the other version" without leaving the page. Open that one on B and submit it there. Look at A.
+  - Case 2: As a guest in one browser, open one evaluation in two tabs, and let the clock run out in both.
+- **Expected:** No such sentence. In case 1, A never submitted. In case 2, there is only one device.
+- **Actual:** A, and one of the two tabs, say: "You submitted this evaluation on two devices. The other device was first, so what you see here was submitted there."
+- **Cause:** sentAt is one time for the whole page. It isn't tied to an evaluation, and it is set even when another tab was first.
+- **Proposed fix:** Keep the evaluation's key with the time, and compare only for the same key. Let submitExam() say whether it stored something. For a tab, say nothing or "in another window or on another device".
+
+#### BA-R7-2: After a reload, nothing says that a submission was replaced
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** components/Evaluation.tsx, sentAt
+- **Steps:** Open one evaluation on A and B. Take B offline and write "B long". Submit on A, and then on B. Close B's page, connect B and open the evaluation again.
+- **Expected:** The same message as on a page that stayed open.
+- **Actual:** The quote on B changes from "B long" to "A" without a message.
+- **Cause:** The time of this device's own submission is held only in the page's memory.
+- **Proposed fix:** Store a local note when a different submission arrives in receive(), as for a replaced result.
+
+#### BA-R7-3: Marks made for one text count for another (also AR, QA)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** lib/stored.ts, openExams(), ticks
+- **Steps:** On A, write two short explanations. Open the evaluation on B and go offline. On B, write two other explanations. Submit on A, and then on B. On B, tick all points and connect. After 10 seconds, press "See my result" on A.
+- **Expected:** A's texts are unmarked, so the page asks first, or Explain scores 0%.
+- **Actual:** A shows "A says little" with all 6 points ticked, and gives 100% for Explain without a question. That is 20% of the total.
+- **Cause:** Marks are stored by the number of the explanation, and not for the submission that they judge. The unit test "the first submission counts" expects this mixture.
+- **Proposed fix:** Store the submission's time with the marks, and ignore marks for another one. Keep reading the old form. Change the unit test.
+
+#### BA-R7-4: Answers can still change while the hidden tests run
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** components/Evaluation.tsx, submit(); lib/progress.ts, submitExam()
+- **Steps:** Start the foundation evaluation and don't press Run. Choose the five right options, write "before" and submit. While it says "Running the hidden tests…", choose a wrong option for question 1 and change the explanation. Then finish.
+- **Expected:** The submitted answers stay. The page has just said "You can't change it afterwards."
+- **Actual:** The quote is "changed after submitting". Questions scores 100%, but the stored attempt holds the wrong option 2 for question 1.
+- **Cause:** submit() grades the answers from before the tests, and submitExam() reads and freezes the ones from after them. This is older than 56bd477.
+- **Proposed fix:** Give submitExam() the answers that were graded, and switch the fields off while the tests run. Add a check.
+
+#### PO-R7-2: Two places still say that a clock is running when the time is over (also QA)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** components/Evaluation.tsx, the note `both`; components/Today.tsx, section #exam
+- **Steps:**
+  - Case 1: Have two foundation evaluations, begun 26 hours and one minute ago. Open /lessons/0/evaluation. The old one is submitted at once.
+  - Case 2: Open Today with 12 seconds left in an evaluation, and wait 16 seconds.
+- **Expected:** Only a running evaluation is said to have a running clock.
+- **Actual:** Case 1: above "Mark your explanations" it says "Both clocks are running." It also gives only the time of day, although the evaluation began the day before. Case 2: Today still says "Its clock is running."
+- **Cause:** The note doesn't use examStage(). Today works out the stage only when it is drawn.
+- **Proposed fix:** Use examStage() for both evaluations in the note, and add the date. Draw Today again when the time ends.
+
+#### QA-R7-3: No test notices when the messages about another device are shown to everyone
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** scripts/check-browser.mjs, submittedTwice, evaluationsOnTwoDevices and oldEvaluation; tests/stored.test.ts
+- **Steps:** In a copy, set the mark in receive() for every result, show the sentence about two submissions whenever sentAt is above 0, and use "running" for every evaluation in both panels of the evaluation page. Build it. Run the unit tests and the journeys projectsAndEvaluation, twoEvaluations, evaluationsOnTwoDevices, submittedTwice and oldEvaluation.
+- **Expected:** Something fails.
+- **Actual:** 122 of 122 unit tests and all 44 checks pass. On this copy, a learner with one device sees both false messages.
+- **Also:** Three single changes to lib/stored.ts pass every unit test: leaving result.at out of changedAt, comparing replaced results by their total only, and ignoring refused events in merge().
+- **Cause:** The checks look for the messages only where they belong. That is also why QA-R7-2 and BA-R7-1 went unnoticed.
+- **Proposed fix:** Check that the first device, and a learner with one device, see neither message, also after a reload. Check the text of the panel on the other lesson's page. Add unit tests for the three changes.
+
+#### AR-R7-2: The download dates every submission in the year 255422 (also QA)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** lib/server/sync.ts, everything(); lib/stored.ts, submission()
+- **Steps:** Submit an evaluation while signed in, and open /api/export.
+- **Expected:** The time at which it was submitted.
+- **Actual:** `exam:0:<start>/submitted` has the time "+255422-12-06T22:53:30.464Z". The cleared draft keeps such a date.
+- **Cause:** The time is stored backwards (8e15 − time), and everything() prints it as it stands.
+- **Proposed fix:** Turn the time of these keys back in everything(), with a function that stands next to submission().
+
+### Decisions in the fourth retest
+
+No finding was rejected.
+
+| Finding | Decision |
+|---|---|
+| QA-R7-1, major for QA | Raised to critical. Work is lost for good and without a warning, which is this team's definition, and the page says that the learner wrote nothing. It is right that late answers don't count. Deleting them unseen is not. QA-R6-1 stayed major because the explanations were kept and the code was in the attempts. Here neither is, unless the code was run. QA tested text in the foundation lesson. I also lost code that was only typed, in Lesson 1 |
+| AR-R7-1, reported only by the architect | Confirmed as major, with a number of its own, because the steps of QA-R6-1 now work. It isn't critical: A's submission stays in the database |
+| QA-R7-2: major for the business analyst and QA, minor for the product owner and the architect | Major. The score on the page is right, but the learner is told that it doesn't count, on every device and for good. It also sets off the repair for a lost database |
+| Is QA-R6-2 fixed? QA says no, the other three say yes | Fixed. The device whose result was replaced now says why |
+| Is BA-R6-3 fixed? QA says no, the other three say yes | Fixed. Its steps name Today and the other lesson's page, and both are right now. The rest is PO-R7-2 |
+| PO-R7-1, reported only by the product owner | Confirmed. It is the same sentence as in QA-R7-2, but the cause is another one: on B it stands in the right place and gives a wrong reason |
+| Browser checks that timed out for the product owner, the architect and QA | Not a defect. The shared machine had a load of about 30 to 60, and the checks passed for them in calmer runs. In my run, all 196 passed at once |
+
+### Coverage in the fourth retest
+
+The evidence is the named reviewer's, unless it says "Lead".
+
+| Area | Reviewer | Status | Evidence |
+|---|---|---|---|
+| Facts and answer keys, requirement drift, mock data leakage, data simulation is admitted, end-to-end | Business analyst | PASS | No content file changed. Read all lesson text and recomputed the numbers. Lead: also read all of it, and found nothing new |
+| Requirements traced to evidence, business logic, incomplete implementation | Business analyst | FAIL | QA-R7-2, BA-R7-3, BA-R7-4. Lead: also QA-R7-1 and AR-R7-1 |
+| Depth and practical value | Product owner | PASS | Read the lesson, except the last lines of the extra practice |
+| UI, navigation, responsive | Product owner | PASS | 12 pages and the evaluation's states from 320 to 1280 pixels |
+| Wording and clarity, UX | Product owner | FAIL | QA-R7-2, PO-R7-1, BA-R7-1, PO-R7-2 |
+| Accessibility | Product owner | PASS | axe: only the two known items. No screen reader |
+| Compatibility | Product owner | PASS | Firefox and WebKit. Lead: same result. Safari not tested |
+| API, database, integration, security | Architect | PASS | Four submissions at once for each of 30 learners: the earliest was kept 30 times. Bad times get 400. PostgreSQL not tested |
+| Performance, load | Architect | PASS | 120 of 120 syncs answered at the same moment, 95% within 1.2 s on a busy machine |
+| Reliability, recovery | Architect | PASS | Killed during saves: 619 of 619 confirmed submissions were kept |
+| Stress | Architect | NOT TESTED | Not repeated. It passed in the audit, and the server code didn't change |
+| State management, concurrency, data lifecycle, silent failures | Architect | FAIL | AR-R7-1, QA-R7-2, BA-R7-1, BA-R7-3, AR-R7-2. Lead: also QA-R7-1 |
+| Deployment, dependencies, duplicate or dead code, hardcoded values, architecture, technical debt | Architect | PASS | Read the whole diff. A copy builds and starts. The public site was not tested |
+| Functional, fake functionality | QA | PASS | All journeys pass, and the data is in the browser and in the download |
+| Negative, boundary, exploratory | QA | FAIL | QA-R7-1, BA-R7-1 |
+| Regression, broken integrations, false success messages | QA | FAIL | QA-R7-2, BA-R7-1, AR-R7-2 |
+| Exercise tests accept right answers and refuse wrong ones, test bias | QA | PASS | Five more right versions pass, nine wrong ones fail, and all 316 mistakes are caught |
+| False test coverage, mutation testing | QA | FAIL | QA-R7-3. 10 of 15 changes were caught. Lead: 5 of 8 single changes caught |
+
+### Requirement traceability in the fourth retest
+
+| Requirement in docs/PLAN.md | Result now |
+|---|---|
+| Evaluation: 60 minutes, two versions, unseen | Partly met: on one device it works. On two devices, QA-R7-1, AR-R7-1 and QA-R7-2 |
+| Lesson 1 keeps its number and its saved work | Partly met: QA-R7-1 can delete late answers of a Lesson 1 evaluation. All other saved work is unharmed |
 
 All other requirements are met, as before.

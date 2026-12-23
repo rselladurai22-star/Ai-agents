@@ -1,7 +1,7 @@
 "use client";
 import { useSyncExternalStore } from "react";
 import { type Learning, type LearningEvent, type NewEvent, type SkillOutline, dayOf, replay } from "./learning";
-import { type Attempt, EMPTY, type ExamState, type Stored, type AnswerPlace, type OpenExam, answerDraft, asideCount, clean, examDrafts, examKey, merge, openExams, sameWork, submission } from "./stored";
+import { type Attempt, EMPTY, type ExamState, type Stored, type AnswerPlace, type OpenExam, answerDraft, asideCount, clean, examKey, merge, openExams, sameWork, submission } from "./stored";
 import type { EvalScore, StepRecord } from "./types";
 import { MAX_CODE } from "./valid";
 
@@ -118,16 +118,13 @@ export function answerExam(key: string, place: AnswerPlace, value: string | numb
   const now = examNow(key);
   if (now) saveDraft(answerDraft(now, place), typeof value === "string" ? value : JSON.stringify(value));
 }
-/** What was submitted first stays. */
-export function submitExam(key: string, result: ExamState["result"]) {
-  const now = examNow(key);
-  if (!now || now.submitted) return;
-  const { lesson, version, startedAt, quiz, cause, explain } = now;
-  const place = submission(now, Date.now());
-  setStored((s) => (s.drafts[place.key]?.text ? s : { ...s, drafts: { ...s.drafts, [place.key]: { text: JSON.stringify({ lesson, version, startedAt, quiz, cause, explain, submitted: true, result }), at: place.at } }, unsentDrafts: [...new Set([...s.unsentDrafts, place.key])] }));
+/** Saves the answers as they were graded. What was submitted first stays. */
+export function submitExam({ lesson, version, startedAt, quiz, cause, explain }: OpenExam, code: Record<string, string>, result: NonNullable<ExamState["result"]>) {
+  const place = submission({ lesson, startedAt }, result.at), all = { lesson, version, startedAt, quiz, cause, explain, submitted: true, result };
+  // Very long code would make it too large for the database. It has its own drafts as well.
+  const whole = JSON.stringify({ ...all, code }), text = tooLong(whole) ? JSON.stringify(all) : whole;
+  setStored((s) => (s.drafts[place.key]?.text ? s : { ...s, drafts: { ...s.drafts, [place.key]: { text, at: place.at } }, unsentDrafts: [...new Set([...s.unsentDrafts, place.key])] }));
 }
-/** Its place, its answers and its code are no longer needed. What was submitted is in the attempts. */
-export const clearExam = (e: OpenExam) => saveDrafts(Object.fromEntries(examDrafts(e, getStored().drafts).map((k) => [k, null])));
 
 // ---------- reading it ----------
 

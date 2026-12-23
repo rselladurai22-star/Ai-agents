@@ -621,6 +621,7 @@ async function evaluationsOnTwoDevices({ page, open, shot, type }) {
   check("another device carries on with the same evaluation", await holds(phone, 0, "Laptop"));
   await write(phone, 1, "Phone");
   await phone.locator("fieldset").first().locator(option(0)).click();
+  await allSaved(phone);
   // The first page hasn't been told yet, and changes its own answer.
   await write(page, 0, "Laptop, and more");
   check("answers from two devices are combined", await holds(page, 1, "Phone") && await page.locator("fieldset").first().locator("input").first().isChecked() && await holds(phone, 0, "Laptop, and more") && await holds(phone, 1, "Phone"));
@@ -642,9 +643,6 @@ async function evaluationsOnTwoDevices({ page, open, shot, type }) {
   await phone.waitForTimeout(2500);
   await page.reload();
   check("a finished evaluation stays finished", await seen(page.getByRole("button", { name: "Start the other version" })) && await page.locator("textarea").count() === 0);
-  const left = () => page.evaluate(() => Object.entries(JSON.parse(localStorage.getItem("course-progress-v2")).drafts).filter(([k, d]) => /^\$?exam/.test(k) && d.text !== null && d.text !== "Too late").map(([k]) => k));
-  check("a finished evaluation leaves nothing behind", (await left()).length === 0, (await left()).join(" "));
-
   // The next version follows the last result, also when that came from another device after this page was opened.
   await open("evaluation", 0);
   await other.open("evaluation", 0);
@@ -700,10 +698,11 @@ async function evaluationsOnTwoDevices({ page, open, shot, type }) {
 
   // Leaving while it checks cancels the start.
   await page.route("**/api/sync", async (r) => { await new Promise((ok) => setTimeout(ok, 2500)); await r.continue().catch(() => {}); });
+  const begunBefore = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("course-progress-v2")).drafts).filter((k) => k.startsWith("$exam")).length);
   await begin(page, /^Start the/);
   await page.locator(".lesson-nav a").nth(1).click();
   await page.waitForTimeout(5000);
-  check("leaving the page cancels the start", await page.evaluate(() => !Object.entries(JSON.parse(localStorage.getItem("course-progress-v2")).drafts).some(([k, d]) => k.startsWith("$exam") && d.text !== null)));
+  check("leaving the page cancels the start", await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("course-progress-v2")).drafts).filter((k) => k.startsWith("$exam")).length) === begunBefore);
   await page.unroute("**/api/sync");
 
   // Signed out
@@ -772,47 +771,95 @@ async function submittedTwice({ page, open }) {
     await idle(phone);
   };
 
-  // The phone submits later, without a connection, and has changed an answer.
+  const tickAll = async (p) => { for (const tick of await p.locator(".why input").all()) await tick.check(); };
+  const falseNews = (p) => p.getByText(/on another device|in two places|on two devices|Not part of what you submitted/).count();
+  const exported = async () => JSON.stringify(await (await page.request.get(`${site}/api/export`)).json());
+
+  // Without a connection nothing is submitted, and nothing that was written is lost.
   await both();
   await phone.context().setOffline(true);
-  await phone.locator("#explain-0").fill("Too late");
+  await phone.locator("#explain-1").fill("Only on the phone");
+  await phone.locator("#eval-a-build .cm-content").click();
+  await phone.keyboard.type("typed_on_phone = 1");
   for (const [i, q] of lessonFile("evaluation", 0).versions[0].quiz.entries()) await page.locator("fieldset").nth(i).locator(option(q.answer)).click();
+  await press(phone, "Submit");
+  check("without a connection it isn't submitted, and the page says so", await says(phone, "To submit them, this page needs a connection.") && await phone.locator("#explain-1").inputValue() === "Only on the phone");
   await press(page, "Submit");
+  await page.getByText("Running the hidden tests").waitFor();
+  check("nothing can be changed while the tests run", await page.evaluate(() => !!document.querySelector("#explain-0").closest("[inert]")));
   await marking(page);
   await idle(page);
-  await press(phone, "Submit");
-  await marking(phone);
   await phone.context().setOffline(false);
-  check("the device that submitted later says that the first one counts", await says(phone, "You submitted this evaluation on two devices."));
-  await page.waitForTimeout(9000);
-  check("what was submitted stays as it was", await page.locator("blockquote").first().innerText() === "Written before" && await phone.locator("blockquote").first().innerText() === "Written before");
-  // Both mark it. The phone is first, and the laptop hasn't heard of it yet.
-  for (const tick of await phone.locator(".why input").all()) await tick.check();
+  await marking(phone);
+  const kept = phone.locator(".panel").filter({ hasText: "Not part of what you submitted" });
+  check("what wasn't submitted is shown", await says(phone, "Not part of what you submitted") && (await kept.innerText()).includes("Only on the phone") && (await kept.locator("pre").textContent()).includes("typed_on_phone"));
+  await phone.context().setOffline(true);
+  await tickAll(phone);
+  await press(phone, "See my result");
+  check("without a connection it isn't finished either", await says(phone, "To see your result, this page needs a connection."));
+  await phone.context().setOffline(false);
+  await idle(phone);
   await press(phone, "See my result");
   await phone.getByRole("heading", { name: /assed/ }).first().waitFor();
   check("the first submission is the one that is graded", await share(phone, "Questions") === "100%", await share(phone, "Questions"));
   await idle(phone);
-  if (await page.getByRole("button", { name: "See my result" }).count()) await press(page, "See my result");
+  if (await page.getByRole("button", { name: "See my result" }).count()) await press(page, "See my result").catch(() => {});
   check("a device that finishes second shows the first result", await says(page, "This evaluation was finished on another device.") && await share(page, "Explain") === await share(phone, "Explain"));
+  await phone.reload();
+  check("what wasn't submitted is kept after the result", await says(phone, "Not part of what you submitted"));
+  const all = await exported();
+  check("the download has it too, with a true date", all.includes("Only on the phone") && all.includes("typed_on_phone") && !all.includes("+2554"));
 
-  // Finished on both, the phone without a connection
+  // Another result was saved first, at the same moment.
   await both();
   await press(page, "Submit");
   await marking(page);
   await idle(page);
   await marking(phone);
-  await phone.context().setOffline(true);
-  for (const tick of await phone.locator(".why input").all()) await tick.check();
+  await tickAll(phone);
+  await idle(phone);
+  await page.waitForFunction(() => document.querySelector(".why input")?.checked, null, { timeout: 20000 });
+  let hold = false, release;
+  const held = new Promise((ok) => { release = ok; });
+  await phone.route("**/api/sync", async (r) => { if (r.request().postData().includes('"type":"eval"')) { hold = true; await held; } await r.continue().catch(() => {}); });
+  // The laptop unticks most points and finishes, while the phone's result is on its way.
   await press(phone, "See my result");
   await phone.getByRole("heading", { name: /assed/ }).first().waitFor();
-  const shown = await share(phone, "Explain");
+  while (!hold) await phone.waitForTimeout(50);
+  await page.waitForTimeout(500);
+  for (const tick of (await page.locator(".why input").all()).slice(1)) await tick.uncheck();
   await press(page, "See my result");
   await page.getByRole("heading", { name: /assed/ }).first().waitFor();
   await idle(page);
-  await phone.context().setOffline(false);
-  check("a result that is replaced says why", await says(phone, "You finished this evaluation on two devices.") && shown !== "0%" && await share(phone, "Explain") === "0%");
-  await phone.reload();
-  check("it still says so after a reload", await says(phone, "You finished this evaluation on two devices."));
+  release();
+  check("a result that is replaced says why", await says(phone, "The other result was saved first") && await share(phone, "Explain") === await share(page, "Explain"), `${await share(phone, "Explain")} ${await share(page, "Explain")}`);
+  await page.reload();
+  await page.getByRole("heading", { name: /assed/ }).first().waitFor();
+  check("the device whose result counts is told nothing", await falseNews(page) === 0);
+  await phone.close();
+
+  // One device, one evaluation after another
+  await press(page, /^Start the/);
+  await page.locator("#explain-0").fill("Alone");
+  await press(page, "Submit");
+  await marking(page);
+  const early = await falseNews(page);
+  await tickAll(page);
+  await press(page, "See my result");
+  await page.getByRole("heading", { name: /assed/ }).first().waitFor();
+  check("someone with one device never reads about another", early + await falseNews(page) === 0);
+
+  // Time runs out without a connection.
+  await press(page, /^Start the/);
+  await page.locator("#explain-0").fill("Until the end");
+  await idle(page);
+  await page.context().setOffline(true);
+  await page.clock.install();
+  await page.clock.fastForward("01:01:00");
+  check("when time runs out without a connection, it waits", await says(page, "They are submitted as soon as there is a connection."));
+  await page.context().setOffline(false);
+  await page.clock.fastForward("00:10");
+  check("it is submitted as soon as there is one", await marking(page).then(() => true, () => false) && await page.locator("blockquote").first().innerText() === "Until the end");
 }
 
 /** An evaluation from before each had its own place, beside a newer one, and long over. */
@@ -830,7 +877,9 @@ async function oldEvaluation({ page, open, saved }) {
   await page.getByRole("button", { name: "See my result" }).click();
   await page.getByRole("heading", { name: /Not passed yet/ }).waitFor();
   const left = (await saved()).drafts;
-  check("finishing it leaves the newer evaluation alone", left[`exam:0:${fresh}/explain/0`].text === "Newer" && left[`exam:0:${fresh}:0:eval-a-build`].text === "new = 1" && left["exam:1:eval-a-build"].text === null);
+  check("finishing it leaves the newer evaluation alone", left[`exam:0:${fresh}/explain/0`].text === "Newer" && left[`exam:0:${fresh}:0:eval-a-build`].text === "new = 1" && left["exam:1:eval-a-build"].text === "old = 1" && await page.getByRole("button", { name: "See my result" }).count() === 0);
+  await page.reload();
+  check("the panel says that the other clock is running", await seen(page.getByText(/evaluation is still open, and its clock is running/)));
 }
 
 const foundation = (tools) => wholeLesson(tools, 0);

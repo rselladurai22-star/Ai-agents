@@ -1,6 +1,6 @@
 import { Refused } from "./refused.ts";
 import { type Query, db } from "./db.ts";
-import { type Have, fingerprint } from "../stored.ts";
+import { type Have, fingerprint, savedAt } from "../stored.ts";
 import { MAX_CODE, isText, isTime, validAttempt, validDraft, validEvent, wellFormed } from "../valid.ts";
 
 export const MAX_EVENTS = 500, MAX_DRAFTS = 50, MAX_ATTEMPTS = 50;
@@ -73,7 +73,7 @@ export async function everything(userId: string) {
   const at = (r: { at?: unknown }) => new Date(Number(r.at)).toISOString();
   return {
     name: user.name, since: user.created_at, results: events.map((r) => r.data),
-    drafts: drafts.map((r) => ({ ...r, at: at(r) })), attempts: attempts.map((r) => ({ ...r, at: at(r) })),
+    drafts: drafts.map((r) => ({ ...r, at: at({ at: savedAt({ key: r.key, at: Number(r.at) }) }) })), attempts: attempts.map((r) => ({ ...r, at: at(r) })),
   };
 }
 
