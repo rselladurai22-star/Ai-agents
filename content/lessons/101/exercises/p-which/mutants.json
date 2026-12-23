@@ -1,0 +1,32 @@
+[
+ {
+  "name": "one layer is deep",
+  "find": ">= 2",
+  "replace": ">= 1"
+ },
+ {
+  "name": "templates are generative",
+  "find": "        if system.get(\"makes_new_content\"):\n            found.append(\"generative AI\")\n",
+  "replace": "    if system.get(\"makes_new_content\"):\n        found.append(\"generative AI\")\n"
+ },
+ {
+  "name": "everything is AI",
+  "find": "if found or system.get(\"plays_or_decides_like_a_person\"):",
+  "replace": "if True:"
+ },
+ {
+  "name": "rules aren't AI",
+  "find": "if found or system.get(\"plays_or_decides_like_a_person\"):",
+  "replace": "if found:"
+ },
+ {
+  "name": "an agent must have learned",
+  "find": "    if agent:\n",
+  "replace": "    if agent and learned:\n"
+ },
+ {
+  "name": "only the narrowest",
+  "find": "    return found\n",
+  "replace": "    return found[-1:]\n"
+ }
+]

@@ -1,30 +1,9 @@
 "use client";
 import { useId, useState } from "react";
+import { Bars, Slider } from "@/components/demo-parts";
+import { F1_DEMOS } from "@/components/DemosF1";
 import * as d from "@/lib/demos";
 import type { Demo } from "@/lib/types";
-
-const pct = (n: number) => `${(n * 100).toFixed(n > 0 && n < 0.1 ? 1 : 0)}%`;
-
-function Slider({ label, value, shown, min, max, step, onChange }: { label: string; value: number; shown?: string; min: number; max: number; step: number; onChange: (n: number) => void }) {
-  const id = useId();
-  return (
-    <p className="slider">
-      <label htmlFor={id}>{label}: <b>{shown ?? value}</b></label>
-      <input id={id} type="range" min={min} max={max} step={step} value={value} aria-valuetext={shown} onChange={(e) => onChange(Number(e.target.value))} />
-    </p>
-  );
-}
-/** One row for each item: its name, a bar and the number itself. */
-function Bars({ caption, rows }: { caption: string; rows: { name: React.ReactNode; key: string; share: number; note?: string }[] }) {
-  return (
-    <table className="bars">
-      <caption>{caption}</caption>
-      <tbody>{rows.map((r) => (
-        <tr key={r.key}><th scope="row">{r.name}</th><td aria-hidden="true"><span style={{ width: `${Math.max(r.share * 100, 0.5)}%` }} /></td><td>{pct(r.share)}{r.note && <small> {r.note}</small>}</td></tr>
-      ))}</tbody>
-    </table>
-  );
-}
 
 function Learning() {
   const [w, setW] = useState(1), [rate, setRate] = useState(0.05), [steps, setSteps] = useState(0);
@@ -136,7 +115,7 @@ function Window() {
   );
 }
 
-const DEMOS: Record<Demo, () => React.ReactNode> = { learning: Learning, tokens: Tokens, "next-word": NextWord, temperature: Temperature, attention: Attention, window: Window };
+const DEMOS: Record<Demo, () => React.ReactNode> = { learning: Learning, tokens: Tokens, "next-word": NextWord, temperature: Temperature, attention: Attention, window: Window, ...F1_DEMOS };
 export function DemoView({ demo }: { demo: Demo }) {
   const View = DEMOS[demo];
   return <div className="demo"><View /></div>;

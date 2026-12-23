@@ -1,0 +1,27 @@
+[
+ {
+  "name": "the average decides",
+  "find": " and all(after.get(group, 0) >= share for group, share in before.items())",
+  "replace": ""
+ },
+ {
+  "name": "every group must gain",
+  "find": "after.get(group, 0) >= share",
+  "replace": "after.get(group, 0) > share"
+ },
+ {
+  "name": "a missing group is ignored",
+  "find": "after.get(group, 0) >= share",
+  "replace": "after.get(group, 1) >= share"
+ },
+ {
+  "name": "no gain needed",
+  "find": "share_right(new) > share_right(old) and ",
+  "replace": ""
+ },
+ {
+  "name": "shares of all messages",
+  "find": "share_right(rows) for",
+  "replace": "sum(r for _, r in rows) / len(results) for"
+ }
+]

@@ -1,0 +1,27 @@
+[
+ {
+  "name": "capitals make it new",
+  "find": "text.lower()",
+  "replace": "text"
+ },
+ {
+  "name": "spaces make it new",
+  "find": "\" \".join(text.lower().split())",
+  "replace": "text.lower().strip()"
+ },
+ {
+  "name": "repeats aren't noticed",
+  "find": "len(set(made)) / len(made)",
+  "replace": "1"
+ },
+ {
+  "name": "copies are counted",
+  "find": "i not in old",
+  "replace": "i in old"
+ },
+ {
+  "name": "an empty list crashes",
+  "find": "    if not ideas:\n        return {\"new\": 0, \"different\": 0}\n",
+  "replace": ""
+ }
+]

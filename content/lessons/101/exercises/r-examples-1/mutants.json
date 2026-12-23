@@ -1,0 +1,22 @@
+[
+ {
+  "name": "learns from everything",
+  "find": "model = learn(practice)",
+  "replace": "model = learn(practice + unseen)"
+ },
+ {
+  "name": "the baseline looks at the test",
+  "find": "for _, answer in practice]",
+  "replace": "for _, answer in unseen]"
+ },
+ {
+  "name": "the baseline is scored on practice",
+  "find": "share(lambda x: usual, unseen)",
+  "replace": "share(lambda x: usual, practice)"
+ },
+ {
+  "name": "both on practice",
+  "find": "\"unseen\": share(model, unseen)",
+  "replace": "\"unseen\": share(model, practice)"
+ }
+]

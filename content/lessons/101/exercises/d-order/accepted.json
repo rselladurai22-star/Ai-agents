@@ -1,0 +1,7 @@
+[
+ {
+  "name": "sorted first",
+  "find": "max(applying)[1]",
+  "replace": "sorted(applying)[-1][1]"
+ }
+]

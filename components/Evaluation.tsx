@@ -8,7 +8,7 @@ import { WEIGHTS, finish as total, grade } from "@/lib/scoring";
 import { type OpenExam, examDraft, examStage, leftOut, resultId, submission } from "@/lib/stored";
 import { connected, hasDevices, outOfDate, syncNow, useSyncStatus } from "@/lib/sync";
 import type { Lesson, TestResult } from "@/lib/types";
-import { type LessonOutline, lessonName, practiseAfter } from "@/lib/status";
+import { type LessonOutline, goOnTo, lessonName, practiseAfter } from "@/lib/status";
 import { CodeStep } from "./CodeStep";
 import { LessonAdvice } from "./AdviceList";
 import { Html } from "./Html";
@@ -208,7 +208,7 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson, leng
             {last.cause === false && <p>You didn’t name the right cause of the bug. That is 30% of “Diagnose”. The <Link href={`${base}/debug`}>debug lab</Link> has three more to find.</p>}
             {!!last.missed?.length && <><p>Questions you missed were about:</p><ul>{last.missed.map((m) => <li key={m.topic}>{m.topic}: {link(m.skill)}</li>)}</ul></>}
             {last.failed.length > 0 && <><p>Tests that failed:</p><ul>{last.failed.map((f, i) => <li key={i}>{f}</li>)}</ul></>}
-            {passed && nextLesson !== undefined && <p><Link className="button primary" href={`/lessons/${nextLesson}`}>Go on to {lessonName(nextLesson)}</Link></p>}
+            {passed && nextLesson !== undefined && <p><Link className="button primary" href={`/lessons/${nextLesson}`}>{goOnTo(nextLesson)}</Link></p>}
           </section>
         )}
         {lastExam && <LeftOut {...notSubmitted(lastExam, last?.at)} />}

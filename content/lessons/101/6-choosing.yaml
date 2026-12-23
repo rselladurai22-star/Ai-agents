@@ -1,0 +1,228 @@
+title: Choose the simplest thing that works
+label: Section 6
+skill: choosing
+minutes: 45
+summary: Compare rules, a trained model, a language model and a person with real sums, and combine them.
+steps:
+  - kind: predict
+    id: s6-p
+    phase: Start with a guess
+    title: Which one would you take?
+    body: |
+      A shop gets 1,000 newsletter replies a day. They have to be sorted into "keep" and "unsubscribe". A mistake costs about 5 cents, because someone clicks once more.
+
+      | | Sorts correctly |
+      |---|---|
+      | A few rules | 80% |
+      | A language model | 95% |
+
+      Which one should the shop use?
+    options:
+      - "The language model, because it is right more often."
+      - "The rules, if their mistakes cost less than the language model does."
+      - "Both, and compare their answers each time."
+    answer: 1
+    why: |
+      "Better" isn't the same as "worth it". The rules make 150 more mistakes a day, which cost 7.50 euros. If the language model costs more than that to run, the rules win. With the numbers of this section, it does. If a mistake cost a euro, it would be the other way round.
+  - kind: read
+    phase: The idea
+    title: Don't take a lorry to buy bread
+    body: |
+      ### An everyday example
+
+      A lorry can carry more than a bicycle. You still don't take one to buy bread. The strongest tool isn't the best one. The best tool does the job with the least cost and trouble.
+
+      ### The ladder
+
+      Start at the bottom. Go one step up only if you can show that the step below isn't good enough.
+
+      | Step | Choose it when | Its price |
+      |---|---|---|
+      | 1. **Plain code and rules** | You can write down the rule completely | Someone has to maintain the rules |
+      | 2. **A trained model** | You can't write the rule, but you have labelled examples | Examples, tests, training again |
+      | 3. **A language model** | It is about language or many different tasks, and you have few examples | A price for each request, slower, can invent things |
+      | 4. **An agent** | The steps can't be known beforehand | All of the above, several times, and limits |
+
+      And beside every step stands **a person**, for the cases that are rare, expensive or unclear.
+  - kind: try
+    phase: See it
+    title: What does a day cost?
+    body: |
+      Move the two sliders. The numbers for the four ways are made up, but the sums are the real ones.
+
+      1. Find a point where the rules win.
+      2. Make a mistake expensive. Who wins now?
+      3. Many items and a small cost for each mistake: why does the trained model win there?
+    demo: ways
+  - kind: read
+    phase: By hand
+    title: Three parts of the price
+    body: |
+      What an approach costs in a day has three parts:
+
+      > cost = **keeping it running** + **handling the items** + **its mistakes**
+
+      The numbers for a shop that sorts messages:
+
+      | | Right | Euros for each message | Euros a day, fixed |
+      |---|---|---|---|
+      | Rules | 80% | 0 | 2 |
+      | Trained model | 92% | 0.0002 | 30 |
+      | Language model | 95% | 0.01 | 10 |
+      | Person | 98% | 0.60 | 0 |
+
+      **1,000 customer questions a day, and a mistake costs 1 euro.**
+
+      - Rules: 2 + 0 + 200 mistakes × 1 = **202 euros**
+      - Trained model: 30 + 0.20 + 80 × 1 = **110.20 euros**
+      - Language model: 10 + 10 + 50 × 1 = **70 euros**
+      - Person: 0 + 600 + 20 × 1 = **620 euros**
+
+      The language model wins. Now only change the cost of a mistake to 5 cents. The rules cost 2 + 200 × 0.05 = **12 euros**, and the language model 10 + 10 + 2.50 = **22.50**. The rules win.
+
+      Two numbers that have nothing to do with AI decided this: **how many**, and **how bad is a mistake**. Ask for them first.
+  - kind: code
+    phase: Build it
+    id: s6-build
+    title: Compare the ways
+    support: [approaches]
+    body: |
+      Write two functions:
+
+      - `daily_cost(approach, items, mistake)` gives the cost of a day. `approach` is a dictionary with `right`, `price` and `fixed`. `mistake` is what one wrong item costs.
+      - `cheapest(approaches, items, mistake)` gives the name of the cheapest one.
+
+      Run it. With four different tasks, each of the four ways wins once. **There is no best kind of AI. There is only a best one for a task.**
+
+      You can start from the partly written version.
+    fillFirst: true
+    hints:
+      - "The number of wrong items is `items * (1 - approach[\"right\"])`."
+      - "Three parts: `fixed`, items × price, and wrong items × mistake."
+      - "`min(approaches, key=lambda name: ...)` gives the name with the smallest value."
+  - kind: read
+    phase: Why it matters
+    title: Five questions before you choose
+    body: |
+      The sum needs numbers that you may not have yet. These five questions often decide sooner:
+
+      1. **Can I write down the rule?** Then write it down. A discount from 100 euros on is one line of code. It is always right and costs nothing.
+      2. **Must it be exact?** Adding up an invoice, checking a date, comparing two numbers: plain code. A language model can describe an invoice, but don't let it do the sums.
+      3. **Do I have labelled examples?** Without them there is no trained model. A language model can often start without them. But you need some examples to **test** it.
+      4. **What does a mistake cost, and who notices it?** If nobody would notice, you need a check, or a person.
+      5. **Must I give the reason for each decision?** Then choose something that you can read.
+
+      ### When plain code is better
+
+      | Task | Why plain code |
+      |---|---|
+      | Work out VAT | An exact rule exists |
+      | Find the order with number 1042 | A database does this perfectly |
+      | Refuse a password with 5 characters | One line, always right |
+      | Send a reminder 3 days before a date | Nothing here has to be guessed |
+
+      Many AI projects fail because one of these tasks was given to a model.
+  - kind: code
+    phase: Break it
+    id: s6-break
+    dimension: debugging
+    title: Better on average
+    body: |
+      > **From:** Support, Kraków
+      >
+      > Since the new model went live, nearly every Polish customer gets a wrong answer. But the release report says that it is better than the old rules!
+
+      ```text
+      rules   0.80
+      model   0.89
+      release the model? True
+      ```
+
+      Both numbers are correct. Of 100 test messages, 90 were in English and 10 in Polish. A good result for many can hide a very bad one for a few.
+
+      1. Write `by_group(results)`. It gives the share of right answers for each group.
+      2. Repair `release`. A new version may go live only if it is better overall **and** no group is worse off than before. A group that is missing from the new test can't be called safe.
+    hints:
+      - "Collect the results of each group in a list: `groups.setdefault(group, []).append(...)`."
+      - "Go through the groups of the **old** results. Compare each one with the new share."
+      - "`after.get(group, 0)` gives 0 for a group that wasn't tested."
+  - kind: read
+    phase: The bigger picture
+    title: The best answer is often a mixture
+    body: |
+      You don't have to choose just one. Good products put the ways one behind the other, with the cheapest and safest first:
+
+      ```text
+      message ─▶ rule knows it? ──yes──▶ answer            exact, free
+                      │ no
+                      ▼
+                model is sure? ───yes──▶ answer            cheap, usually right
+                      │ no
+                      ▼
+                   a person                                slow, best with unusual cases
+      ```
+
+      Each step passes on what it can't do. The hard part is **"I don't know"**: a rule that doesn't fit has to say so, and a model has to say how sure it is.
+
+      Where the limit for "sure" should be is a question of money again. If it is high, a person has a lot to do. If it is low, more mistakes get through. In the project you will find the cheapest limit with real sums.
+
+      ### It doesn't stay good by itself
+
+      Rules get old when prices change. Models get old when the **world** changes: customers write about a new product that wasn't in any example. This is called **drift**. So measure again every few weeks, with new examples. In the practice set you build an alarm for it.
+  - kind: read
+    phase: Go deeper
+    deeper: true
+    title: A one-page plan for a new project
+    body: |
+      You don't need this to go on.
+
+      Before you build anything, write down five lines. Many teams save months with them:
+
+      1. **The task**, as something that can be checked. Not "improve support with AI", but "sort incoming messages into five topics".
+      2. **Today.** How is it done now, how long does it take, how often is it wrong? This is your baseline.
+      3. **Good enough.** Which number has to be reached, on which examples? Fix it **before** you see the first result. Afterwards, any result looks good.
+      4. **The worst mistake.** What is it, who notices it, and what happens then?
+      5. **The simplest attempt.** What can be tried in one day with plain code?
+
+      Then build line 5, and measure it with line 3. Sometimes the project ends here, because it is already good enough. That is a success, and not a disappointment.
+  - kind: quiz
+    id: s6-q1
+    phase: Section check
+    body: "An online form should check that a delivery date isn't in the past. A colleague suggests a language model, \"so that it also understands unusual dates\". What do you use?"
+    options: ["The language model, with an instruction to be careful with dates", "A date field, and a comparison in code", "A model trained on old delivery dates"]
+    answer: 1
+    why: "With a date field there are no unusual dates, and the comparison is always right. Often the problem disappears when you ask for the data in another way."
+  - kind: quiz
+    id: s6-q2
+    phase: Section check
+    body: "A new model is right 91% of the time, and the old one 88%. What do you want to see before you switch?"
+    options: ["The result for each important group of cases", "A demonstration with a few well-chosen examples", "The number of parameters of both models"]
+    answer: 0
+    why: "The average can hide a group that is worse off. A demonstration shows what works, and you need to know what doesn't."
+  - kind: code
+    phase: Section check
+    id: s6-check
+    title: "On your own: rule, model, person"
+    body: |
+      Build the mixture from the picture above.
+
+      `route(message, rule, model, minimum)` returns two things, the answer and who gave it:
+
+      1. `rule(message)` returns an answer, or `None` if it doesn't know. If it knows, use its answer, and don't ask the model.
+      2. `model(message)` returns two things: an answer, and how sure it is, from 0 to 1. If it is at least as sure as `minimum`, use its answer.
+      3. Otherwise a person has to answer: `(None, "person")`. Don't pass on the model's guess.
+
+      `summary(messages, rule, model, minimum)` counts how many messages went to `"rule"`, `"model"` and `"person"`. All three are always in the result, even with 0.
+    hints:
+      - "Compare with `is not None`. An answer can also be 0 or an empty text."
+      - "`answer, sure = model(message)`"
+      - "Begin `summary` with `{\"rule\": 0, \"model\": 0, \"person\": 0}`, and use `route(...)[1]`."
+  - kind: explain
+    id: s6-e
+    phase: In your own words
+    body: "Your manager says: \"Our competitor uses AI agents. We need one too.\" Answer in three or four sentences. Be friendly, and useful."
+    model: "Let us first write down which task we want to improve, how well we do it today, and what a mistake costs us. Then we try the simplest way, which may be a few rules or a small model, and measure it. If the steps of the task really can't be known beforehand, an agent is a good idea, with limits and a person for the expensive decisions. That way we pay for an agent only where it brings something."
+    rubric:
+      - "Asks for the task or the goal first, and not for the technology"
+      - "Suggests trying and measuring something simpler"
+      - "Says when an agent would be right, or what it would need"

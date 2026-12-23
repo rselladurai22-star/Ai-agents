@@ -1,0 +1,52 @@
+[
+ {
+  "name": "the first fitting rule",
+  "find": "return max(fitting, key=lambda rule: len(rule[0]))[1]",
+  "replace": "return fitting[0][1]"
+ },
+ {
+  "name": "common words vote",
+  "find": " if len(counts) < len(topics)}",
+  "replace": "}"
+ },
+ {
+  "name": "no minimum",
+  "find": ">= minimum - 1e-9",
+  "replace": ">= 0"
+ },
+ {
+  "name": "a word votes with its count",
+  "find": "count / sum(counts.values())",
+  "replace": "1"
+ },
+ {
+  "name": "drafts aren't checked",
+  "find": "if numbers_in(text) <= numbers_in(fact):",
+  "replace": "if True:"
+ },
+ {
+  "name": "a bad draft is used in the end",
+  "find": "            return text\n    return fact",
+  "replace": "            return text\n    return text"
+ },
+ {
+  "name": "the model writes for everyone",
+  "find": "    fixed = by_rule(message, rules)\n",
+  "replace": "    write(message, \"x\")\n    fixed = by_rule(message, rules)\n"
+ },
+ {
+  "name": "the model before the rules",
+  "find": "    if fixed is not None:",
+  "replace": "    if fixed is not None and topic_of(message, model) is None:"
+ },
+ {
+  "name": "a topic without a fact",
+  "find": "if topic is None or topic not in facts:",
+  "replace": "if topic is None:\n        return {\"by\": \"person\", \"topic\": None, \"answer\": None}\n    if topic not in facts:\n        return {\"by\": \"model\", \"topic\": topic, \"answer\": write(message, \"\")}\n    if False:"
+ },
+ {
+  "name": "a person counts as wrong",
+  "find": "(got[\"topic\"] if got[\"by\"] == \"model\" else got[\"by\"]) == wanted",
+  "replace": "got[\"topic\"] == wanted"
+ }
+]

@@ -1,0 +1,17 @@
+[
+ {
+  "name": "half-way to the lowest",
+  "find": "max(below)",
+  "replace": "min(below)"
+ },
+ {
+  "name": "half-way to the next above",
+  "find": "if value < line]",
+  "replace": "if value > line]"
+ },
+ {
+  "name": "crashes with nothing below",
+  "find": " if below else line",
+  "replace": ""
+ }
+]

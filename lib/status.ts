@@ -9,8 +9,16 @@ export const partDone = (p: Pick<Learning, "steps">, part: PartOutline) => {
   // A project also counts as done when the one that can stand in for it is.
   return { done: required.filter((s) => p.steps[s.key]?.done || (s.orKey && p.steps[s.orKey]?.done)).length, of: required.length };
 };
-/** The lesson that comes before Lesson 1 is number 0, so that no number and no saved work had to change. */
-export const lessonName = (number: number) => (number === 0 ? "Foundation" : `Lesson ${number}`);
+/**
+ * Numbers are saved with a learner's results, so none of them ever changes. Lessons that were added in front got free ones:
+ * 0 for the short tour of language models, and 101 onwards for the foundation track, F1 onwards.
+ */
+const TRACK = 100;
+export const lessonName = (number: number) => (number > TRACK ? `F${number - TRACK}` : number === 0 ? "Short tour" : `Lesson ${number}`);
+export const goOnTo = (number: number) => `Go on to ${number === 0 ? "the short tour" : lessonName(number)}`;
+/** Where a lesson stands in the course: the foundation track, the short tour, then Lesson 1 onwards. */
+const place = (number: number) => (number > TRACK ? number - 1000 : number);
+export const courseOrder = (a: number, b: number) => place(a) - place(b);
 /** The first part with work left in it. */
 export const nextPart = (p: Pick<Learning, "steps">, lesson: LessonOutline) => lesson.parts.find((x) => { const d = partDone(p, x); return d.done < d.of; });
 
@@ -27,13 +35,13 @@ export function lastWork(p: Work, lesson: LessonOutline): number {
 }
 /**
  * The lesson to carry on with: the unfinished one that was worked on last, or else the next one that is new.
- * The foundation lesson is for people who are new to AI. Whoever began with a later lesson isn't sent back to it.
+ * The foundation lessons are for people who are new to AI. Whoever began with a later lesson isn't sent back to them.
  */
 export function currentLesson(p: Work, lessons: LessonOutline[]): LessonOutline | undefined {
   const open = lessons.filter((l) => nextPart(p, l) || !passedEvaluation(p, l.number));
   const started = open.filter((l) => lastWork(p, l) >= 0).sort((a, b) => lastWork(p, b) - lastWork(p, a));
-  const skipFoundation = lessons.some((l) => l.number > 0 && lastWork(p, l) >= 0);
-  return started[0] ?? open.find((l) => l.number > 0 || !skipFoundation);
+  const laterBegun = (l: LessonOutline) => lessons.some((x) => courseOrder(x.number, l.number) > 0 && lastWork(p, x) >= 0);
+  return started[0] ?? open.find((l) => place(l.number) > 0 || !laterBegun(l));
 }
 /** The skills to practise after an evaluation. A version can test other skills than the rest do. */
 export const practiseAfter = (lesson: Pick<LessonOutline, "practise" | "practiseIn">, version: string): Practise => ({ ...lesson.practise, ...lesson.practiseIn[version] });

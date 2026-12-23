@@ -1,0 +1,22 @@
+[
+ {
+  "name": "no biases",
+  "find": "(inputs + 1) * neurons",
+  "replace": "inputs * neurons"
+ },
+ {
+  "name": "one bias for each layer",
+  "find": "(inputs + 1) * neurons",
+  "replace": "inputs * neurons + 1"
+ },
+ {
+  "name": "only the last layer",
+  "find": "zip(sizes, sizes[1:])",
+  "replace": "list(zip(sizes, sizes[1:]))[-1:]"
+ },
+ {
+  "name": "a bias for each input",
+  "find": "(inputs + 1) * neurons",
+  "replace": "inputs * (neurons + 1)"
+ }
+]

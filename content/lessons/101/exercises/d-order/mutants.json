@@ -1,0 +1,27 @@
+[
+ {
+  "name": "the last rule in the list",
+  "find": "max(applying)[1]",
+  "replace": "applying[-1][1]"
+ },
+ {
+  "name": "the mildest rule",
+  "find": "max(applying)",
+  "replace": "min(applying)"
+ },
+ {
+  "name": "no reading is fine",
+  "find": "    if temperature is None:\n        return \"no reading: check the sensor\"\n",
+  "replace": "    temperature = temperature or 0\n"
+ },
+ {
+  "name": "0 is no reading",
+  "find": "if temperature is None:",
+  "replace": "if not temperature:"
+ },
+ {
+  "name": "above the limit only",
+  "find": "temperature >= rule[0]",
+  "replace": "temperature > rule[0]"
+ }
+]

@@ -1,0 +1,7 @@
+[
+ {
+  "name": "with min",
+  "find": "    best, fewest = None, None\n    for name in examples[0][0]:\n        for line in sorted(values[name] for values, _ in examples):\n            wrong = mistakes(name, line, examples)\n            if best is None or wrong < fewest:\n                best, fewest = (name, line), wrong\n    return best",
+  "replace": "    choices = [(name, line) for name in examples[0][0] for line in sorted(v[name] for v, _ in examples)]\n    return min(choices, key=lambda c: mistakes(*c, examples))"
+ }
+]

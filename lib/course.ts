@@ -4,7 +4,7 @@ import { marked } from "marked";
 import { parse } from "yaml";
 import type { SkillOutline, SkillStep } from "./learning.ts";
 import { lessonOutline } from "./outline.ts";
-import type { LessonOutline } from "./status.ts";
+import { type LessonOutline, courseOrder } from "./status.ts";
 import type { Choice, Code, Demo, Dimension, Explain, Extra, Lesson, Part, Practise, SkillContent, Step } from "./types.ts";
 
 // Course files are written and reviewed by us, so their HTML is trusted.
@@ -16,8 +16,15 @@ const block = (s: string) =>
     .replaceAll("<pre>", '<pre tabindex="0">').replaceAll("<table>", '<div class="scroll" tabindex="0"><table>').replaceAll("</table>", "</table></div>");
 const inline = (s: string) => marked.parseInline(s, { async: false }) as string;
 
-export type Stage = { title: string; lessons: string[] };
-export const getStages = (): Stage[] => yaml("course.yaml");
+export type Stage = { title: string; lessons: { number: number; title: string }[] };
+/** A stage that doesn't say where its numbers begin carries on from the one before. */
+export const getStages = (): Stage[] => {
+  let next = 0;
+  return yaml("course.yaml").map((s: { title: string; first?: number; lessons: string[] }) => {
+    next = s.first ?? next;
+    return { title: s.title, lessons: s.lessons.map((title) => ({ number: next++, title })) };
+  });
+};
 
 const folder = (number: number) => `lessons/${String(number).padStart(2, "0")}`;
 /** Keys are stored with a learner's results for good, so they never depend on a step's position. */
@@ -44,8 +51,10 @@ function dimensionOf(step: any, part: any): Dimension | undefined {
   return step.dimension ?? part.dimension ?? (step.kind === "code" ? "implementation" : "understanding");
 }
 
-/** The number of the lesson after this one, if it is ready. */
-export const lessonAfter = (number: number) => (getLesson(number + 1) ? number + 1 : undefined);
+/** The numbers of the lessons that are ready, in the order of the course. */
+const readyLessons = () => readdirSync(join(root, "lessons")).map(Number).sort(courseOrder);
+/** The number of the next lesson that is ready. */
+export const lessonAfter = (number: number) => readyLessons().find((n) => courseOrder(n, number) > 0);
 
 export function getLesson(number: number): Lesson | null {
   const dir = folder(number);
@@ -77,7 +86,7 @@ export function getLesson(number: number): Lesson | null {
   const ev = yaml(`${dir}/evaluation.yaml`);
   const practise = (list: Record<string, string>): Partial<Practise> => Object.fromEntries(Object.entries(list).map(([part, skill]) => [part, keyFor(number, skill)]));
   return {
-    number: info.number, title: info.title, outcome: info.outcome, skills: info.skills, parts, extra,
+    number: info.number, title: info.title, intro: info.intro, outcome: info.outcome, skills: info.skills, parts, extra,
     evaluation: {
       minutes: ev.minutes,
       practise: practise(ev.practise) as Practise,
@@ -89,7 +98,7 @@ export function getLesson(number: number): Lesson | null {
 }
 
 export const getLessons = (): Lesson[] =>
-  readdirSync(join(root, "lessons")).sort().map((d) => getLesson(Number(d))).filter((l) => l !== null);
+  readyLessons().map(getLesson).filter((l) => l !== null);
 export const getOutlines = (): LessonOutline[] => getLessons().map(lessonOutline);
 
 /** Skills with their review questions, as shown on the review page. */

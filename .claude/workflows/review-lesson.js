@@ -11,10 +11,10 @@ export const meta = {
   ],
 }
 
-// args: { mode: "audit" | "retest", lesson: 1 (0 is the foundation lesson), scratch: "/abs/dir", date: "2027-01-31", base?: "commit before the fixes", note?: "anything about this machine, such as where a browser driver is" }
+// args: { mode: "audit" | "retest", lesson: 1 (0 is the foundation lesson, and 101 onwards are F1 onwards of the foundation track), scratch: "/abs/dir", date: "2027-01-31", base?: "commit before the fixes", note?: "anything about this machine, such as where a browser driver is" }
 const { mode, lesson, scratch, date, base, note } = args
 if (!['audit', 'retest'].includes(mode) || !Number.isInteger(lesson) || !scratch || !date) throw new Error('args needs mode (audit or retest), lesson, scratch and date')
-const nn = String(lesson).padStart(2, '0'), report = `docs/reviews/lesson-${nn}.md`
+const nn = String(lesson).padStart(2, '0'), report = `docs/reviews/lesson-${nn}.md`, called = lesson > 100 ? `lesson F${lesson - 100} (number ${lesson} in the code)` : `Lesson ${lesson}`
 
 // Every area has one owner. Those that nobody tested are handed out again in round 3.
 const TEAM = [
@@ -43,7 +43,7 @@ const VERDICT = object({
 })
 const RETEST = object({ checks: list(object({ id: text, status: STATUS, evidence: text })), findings: list(FINDING) })
 
-const brief = (r) => `You are one of a team reviewing Lesson ${lesson} of the course website in this repository. First read .claude/agents/review-${r.role}.md and take that role.
+const brief = (r) => `You are one of a team reviewing ${called} of the course website in this repository. First read .claude/agents/review-${r.role}.md and take that role.
 
 Ground rules
 - Change nothing in the repository, and run no git command that writes. ${r === LEAD ? `The one file you write is ${report}.` : ''} Keep scripts, copies and output in ${scratch}/${r.id} (create it). To break code on purpose, copy the needed files there first, without node_modules (link to it) or .data.

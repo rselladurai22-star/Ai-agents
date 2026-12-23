@@ -1,0 +1,32 @@
+[
+ {
+  "name": "one week is enough",
+  "find": "if low == in_a_row:",
+  "replace": "if low:"
+ },
+ {
+  "name": "bad weeks add up",
+  "find": "            low = 0\n",
+  "replace": "            pass\n"
+ },
+ {
+  "name": "compared with the week before",
+  "find": "        if low == in_a_row:\n            return number\n",
+  "replace": "        if low == in_a_row:\n            return number\n        start = share or start\n"
+ },
+ {
+  "name": "an unchecked week is fine",
+  "find": "share is None or start",
+  "replace": "share is not None and start"
+ },
+ {
+  "name": "exactly the limit is too much",
+  "find": "> drop + 1e-9",
+  "replace": ">= drop - 1e-9"
+ },
+ {
+  "name": "weeks counted from 0",
+  "find": "enumerate(weeks, 1)",
+  "replace": "enumerate(weeks)"
+ }
+]

@@ -137,6 +137,9 @@ textarea { width: 100%; font: inherit; color: inherit; padding: .75rem; border: 
 .question .note { margin-left: .75rem; }
 .next { margin-top: 2.5rem; }
 
+@counter-style track { system: numeric; symbols: "0" "1" "2" "3" "4" "5" "6" "7" "8" "9"; prefix: "F"; suffix: ". "; }
+.track { list-style: track; }
+
 /* Something to try: sliders, bars and small pictures. The number is always written beside its bar. */
 .demo { background: #eef2f7; border-radius: 6px; padding: 1rem 1.1rem; margin-top: 1rem; } .demo > :last-child { margin-bottom: 0; }
 .slider { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1rem; } .slider b { font-variant-numeric: tabular-nums; }
@@ -150,6 +153,12 @@ textarea { width: 100%; font: inherit; color: inherit; padding: .75rem; border: 
 .tokens { display: flex; flex-wrap: wrap; gap: 3px; font-family: var(--mono); font-size: .95rem; } .tokens span { background: var(--card); border: 1px solid #8793a8; border-radius: 4px; padding: .1rem .35rem; overflow-wrap: anywhere; min-width: 0; }
 .sofar { font-family: var(--mono); }
 .window { list-style: none; padding: 0; } .window li { background: var(--card); border-left: 4px solid var(--code); border-radius: 0 6px 6px 0; padding: .4rem .8rem; } .window small { display: block; } .window .out { background: none; border-left-style: dashed; border-color: #8793a8; } .window .out span { text-decoration: line-through; color: var(--muted); }
+/* Things to try in lesson F1 */
+.fires { font-weight: 600; } tr.fires > * { background: var(--code-soft); }
+.demo svg .ripe { fill: var(--code); } .demo svg .unripe { fill: #eef2f7; stroke: var(--ink); } .demo svg .wrong { stroke: var(--bad); stroke-width: 2.5; } .demo svg .row-name { fill: var(--ink); }
+.cells { display: grid; grid-template-columns: repeat(3, 3.25rem); gap: 4px; margin-bottom: 1rem; } .cells button { height: 3.25rem; padding: 0; background: var(--card); border: 1px solid #8793a8; border-radius: 4px; } .cells button[aria-pressed="true"] { background: var(--code); border-color: var(--code); }
+.pictures { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: .8rem; } .pictures li { margin: 0; font-size: .9rem; } .demo .pictures svg { width: 4.5rem; margin-bottom: .25rem; } .pictures rect { fill: var(--card); stroke: #8793a8; stroke-width: .06; } .pictures rect.lit { fill: var(--code); }
+.runs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; margin-bottom: 1rem; } .runs section { background: var(--card); border-radius: 6px; padding: .8rem 1rem; } .runs li small { display: block; } .runs p { margin: 0; }
 .deeper { max-width: 52rem; border-left: 4px solid var(--line); padding: .3rem 0 .3rem 1.1rem; margin-bottom: 1.25rem; } .deeper summary { margin-bottom: .6rem; }
 
 @media (max-width: 1100px) { .code-step { grid-template-columns: minmax(0, 1fr); } }

@@ -1,0 +1,27 @@
+[
+ {
+  "name": "counted from 0",
+  "find": "enumerate(steps, 1)",
+  "replace": "enumerate(steps)"
+ },
+ {
+  "name": "each step on its own",
+  "find": "spent += step",
+  "replace": "spent = step"
+ },
+ {
+  "name": "exactly the budget is too much",
+  "find": "> max_cost + 1e-9",
+  "replace": ">= max_cost - 1e-9"
+ },
+ {
+  "name": "tools aren't checked",
+  "find": "if step[\"tool\"] not in allowed:",
+  "replace": "if False:"
+ },
+ {
+  "name": "money first, tools later",
+  "find": "        if step[\"tool\"] not in allowed:\n            return f\"step {number}: {step['tool']} isn't allowed\"\n",
+  "replace": "        if step[\"tool\"] not in allowed and number == len(steps) and spent <= 1:\n            return f\"step {number}: {step['tool']} isn't allowed!\"\n"
+ }
+]

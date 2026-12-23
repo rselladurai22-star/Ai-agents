@@ -1,0 +1,124 @@
+minutes: 60
+# The skill to go back to after a weak part. This lesson has no private data to protect, so there is no privacy test.
+practise: { build: examples, debug: agents, explain: choosing }
+versions:
+  - id: A
+    build:
+      id: eval-a-build
+      title: Which batteries are still good?
+      body: |
+        A workshop collects old batteries. It measures how much charge each one can still hold, in percent, and knows for some of them whether they lasted another year. Build a small system that learns the line and asks a person when it is close.
+
+        - `learn(examples)` returns the charge from the examples that makes the best line. A battery counts as good **at the line or above it**. The fewest mistakes win.
+        - `decide(line, margin, charge)` returns `"keep"`, `"recycle"` or `"person"`. It is for a person if the charge is **closer** to the line than `margin`.
+        - `report(line, margin, examples)` returns `{"right": ..., "asked": ...}`. `asked` is the share that goes to a person. `right` is the share of correct decisions among those that the system made **itself**, or `None` if it made none.
+    debug:
+      id: eval-a-debug
+      title: Where is my key?
+      body: |
+        > The search agent finds the key if it is in the first two places. If it is in the third, it runs until its limit and finds nothing. If the key is nowhere, it never says so.
+
+        ```text
+        places: bag, coat, drawer     (the key is in the drawer)
+        looks:  bag, coat, bag, coat, bag, coat, bag, coat, bag, coat
+        ```
+
+        `decide` is correct. Find the cause and fix it.
+    cause:
+      body: "Which statement best describes the cause in the search agent?"
+      options: ["The limit of 10 steps is too low for three places", "Only the last step is kept, so it forgets where it has looked", "The tool gives the wrong result for the drawer", "The decider prefers the first places in the list"]
+      answer: 1
+    explain:
+      - body: "A manager says: \"All our products must use generative AI by next year.\" One product works out the VAT on invoices, another sorts customer messages into topics. Explain for both what you would use, and why."
+        model: "VAT follows an exact rule, so plain code is the best choice. It is always right, costs nothing and can be checked. For the messages nobody can write down all the rules. If we have old messages with their topics, I would train a small model, and otherwise try a language model. In both cases I would measure it against a few simple rules first."
+        rubric: ["Uses plain code for the VAT, because the rule is exact", "Uses a learning approach for the messages, because the rule can't be written down", "Compares cost or results with something simpler"]
+      - body: "The workshop's system is right on 95% of its own decisions. Why isn't this number enough to call it good? Name two more things that you want to know."
+        model: "95% can be a lot or a little. If 95% of the batteries are good anyway, always saying \"keep\" would reach the same number, so I want to compare it with that. I also want to know how many were passed on to a person and what kind of mistakes it makes, because a bad battery that is sold costs more than a good one that is recycled."
+        rubric: ["Compares it with a simple baseline", "Asks about the kinds of mistake or their cost, or how many went to a person", "Asks whether it was measured on examples that it hasn't learned from, or names another real gap"]
+    quiz:
+      - skill: rules
+        topic: "What counts as AI"
+        body: "A route planner tries paths through a map and shows the shortest. It never learned from examples. Is it AI?"
+        options: ["No, because AI has to learn", "Yes, but not machine learning", "Yes, and it is generative AI, because the route is new"]
+        answer: 1
+      - skill: layers
+        topic: "What a neuron calculates"
+        body: "A neuron has the inputs 2 and 1, the weights 3 and −4 and the bias 1. What does it give?"
+        options: ["3", "2", "0, because one of the weights is below zero"]
+        answer: 0
+      - skill: generate
+        topic: "Why a generator can state something false"
+        body: "A generator writes a biography and gives a wrong year of birth. What does that show?"
+        options: ["It was trained with a book that has the wrong year in it", "It looked in the wrong place", "It writes what fits, and nothing checks whether it is true"]
+        answer: 2
+      - skill: choosing
+        topic: "The cost of mistakes"
+        body: "Way 1 costs 10 euros a day and makes 100 mistakes. Way 2 costs 60 euros and makes 20. From which cost of a mistake on is way 2 cheaper?"
+        options: ["From more than 0.625 euros", "From more than 0.50 euros", "Always, because it makes fewer mistakes"]
+        answer: 0
+      - skill: agents
+        topic: "Workflow or agent"
+        body: "A program decides after each search result whether to search again, open a page or stop. What is it?"
+        options: ["A workflow, because it only uses three tools", "A trained model", "An agent"]
+        answer: 2
+  - id: B
+    # Its first explanation is about what a generator may claim, and not about choosing.
+    practise: { explain: generate }
+    build:
+      id: eval-b-build
+      title: Is this water safe?
+      body: |
+        A village tests its wells. A device measures how cloudy the water is, and a laboratory has checked some samples. Build a small system that learns the line and asks a person when it is close.
+
+        - `learn(examples)` returns the cloudiness from the examples that makes the best line. Water counts as safe **at the line or below it**. The fewest mistakes win.
+        - `decide(line, margin, cloudiness)` returns `"safe"`, `"unsafe"` or `"person"`. It is for a person if the value is **closer** to the line than `margin`.
+        - `report(line, margin, examples)` returns `{"right": ..., "asked": ...}`. `asked` is the share that goes to a person. `right` is the share of correct decisions among those that the system made **itself**, or `None` if it made none.
+    debug:
+      id: eval-b-debug
+      title: The plant that drowned
+      body: |
+        > The watering agent should stop at a moisture of 50. One plant got ten waterings and stands in a lake. Another got nothing, because its pump was blocked, and the agent reported "done".
+
+        ```text
+        from 35, pump works     {'done': True, 'waterings': 10, 'moisture': 135}
+        from 35, pump blocked   {'done': True, 'waterings': 10, 'moisture': 35}
+        ```
+
+        `Tank` is correct. Find the cause and fix it, in both cases.
+    cause:
+      body: "Which statement best describes the cause in the watering agent?"
+      options: ["It doesn't look at the results of its own steps", "The wanted moisture of 50 is too high", "The pump gives too much water at once", "The limit of 10 steps is too high for a plant"]
+      answer: 0
+    explain:
+      - body: "The village wants a chat assistant that tells people whether they may drink from a well. Someone suggests a language model that answers from what it knows. Explain what can go wrong, and what you would build."
+        model: "The model writes what sounds likely. It has no access to today's measurements, so it could say that a well is safe when it isn't, in a calm and friendly tone. I would take the result from the database of measurements and let the model at most put it into words. If there is no new measurement, the assistant has to say so and name a person to ask."
+        rubric: ["Says that it writes likely text without the real measurements", "Takes the fact from the measurements or a database", "Has a plan for missing data or doubt, such as saying so or asking a person"]
+      - body: "Your system for the wells and a language model that writes letters are both called \"AI\" in the village's newsletter. Explain to a reader what each one does, and which words you would use."
+        model: "The system for the wells is machine learning: it found a line in old samples and uses it to say safe or unsafe. The letter writer is generative AI: it learned from a great many texts what usually fits together, and it makes new text. Both are AI, but one gives a label, and the other makes something new that has to be checked."
+        rubric: ["Calls the first machine learning, because it learned from examples", "Calls the second generative AI, because it makes new content", "Says that both fall under AI, or what differs between them"]
+    quiz:
+      - skill: examples
+        topic: "What a model learns from its examples"
+        body: "A model for house prices learned only from flats in the city. What do you expect for a farm in the country?"
+        options: ["A fair estimate, because prices follow the same rule everywhere", "An estimate that can be far off", "No answer, because it notices that a farm is something new to it"]
+        answer: 1
+      - skill: rules
+        topic: "When rules are the right choice"
+        body: "Which task needs no machine learning?"
+        options: ["Working out the fare from a table of zones", "Telling two voices apart", "Judging whether a comment is meant as a joke"]
+        answer: 0
+      - skill: layers
+        topic: "What layers add"
+        body: "Why does a network for photos have many layers?"
+        options: ["So that several photos can be handled at the same time", "To store all the photos from the training", "So that simple parts can be combined into larger ones"]
+        answer: 2
+      - skill: choosing
+        topic: "An average that hides a group"
+        body: "Version 2 of a model is better on average. For customers who write by phone it is much worse. What do you do?"
+        options: ["Release it, because the average counts", "Hold it back, and find out what is different about phone messages", "Leave phone messages out of the test, because they distort the result"]
+        answer: 1
+      - skill: agents
+        topic: "Limits for an agent"
+        body: "Which tool of a support agent most needs a person's yes?"
+        options: ["Read the customer's order", "Search the help pages, which can take several seconds", "Pay money back"]
+        answer: 2

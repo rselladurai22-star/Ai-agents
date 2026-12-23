@@ -1,0 +1,17 @@
+[
+ {
+  "name": "the limit was only raised",
+  "find": "max_steps=10):\n    history = []\n    for _ in range(max_steps):",
+  "replace": "max_steps=10):\n    history = []\n    for _ in range(max_steps * 100):"
+ },
+ {
+  "name": "the history isn't passed on",
+  "find": "step = decide(goal, history)",
+  "replace": "step = decide(goal, history[-1:])"
+ },
+ {
+  "name": "the results are lost",
+  "find": "\"result\": result}",
+  "replace": "\"result\": None}"
+ }
+]

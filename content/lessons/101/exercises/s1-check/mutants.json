@@ -1,0 +1,22 @@
+[
+ {
+  "name": "always takes one",
+  "find": "        if take <= stones and not can_win(stones - take):\n            return take\n",
+  "replace": ""
+ },
+ {
+  "name": "takes as many as it can",
+  "find": "for take in (1, 2, 3):\n        if take <= stones and not can_win(stones - take):",
+  "replace": "for take in (3, 2, 1):\n        if take <= stones:"
+ },
+ {
+  "name": "wrong player",
+  "find": "any(not can_win",
+  "replace": "any(can_win"
+ },
+ {
+  "name": "only two moves",
+  "find": "(1, 2, 3)",
+  "replace": "(1, 2)"
+ }
+]

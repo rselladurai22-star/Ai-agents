@@ -1,0 +1,22 @@
+[
+ {
+  "name": "only the first problem",
+  "find": "\"problems\": problems}",
+  "replace": "\"problems\": problems[:1]}"
+ },
+ {
+  "name": "turned around",
+  "find": "if is_wrong(password)",
+  "replace": "if not is_wrong(password)"
+ },
+ {
+  "name": "ok is always True",
+  "find": "\"ok\": not problems",
+  "replace": "\"ok\": True"
+ },
+ {
+  "name": "sorted by name",
+  "find": "\"problems\": problems}",
+  "replace": "\"problems\": sorted(problems)}"
+ }
+]

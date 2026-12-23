@@ -1,0 +1,427 @@
+# Extra practice for lesson F1. The site offers it when a learner needs it.
+# needs: earlier skills that this one builds on. A second miss leads back to the weakest of them.
+# again: the idea explained a different way, then new questions.
+# understand: reading and changing working code, for learners whose code passes but who can't explain it.
+- skill: rules
+  needs: []
+  again:
+    - kind: read
+      title: The recipe card
+      body: |
+        A guest in your kitchen can't cook. You give them a card:
+
+        ```text
+        1. If the water boils, put the pasta in.
+        2. If 9 minutes are over, take it out.
+        3. If something is unclear, call me.
+        ```
+
+        With this card, they make good pasta. They look like a cook, but the knowledge is yours. It is on the card.
+
+        That is a program with written rules. It can seem very clever, and all the cleverness comes from the person who wrote the card.
+
+        **What if the pot boils over?** The card says nothing about it. A real cook would act. Your guest stands there, or, if you are lucky, follows line 3 and calls you. Every rule-based program needs such a line 3.
+
+        **And the word "AI"?** Think of it as the word "cook" in "a cook made this". It says what the result looks like. It doesn't say whether someone learned it for ten years or followed a card.
+    - kind: quiz
+      id: again-rules-1
+      body: "A parking machine asks for your ticket and works out the price from a table. A sign calls it \"AI parking\". What is true?"
+      options: ["It must have learned from many cars", "It follows a written rule", "It can't be called AI under any definition that has ever been used"]
+      answer: 1
+      why: "Time in, price out, by a fixed table. Whether someone calls it AI is a question of words. What it does is clear."
+    - kind: quiz
+      id: again-rules-2
+      body: "A program with rules for garden advice gets the question \"Why is my lemon tree sad?\" There is no rule for it. What should it do?"
+      options: ["Say that it doesn't know, and point to a person", "Give the answer of the rule that comes closest", "Give the first answer in its list, so that there is always an answer"]
+      answer: 0
+      why: "An honest \"I don't know\" is better than an answer to another question."
+  understand:
+    - kind: quiz
+      id: read-rules-1
+      title: What does this print?
+      body: |
+        ```python
+        rules = [(["rain", "wet"], "Take a coat."), (["cold", "wet"], "Take a scarf.")]
+        words = ["it", "is", "wet"]
+        for keywords, answer in rules:
+            if any(word in words for word in keywords):
+                print(answer)
+                break
+        ```
+      options: ["Only \"Take a scarf.\"", "Both lines, because \"wet\" is in both rules", "Only \"Take a coat.\""]
+      answer: 2
+      why: "Both rules fit. `break` ends the loop after the first one."
+    - kind: quiz
+      id: read-rules-2
+      title: Which change has an effect?
+      body: |
+        In the program above, the words are `["it", "is", "cold", "and", "wet"]`. Which change makes it print "Take a scarf."?
+      options: ["Putting the second rule first", "Writing \"cold\" twice in the second rule", "Removing \"rain\" from the first rule"]
+      answer: 0
+      why: "\"wet\" still lets the first rule fit, so only the order, or a different way of choosing, makes a difference."
+    - kind: code
+      id: x-rules
+      title: "Change it: show every rule that fits"
+      body: |
+        This code works. It returns the name of the **first** rule that fits, or `None`.
+
+        When you look for a mistake, you want to see all of them. Change `which` so that it returns a **list** with the names of all the rules that fit, in the order of the rules. A rule is listed once, even if several of its words are in the message. If none fits, the list is empty.
+      hints:
+        - "Collect the names instead of returning the first one."
+- skill: examples
+  needs: [rules]
+  again:
+    - kind: read
+      title: How a child learns "dog"
+      body: |
+        Nobody explains to a child: "A dog has four legs, a tail and barks." You point and say "dog", "dog", "not a dog, that's a cat". After some time, the child points at a dog it has never seen and says "dog!"
+
+        | The child | The program |
+        |---|---|
+        | The animals you pointed at | Examples |
+        | "dog", "not a dog" | Labels |
+        | What it has in its head now | The model |
+        | The dog in the park that it had never seen | The test |
+
+        **What can go wrong?** If the child saw only small dogs, it may call a large one a horse. If you often said the wrong word, it learned the wrong word. The child isn't stupid. The examples were.
+
+        ### How good is it?
+
+        Imagine a street with 99 dogs and 1 cat. Someone who always says "dog" is right 99 times. Do they know the difference? You find out only by looking at the cat.
+
+        So never ask only "How often is it right?". Also ask: "How often is it right with the **rare** ones?"
+    - kind: quiz
+      id: again-examples-1
+      body: "You want a program that recognises your handwriting. What do you have to give it?"
+      options: ["An exact description of how you write each letter", "Pages in your handwriting, with the text that they say", "The name of the pen you use"]
+      answer: 1
+      why: "Examples and the right answers. The description is what the program finds by itself."
+    - kind: quiz
+      id: again-examples-2
+      body: "Of 200 mushrooms in a basket, 2 are poisonous. A program calls all 200 safe. What do you say?"
+      options: ["It is right on 99%, so it is good", "It needs 200 more safe mushrooms to learn from", "It misses exactly the ones that matter"]
+      answer: 2
+      why: "99% right, and useless. The two rare ones are the reason why someone wants the program."
+  understand:
+    - kind: quiz
+      id: read-examples-1
+      title: What does this line count?
+      body: |
+        ```python
+        sum(says_ripe(line, s) and not ripe for s, ripe in examples)
+        ```
+      options: ["All the mistakes of this line", "The unripe ones that it calls ripe", "The ripe ones that it doesn't find"]
+      answer: 1
+      why: "The program says ripe, and the label says not ripe. The other kind of mistake isn't counted here."
+    - kind: quiz
+      id: read-examples-2
+      title: What is wrong with this comparison?
+      body: |
+        ```python
+        line = learn(examples)
+        print("new rule:", mistakes(line, examples))
+        print("old rule:", mistakes(7, examples))
+        ```
+      options: ["The new rule is measured on what it learned from", "The old rule should also be learned", "Nothing: both are measured on the same examples"]
+      answer: 0
+      why: "The new rule has already seen these answers. Both must be measured on examples that `learn` never got."
+    - kind: code
+      id: x-examples
+      title: "Change it: put the line in the middle"
+      body: |
+        `learn` returns one of the values in the examples. With "no" at 20 and "yes" at 40, it returns 40. A new value of 39 would then be a "no", although it is very close to a "yes".
+
+        Change `learn` so that it finds the best line as before, and then returns the point **half-way between this line and the largest value below it**. If there is no value below it, return the line itself.
+      hints:
+        - "`below = [value for value, _ in examples if value < line]`"
+        - "The largest value below the line is `max(below)`. Think of the case where the list is empty."
+- skill: layers
+  needs: [examples]
+  again:
+    - kind: read
+      title: The jury
+      body: |
+        A baking competition has three judges in the first row:
+
+        - Judge 1 only looks at the shape.
+        - Judge 2 only tastes the sugar.
+        - Judge 3 only looks at the colour.
+
+        Each holds up a card with a number. If a judge sees nothing special, the card stays down.
+
+        In the second row sits the head of the jury, with closed eyes. They see no cake. They only hear the numbers from the first row, and they find sugar twice as important as colour: "Shape 1, sugar 3, colour 2. That makes 1 + 2 × 3 + 2 = 9."
+
+        | The jury | A network |
+        |---|---|
+        | A judge | A neuron |
+        | "Sugar counts twice" | A weight |
+        | "Only above a certain level do I raise my card" | The bias, and "below zero becomes zero" |
+        | The first row, the head of the jury | Layers |
+
+        **Why not only one judge?** A single judge can only add up: more sugar is better, more colour is better. "Good if it is **either** very sweet **or** very dark, but not both" can't be said with one such sum. With a judge for each case in the first row, it is easy.
+
+        **And training?** After each cake, the audience says whether it was good. Then every judge pays a little more or a little less attention to what they saw. After a thousand cakes they are experts, and none of them can say exactly why.
+    - kind: quiz
+      id: again-layers-1
+      body: "In this jury, what does the head of the jury know about the cake?"
+      options: ["Everything, because they are the most important", "Only the numbers from the first row", "The shape and the colour, but not the taste"]
+      answer: 1
+      why: "Each layer sees only the outputs of the one before."
+    - kind: quiz
+      id: again-layers-2
+      body: "Judge 2 has a cold and always raises the same card. What happens in training after some time?"
+      options: ["The whole jury has to be replaced", "Judge 2 is given more and more importance to help with the cold", "The head of the jury pays less attention to judge 2"]
+      answer: 2
+      why: "A number that is always the same says nothing about the cake. Training makes the weight of useful signals larger."
+  understand:
+    - kind: quiz
+      id: read-layers-1
+      title: What does this neuron look for?
+      body: |
+        ```python
+        neuron(picture, [0, 0, 0, 1, 1, 1, 0, 0, 0], -2)
+        ```
+
+        The picture has 3 by 3 cells, listed row by row.
+      options: ["A full middle row", "A full middle column", "Any three lit cells, wherever they are in the picture"]
+      answer: 0
+      why: "The cells 4 to 6 in the list are the middle row. Only if all three are lit is the total above 0."
+    - kind: quiz
+      id: read-layers-2
+      title: What if the bias changes?
+      body: |
+        In the neuron above, the bias becomes −1 instead of −2. What changes?
+      options: ["It looks for a different row", "It never fires any more", "Two lit cells in this row are now enough"]
+      answer: 2
+      why: "2 − 1 = 1, which is above 0. The weights say what it looks for, and the bias says how strict it is."
+    - kind: code
+      id: x-layers
+      title: "Change it: which detector fired?"
+      body: |
+        `has_line` says only whether **any** of the detectors fires. For a report, the team wants to know which ones.
+
+        Change it so that it returns a **list** with the names of all the detectors that fire, in the order of the dictionary. If none fires, the list is empty.
+      hints:
+        - "`detectors.items()` gives each name with its weights and its bias: `for name, (weights, bias) in detectors.items()`."
+- skill: generate
+  needs: [examples]
+  again:
+    - kind: read
+      title: The box of building bricks
+      body: |
+        A child has built 20 houses from bricks, with a photo of each one. Now the photos are gone, but the child remembers what fitted: "Doors go at the bottom. Above a door comes a wall or a window. At the top there is a roof."
+
+        Now it builds a 21st house. It has never existed before. Yet it looks like a house, because each brick fits the one below it.
+
+        | The child | A generator |
+        |---|---|
+        | What fits on what | What it learned |
+        | The next brick | The next piece: a word, a row, a note |
+        | "Wall or window? Today a window!" | A bit of chance |
+
+        **Three kinds of builder:**
+
+        - One takes bricks without looking. The roof ends up below the door.
+        - One copies each old house exactly. Nothing is new.
+        - One looks at the brick below and chooses something that fits. That one is a generator.
+
+        **And the truth?** Ask the child: "Is this the house of Mrs Meyer?" The child builds what looks like a house. It doesn't know where Mrs Meyer lives. If you need **her** house, you have to give the child a photo of it, and compare at the end.
+    - kind: quiz
+      id: again-generate-1
+      body: "A program has learned which spices are used together. It suggests a mixture that is in no cookbook. How is that possible?"
+      options: ["It joined things that fit in a new way", "It must have found a secret cookbook", "It chose spices without any plan"]
+      answer: 0
+      why: "Each pair fits, and the whole is new. Whether it tastes good, someone has to try."
+    - kind: quiz
+      id: again-generate-2
+      body: "You ask a text generator for the opening hours of a small museum. It answers \"Tuesday to Sunday, 10 to 17\". What is this answer worth?"
+      options: ["It is right, because it is so exact", "It is typical for museums, so you still have to check", "It is wrong, because generators never know such things"]
+      answer: 1
+      why: "The hours fit nearly every museum, so they are likely. They may even be right. Only the museum itself can tell you."
+  understand:
+    - kind: quiz
+      id: read-generate-1
+      title: What can come out?
+      body: |
+        ```python
+        model = {"start": ["sun", "moon"], "sun": ["rise"], "moon": ["light", "rise"]}
+        first = random.choice(model["start"])
+        print(first + random.choice(model[first]))
+        ```
+      options: ["`sunrise`, `moonlight` or `moonrise`", "Any two of the words, such as `sunlight`", "Only `sunrise` and `moonlight`"]
+      answer: 0
+      why: "After \"sun\", only \"rise\" is possible. After \"moon\" there are two choices."
+    - kind: quiz
+      id: read-generate-2
+      title: Why is one more frequent?
+      body: |
+        In the program above, `model["moon"]` is changed to `["light", "light", "light", "rise"]`. What changes?
+      options: ["Nothing, because the same words are in it", "`moonrise` can't come out any more", "`moonlight` comes out more often than `moonrise`"]
+      answer: 2
+      why: "A choice from this list takes \"light\" three times as often. Repeats in the list are how the model stores what is common."
+    - kind: code
+      id: x-generate
+      title: "Change it: nothing that exists already"
+      body: |
+        `make` joins two parts that fit. A shop uses it for the names of teas and doesn't want any name that it sells already.
+
+        Give `make` two more parameters: `known=()`, the names that exist, and `tries=20`. It tries again as long as the result is in `known`, at most `tries` times. If it finds nothing new, it returns `None`.
+      hints:
+        - "Put a loop around the two lines: `for _ in range(tries):`"
+        - "Return inside the loop, as soon as the name isn't in `known`. `return None` comes after the loop."
+- skill: agents
+  needs: [rules, generate]
+  again:
+    - kind: read
+      title: The friend who does your shopping
+      body: |
+        You send a friend to the shop: "Please get something for a salad, for at most 10 euros." Then the telephone rings:
+
+        > "No tomatoes left. Shall I take cucumbers?"
+
+        Let us look at what is happening:
+
+        | Your friend | The agent |
+        |---|---|
+        | "Something for a salad" | The goal |
+        | Looking at the shelf, paying | Tools |
+        | "The tomatoes are sold out, I've looked" | The history |
+        | "Then cucumbers" | The next step, chosen by the decider |
+        | At most 10 euros, back by six | Limits |
+        | The phone call | Asking a person |
+
+        **A shopping list** with five fixed lines would be a **workflow**. It is wonderful as long as everything is there. If the tomatoes are missing, the list has no answer.
+
+        **And without limits?** Your friend goes to a second shop, a third, a fourth. At midnight they are still looking for tomatoes. They aren't stupid. You forgot to say when it's enough.
+
+        **And if they say "I've got everything"?** Look in the bag. It is the same with an agent: its words aren't proof. The result is.
+    - kind: quiz
+      id: again-agents-1
+      body: "A robot vacuum cleaner drives until it meets a chair, turns, and goes on until the room is done or its battery is low. What are its limits?"
+      options: ["The chair", "The size of the room and the colour of the floor", "The battery, and \"the room is done\""]
+      answer: 2
+      why: "They end the loop. The chair is something it reacts to."
+    - kind: quiz
+      id: again-agents-2
+      body: "Your friend calls: \"There is a wonderful cheese for 28 euros. Shall I take it?\" Why is this a good agent?"
+      options: ["It asks before it goes over the limit", "It has found something better than the goal", "It calls as often as possible, so that you always know where it is"]
+      answer: 0
+      why: "Small things it decides alone. For the expensive one it asks."
+  understand:
+    - kind: quiz
+      id: read-agents-1
+      title: When does this loop end?
+      body: |
+        ```python
+        for _ in range(5):
+            step = decide(goal, history)
+            if step["action"] == "finish":
+                return "done"
+            history.append(tools[step["action"]]())
+        return "gave up"
+        ```
+      options: ["Only when the decider says `finish`", "At `finish`, or after five steps", "After exactly five steps, whatever happens"]
+      answer: 1
+      why: "Whichever comes first. The two endings return different texts, so that you can tell them apart."
+    - kind: quiz
+      id: read-agents-2
+      title: What does the decider see?
+      body: |
+        In the program above, someone moves `history = []` **into** the loop, before `decide` is called. What happens?
+      options: ["The decider forgets everything before each step", "The program stops with an error", "Nothing changes, because the list is filled again"]
+      answer: 0
+      why: "It then always sees an empty history and will probably suggest the first step five times."
+    - kind: code
+      id: x-agents
+      title: "Change it: give it a budget"
+      body: |
+        This loop has a limit on steps, but none on money. Give `run_agent` two more parameters: `prices=None`, a dictionary with the price of each action, and `budget=float("inf")`.
+
+        - An action without a price is free.
+        - **Before** each step, check whether it can still be paid for. If all the costs together would be more than the budget, don't run the tool. Stop with `"done": False`.
+        - The result has one more value in both cases: `"spent"`.
+      hints:
+        - "`price = (prices or {}).get(step[\"action\"], 0)`"
+        - "Check `spent + price > budget` before the tool runs, and leave the loop with `break`."
+- skill: choosing
+  needs: [rules, examples, agents]
+  again:
+    - kind: read
+      title: How do you get to the station?
+      body: |
+        You can walk, cycle, take a taxi or hire a driver for the day. Which is best?
+
+        Nobody can answer that without two more questions: **How far is it? And how bad is it if you're late?**
+
+        | Way | Good for | A bad idea when |
+        |---|---|---|
+        | Walk | 500 metres | You have three suitcases |
+        | Bicycle | 3 kilometres, every day | It snows |
+        | Taxi | Once, with luggage | You go every day |
+        | Your own driver | A day with ten unknown stops | You only want to go to the station |
+
+        Now with AI:
+
+        | Way | Good for |
+        |---|---|
+        | **Plain code** | The rule is clear |
+        | **Trained model** | The same task very often, with many examples |
+        | **Language model** | Many different tasks with language |
+        | **Agent** | A day with ten unknown stops |
+
+        Nobody is proud of having taken a taxi for 500 metres. In software, it happens all the time.
+
+        ### A tiny sum
+
+        100 letters a day. The model costs 5 euros a day and avoids 10 mistakes. A mistake costs 20 cents, so it saves 2 euros. **It isn't worth it.** If a mistake costs 3 euros, it saves 30 euros. **It is.** The model is the same in both cases.
+    - kind: quiz
+      id: again-choosing-1
+      body: "A model costs 8 euros a day and avoids 40 mistakes. From which cost of a mistake on is it worth it?"
+      options: ["From more than 20 cents", "From more than 8 euros", "From more than 5 euros, because 40 divided by 8 is 5"]
+      answer: 0
+      why: "8 euros ÷ 40 mistakes = 0.20 euros for each. If a mistake costs more, the model pays."
+    - kind: quiz
+      id: again-choosing-2
+      body: "A sports club wants to remind members of the yearly fee, always on 1 March. What fits?"
+      options: ["An agent that decides when the time is right", "A trained model that learns from past payments", "A program that sends the reminder on that date"]
+      answer: 2
+      why: "Date and text are fixed. That is walking 500 metres."
+  understand:
+    - kind: quiz
+      id: read-choosing-1
+      title: Which one wins?
+      body: |
+        ```python
+        def cost(fixed, wrong, mistake):
+            return fixed + wrong * mistake
+
+        cost(5, 100, 0.1), cost(40, 10, 0.1)
+        ```
+
+        The first is a set of rules, and the second a model. Which is cheaper?
+      options: ["The model, because it has fewer mistakes", "The rules, with 15 against 41", "They cost the same"]
+      answer: 1
+      why: "5 + 10 = 15, and 40 + 1 = 41. With a mistake at 1 euro it would be 105 against 50."
+    - kind: quiz
+      id: read-choosing-2
+      title: What does this function hide?
+      body: |
+        ```python
+        def better(new, old):
+            return sum(new) / len(new) > sum(old) / len(old)
+        ```
+
+        Each list has 1 for a right and 0 for a wrong answer.
+      options: ["That one of the lists could be longer", "That the new version costs less", "That one group of cases may have become worse"]
+      answer: 2
+      why: "Only the averages are compared. A different length is no problem, because each sum is divided by its own."
+    - kind: code
+      id: x-choose
+      title: "Change it: cheap isn't enough"
+      body: |
+        `cheapest` can choose something that is wrong very often, if mistakes are cheap. A customer says: "Below 90% I don't want it, whatever it costs."
+
+        Give `cheapest` one more parameter, `at_least=0`. Only approaches that are right at least this often are considered. If none is good enough, return `None`.
+      hints:
+        - "First make a list of the names that are good enough, and then use `min` on that list."
+        - "`min` of an empty list raises an error, so check for it."

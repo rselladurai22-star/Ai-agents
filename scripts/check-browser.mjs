@@ -11,6 +11,8 @@ const folder = (lesson) => `content/lessons/${String(lesson).padStart(2, "0")}`;
 /** Options are shown in a mixed order, and keep their number from the file. */
 const option = (i) => `.option:has(input[value="${i}"])`;
 const file = (id, name, lesson = 1) => readFileSync(`${folder(lesson)}/exercises/${id}/${name}.py`, "utf8");
+const lessons = [101, 0, 1]; // in the order of the course
+const lessonName = (n) => (n > 100 ? `F${n - 100}` : n ? `Lesson ${n}` : "Short tour");
 /** The steps that a learner has to finish. */
 const work = (steps) => steps.filter((s) => !["read", "try"].includes(s.kind) && !s.optional);
 let failures = 0;
@@ -52,7 +54,7 @@ async function learner(alsoExpected = []) {
 async function exercises({ page, shot, saved, open, type, press }) {
   // 1. Every exercise in the Python that learners use
   await page.goto(site);
-  const jobs = [0, 1].flatMap((lesson) => readdirSync(`${folder(lesson)}/exercises`).flatMap((id) =>
+  const jobs = lessons.flatMap((lesson) => readdirSync(`${folder(lesson)}/exercises`).flatMap((id) =>
     ["solution", "starter"].map((n) => ({ id: `${lesson}/${id}/${n}`, code: file(id, n, lesson), tests: file(id, "tests", lesson) }))));
   const ids = jobs.filter((j) => j.id.endsWith("/starter")).map((j) => j.id.slice(0, -"/starter".length));
   const outcome = await page.evaluate(async (jobs) => {
@@ -211,6 +213,13 @@ async function layout({ page, shot, saved, open, type, press }) {
     return Math.abs(at(".cm-lineNumbers .cm-gutterElement") - at(".cm-line"));
   });
   check("line numbers line up with the code", drift < 4, `${drift}px`);
+  for (const part of ["", ...lessonFile("lesson", 101).parts, "evaluation"]) {
+    await open(part, 101);
+    await page.waitForTimeout(300);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    check(`no sideways scrolling on a phone: F1 ${part || "overview"}`, wide <= 0, `${wide}px`);
+    await shot(`phone-f1-${part || "overview"}`);
+  }
   await page.goto(site);
   await shot("phone-home");
   await page.setViewportSize({ width: 1360, height: 900 });
@@ -221,7 +230,7 @@ async function layout({ page, shot, saved, open, type, press }) {
 }
 
 const lessonFile = (name, lesson = 1) => YAML.parse(readFileSync(`${folder(lesson)}/${name}.yaml`, "utf8"));
-const skillCount = lessonFile("reviews", 0).length + lessonFile("reviews").length;
+const skillCount = lessons.reduce((n, l) => n + lessonFile("reviews", l).length, 0);
 /** Results as if these sections had been finished on this day. */
 const finishedSections = (day, ...names) => work(names.flatMap((n) => lessonFile(n).steps))
   .map((s, i) => ({ id: `seed-${day}-${s.id}`, at: Date.parse(day) + i, day, type: s.kind === "code" ? "check" : "answer", key: `1:${s.id}`, ok: true }));
@@ -250,7 +259,7 @@ async function reviews({ page, shot, saved, type, press }) {
   const carryOn = () => main.getByRole("button", { name: /Next question|Finish/ }).click();
 
   await go("2027-03-01");
-  check("a new learner is sent to the foundation lesson", await seen(main.getByText("Start “Learning from examples”")));
+  check("a new learner is sent to F1", await seen(main.getByText("Start “Clever without learning”")));
   await seed(page, finishedSections("2027-03-01", "1-cannot-know", "2-describe"));
   await go("2027-03-01");
   check("nothing is due on the day itself", (await dueCount()) === 0 && await main.getByText("tomorrow").count() === 2);
@@ -661,7 +670,7 @@ async function evaluationsOnTwoDevices({ page, open, shot, type }) {
   await allSaved(phone);
   // This page still shows its result and hasn't been told.
   await begin(page, "Start the other version");
-  check("it says that the evaluation was already open", await seen(page.getByText("This evaluation was already open in another window or on another device")));
+  check("it says that the evaluation was already open", await seen(page.getByText("This evaluation was already open in another window or on another device")), await page.locator("#main").innerText());
   await submit(page);
   await begin(page, "See my result");
   await page.getByRole("heading", { name: /Not passed yet/ }).waitFor();
@@ -1069,11 +1078,12 @@ async function oldEvaluation({ page, open, saved }) {
   check("the panel says that the other clock is running", await seen(page.getByText(/evaluation is still open, and its clock is running/)));
 }
 
+const trackOne = (tools) => wholeLesson(tools, 101);
 const foundation = (tools) => wholeLesson(tools, 0);
 const lessonOne = (tools) => wholeLesson(tools, 1);
 async function wholeLesson({ page, open, type, press, shot }, lesson) {
   // 11. All of a lesson, from the first page to the next day's reviews, then again from the database alone
-  const name = lesson ? `lesson ${lesson}` : "foundation", skills = lessonFile("reviews", lesson).length;
+  const name = lessonName(lesson), first = lesson === lessons[0], next = lessons[lessons.indexOf(lesson) + 1], skills = lessonFile("reviews", lesson).length;
   const parts = lessonFile("lesson", lesson).parts;
   const answer = async (step) => {
     const box = page.locator(`[id="${step.id}"]`);
@@ -1094,9 +1104,9 @@ async function wholeLesson({ page, open, type, press, shot }, lesson) {
     return seen(box.getByText("Correct."));
   };
   await page.clock.setSystemTime(new Date("2027-03-01T09:00:00"));
-  // Someone new is sent to the foundation lesson. The first page of Lesson 1 is one click away.
-  await page.goto(lesson ? `${site}/lessons/${lesson}` : `${site}/today`);
-  await (lesson ? page.locator("#main").getByRole("link", { name: /Start/ }) : page.locator("#work").getByRole("link")).first().click();
+  // Someone new is sent to the first lesson. The first page of the others is one click away from their overview.
+  await page.goto(first ? `${site}/today` : `${site}/lessons/${lesson}`);
+  await (first ? page.locator("#work").getByRole("link") : page.locator("#main").getByRole("link", { name: /Start/ })).first().click();
   let steps = 0, tasks = 0;
   const failed = [];
   for (const part of parts) {
@@ -1123,12 +1133,12 @@ async function wholeLesson({ page, open, type, press, shot }, lesson) {
   for (const b of await page.locator(".why input").all()) await b.check();
   await page.getByRole("button", { name: "See my result" }).click();
   check(`${name}: the evaluation is passed`, await seen(page.getByText("Passed: 100%")));
-  check(`${name}: the page title names the lesson`, (await page.title()).includes(lesson ? `Lesson ${lesson}` : "Foundation"), await page.title());
-  if (!lesson) {
-    const onward = page.locator("#main").getByRole("link", { name: "Go on to Lesson 1" });
-    check(`${name}: the result leads on to Lesson 1`, await onward.getAttribute("href") === "/lessons/1");
-    await page.goto(`${site}/lessons/0`);
-    check(`${name}: the overview leads on to Lesson 1`, await seen(onward));
+  check(`${name}: the page title names the lesson`, (await page.title()).includes(name), await page.title());
+  if (next !== undefined) {
+    const onward = page.locator("#main").getByRole("link", { name: `Go on to ${next ? lessonName(next) : "the short tour"}` });
+    check(`${name}: the result leads on to the next lesson`, await onward.getAttribute("href") === `/lessons/${next}`);
+    await page.goto(`${site}/lessons/${lesson}`);
+    check(`${name}: the overview leads on to the next lesson`, await seen(onward));
   }
   await page.goto(`${site}/progress`);
   await page.locator(".state").first().waitFor();
@@ -1155,7 +1165,7 @@ async function wholeLesson({ page, open, type, press, shot }, lesson) {
   await open(parts[0], lesson);
   await page.locator("#s1-build").getByText("Earlier attempts").click();
   check(`${name}: earlier attempts can be opened`, await seen(page.locator("#s1-build .attempts").getByText(/\d+ of \d+ tests passed/)));
-  if (lesson) await shot("attempts");
+  if (lesson === 1) await shot("attempts");
 }
 
 async function demos({ page, open, shot }) {
@@ -1200,6 +1210,50 @@ async function demos({ page, open, shot }) {
   await shot("demo-window");
   const deeper = page.locator("details.deeper");
   check("the deeper part is closed at first and opens", await deeper.evaluate((e) => !e.open) && await deeper.locator("summary").click().then(() => deeper.evaluate((e) => e.open)));
+
+  // The things to try in F1
+  await open("1-rules", 101);
+  check("demo: a rule answers", await says("A month costs 35 euros.") && await says("Rule 2 answered."));
+  await press("Is it expensive?");
+  check("demo: no rule fits other words for the same thing", await says(/No rule fits/) && await demo.locator("tr.fires").count() === 0);
+  await press("I don't want to cancel, just to pause");
+  check("demo: the word cancel is enough", await says("Rule 3 answered."));
+  await shot("demo-rules");
+  await open("2-examples", 101);
+  check("demo: the expert's line makes 4 mistakes", await says("4 mistakes"));
+  await press("Let the program try all the lines");
+  check("demo: the program finds a line with 1 mistake", await says("1 mistake") && await demo.getByRole("slider").inputValue() === "5.5" && await demo.locator("svg .wrong").count() === 1);
+  await shot("demo-line");
+  await open("3-layers", 101);
+  await press("Left column");
+  check("demo: a column is vertical", await says("That means vertical.") && await demo.locator("tr.fires").count() === 1);
+  await demo.getByRole("button", { name: "Row 2, column 1" }).click();
+  check("demo: with a gap nothing fires", await says("Nothing was found.") && await demo.locator("tr.fires").count() === 0);
+  await press("Cross");
+  check("demo: a cross can't be decided", await says(/so it can't decide/));
+  await shot("demo-cells");
+  await open("4-new-things", 101);
+  const drawn = async (n) => { await demo.getByRole("radio").nth(n).check(); await press("Draw eight pictures"); return (await demo.locator("p[aria-live]").innerText()).match(/\d+/g).map(Number); };
+  check("demo: with everything in view, only copies", (await drawn(2)).join() === "0,8,0");
+  const [fresh, copies, broken] = await drawn(1);
+  check("demo: with the row above, nothing is broken", fresh + copies === 8 && broken === 0);
+  await shot("demo-pictures");
+  let odd = 0;
+  for (let i = 0; i < 5; i++) odd += (await drawn(0))[2];
+  check("demo: without a look above, rows don't fit", odd > 0);
+  await open("5-agents", 101);
+  await demo.getByRole("radio", { name: "19:00 is full" }).check();
+  while (await demo.getByRole("button", { name: "Next step" }).isEnabled()) await press("Next step");
+  check("demo: the workflow fails and the agent finds another time", await says("No table, and the guest was told that there is one.") && await says("The table is booked."));
+  await shot("demo-steps");
+  await demo.getByRole("radio", { name: "Everything is full" }).check();
+  for (let i = 0; i < 3; i++) await press("Next step");
+  check("demo: the agent says that everything is full", await says("No table, and the guest knows it."));
+  await open("6-choosing", 101);
+  check("demo: the language model is cheapest at first", await says("€70.00") && await demo.locator("p[aria-live] b").innerText() === "language model");
+  await demo.getByRole("slider", { name: /Cost of one mistake/ }).fill("1");
+  check("demo: with cheap mistakes the rules win", await demo.locator("p[aria-live] b").innerText() === "rules");
+  await shot("demo-ways");
 
   // The menu shows where you are, also after a reload on a small screen
   await page.setViewportSize({ width: 390, height: 844 });
@@ -1328,7 +1382,7 @@ async function stuckProjectThenSetup({ page, open, type, press, shot, saved }) {
 }
 
 // The journeys do not depend on each other, so they run at the same time.
-await Promise.all([exercises, sectionOne, projectsAndEvaluation, layout, reviews, oldProgress, accounts, twoEvaluations, evaluationsOnTwoDevices, submittedTwice, connectionLost, guestEvaluation, oldEvaluation, partlyWritten, foundation, lessonOne, demos, wrongAnswerThenCode, weakExplanationThenTwoMisses, stuckProjectThenSetup, faults].map(async (journey) => {
+await Promise.all([exercises, sectionOne, projectsAndEvaluation, layout, reviews, oldProgress, accounts, twoEvaluations, evaluationsOnTwoDevices, submittedTwice, connectionLost, guestEvaluation, oldEvaluation, partlyWritten, trackOne, foundation, lessonOne, demos, wrongAnswerThenCode, weakExplanationThenTwoMisses, stuckProjectThenSetup, faults].map(async (journey) => {
   try { await journey(await learner(journey === faults ? ["status of 400", "could not be read"] : [])); } catch (e) { check(`${journey.name} finished`, false, String(e)); }
 }));
 check("no errors in the browser console", errors.length === 0, errors.join("\n"));

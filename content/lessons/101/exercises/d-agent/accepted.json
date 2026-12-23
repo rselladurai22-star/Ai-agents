@@ -1,0 +1,7 @@
+[
+ {
+  "name": "any successful booking",
+  "find": "if bookings and bookings[-1][\"result\"] == \"booked\":",
+  "replace": "if any(step[\"result\"] == \"booked\" for step in bookings):"
+ }
+]

@@ -1,0 +1,12 @@
+[
+ {
+  "name": "only the first",
+  "find": "for name, keywords in rules if any(word in words for word in keywords)]",
+  "replace": "for name, keywords in rules if any(word in words for word in keywords)][:1]"
+ },
+ {
+  "name": "once for each word",
+  "find": "[name for name, keywords in rules if any(word in words for word in keywords)]",
+  "replace": "[name for name, keywords in rules for word in keywords if word in words]"
+ }
+]

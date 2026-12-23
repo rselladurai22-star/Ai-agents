@@ -1,0 +1,32 @@
+[
+ {
+  "name": "the closest one only",
+  "find": "[:how_many]",
+  "replace": "[:1]"
+ },
+ {
+  "name": "all of them vote",
+  "find": "[:how_many]",
+  "replace": ""
+ },
+ {
+  "name": "the farthest",
+  "find": "math.dist(example[0], new))",
+  "replace": "-math.dist(example[0], new))"
+ },
+ {
+  "name": "only the first measurement",
+  "find": "math.dist(example[0], new)",
+  "replace": "abs(example[0][0] - new[0])"
+ },
+ {
+  "name": "a tie goes to the last",
+  "find": "max(labels, key=labels.count)",
+  "replace": "max(reversed(labels), key=labels.count)"
+ },
+ {
+  "name": "no answer for no examples",
+  "find": " if labels else None",
+  "replace": ""
+ }
+]

@@ -1,0 +1,32 @@
+[
+ {
+  "name": "no limit",
+  "find": "for _ in range(max_steps):",
+  "replace": "for _ in range(10 ** 6):"
+ },
+ {
+  "name": "the history isn't shown to the decider",
+  "find": "decide(goal, history)",
+  "replace": "decide(goal, [])"
+ },
+ {
+  "name": "the result is thrown away",
+  "find": "\"result\": result}",
+  "replace": "\"result\": None}"
+ },
+ {
+  "name": "out of steps counts as done",
+  "find": "return {\"done\": False",
+  "replace": "return {\"done\": True"
+ },
+ {
+  "name": "an unknown tool crashes",
+  "find": "if step[\"action\"] in tools:",
+  "replace": "if True:"
+ },
+ {
+  "name": "one step too few",
+  "find": "range(max_steps)",
+  "replace": "range(max_steps - 1)"
+ }
+]

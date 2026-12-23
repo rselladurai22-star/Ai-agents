@@ -1,0 +1,217 @@
+title: Generative AI makes something new
+label: Section 4
+skill: generate
+minutes: 40
+summary: Build a program that draws pictures nobody has shown it, and one that checks what a text generator claims.
+steps:
+  - kind: predict
+    id: s4-p
+    phase: Start with a guess
+    title: Three pictures go in
+    body: |
+      A program sees three small pictures: a line that falls from left to right, a line that rises, and an upright line. It learns only one thing: **which row came below which**.
+
+      Then it may draw as many pictures as it likes. What comes out?
+    options:
+      - "The three pictures, and also new ones that look like a stroke of a pen."
+      - "Only the three pictures it has seen."
+      - "Any mixture of dots."
+    answer: 0
+    why: |
+      All three lines go through the middle. So a drawing can begin like one example and go on like another. That gives nine different pictures, and six of them are new. Yet each of them looks like a stroke, because every row fits the row above.
+  - kind: read
+    phase: The idea
+    title: From judging to making
+    body: |
+      ### An everyday example
+
+      A food critic and a cook both know a lot about soup. The critic tastes one and says "too salty". The cook makes a new one. The cook doesn't copy a soup, and doesn't throw things into the pot at random either. The cook knows **what goes with what**.
+
+      ### Two kinds of question
+
+      | | The question | The answer |
+      |---|---|---|
+      | Sections 2 and 3 | What is this? | A label: ripe, vertical, spam |
+      | **Generative AI** | What could come here? | New content: text, picture, sound, code |
+
+      The first kind is called **predictive** or **discriminative** AI. Both kinds learn from examples. The difference lies in what they were trained to give back.
+
+      To make something new, a program
+
+      1. learns from examples **what usually fits next to what**
+      2. builds a new thing piece by piece, and
+      3. chooses each piece with a little **chance** from what fits.
+
+      Chat assistants do this with pieces of text. You will build such a text model in the lesson "How AI models work". Here we use pictures, because you can see at once whether a result makes sense.
+  - kind: try
+    phase: See it
+    title: Three ways to draw
+    body: |
+      All three machines learned from the same three pictures. They differ in what they look at before they choose the next row.
+
+      1. Let each machine draw eight pictures.
+      2. Which one makes nonsense? Which one only copies?
+      3. Which one makes something that is new **and** makes sense?
+    demo: pictures
+  - kind: read
+    phase: By hand
+    title: One drawing, row by row
+    body: |
+      The three examples, with their rows numbered from 0:
+
+      ```text
+           falling   rising    upright
+      0    #....     ....#     ..#..
+      1    .#...     ...#.     ..#..
+      2    ..#..     ..#..     ..#..
+      3    ...#.     .#...     ..#..
+      4    ....#     #....     ..#..
+      ```
+
+      The program notes for each row what came below it. For row 3 this gives:
+
+      | Row 2 was | Then row 3 was |
+      |---|---|
+      | `..#..` | `...#.` or `.#...` or `..#..`, once each |
+
+      Now it draws. For row 0 it has three choices. It takes `#....`, by chance. Below that, only `.#...` ever came. Below that, only `..#..`. And now it has a choice again. It takes `.#...`:
+
+      ```text
+      #....
+      .#...
+      ..#..
+      .#...
+      #....
+      ```
+
+      Nobody has drawn this picture before. Three upper halves and three lower halves can be joined: 3 × 3 = 9 pictures. Three of them are the examples, and **six are new**.
+  - kind: code
+    phase: Build it
+    id: s4-build
+    title: A small picture maker
+    support: [strokes]
+    body: |
+      Write three functions:
+
+      - `learn(pictures)` notes, for each row number and the row above, which rows came there. The key is a pair: `(number, row above)`. Above row 0 stands `START`. The value is a list, and a row that came twice is in it twice.
+      - `draw(model, choose, height)` draws from top to bottom. `choose(options)` picks one from a list. In use this is `random.choice`, and the tests bring their own.
+      - `is_new(picture, examples)` says whether a picture is more than a copy.
+
+      Why keep repeats in the list? If a row came three times as often, it should also be chosen three times as often.
+
+      You can start from the partly written version.
+    fillFirst: true
+    hints:
+      - "`model.setdefault((number, above), []).append(row)` creates the list if it isn't there yet."
+      - "In both functions, the row you have just handled becomes the row above: `above = row`."
+      - "`draw` returns `tuple(picture)`, so that it can be compared with the examples."
+  - kind: read
+    phase: Why it matters
+    title: New isn't the same as true
+    body: |
+      Your machine has no idea what a pen is. It joins pieces that fit. For drawings that is fine: a new picture can't be "wrong".
+
+      With facts it is different. Imagine the same machine with sentences from product pages. "This tent weighs" is often followed by a number and "kilograms". So it writes a number. It fits perfectly, and nobody has weighed the tent.
+
+      > A generator gives you what is **likely**. Whether it is **true** is a separate question, and you have to ask it.
+
+      ### A real case
+
+      In 2022, a customer asked the chatbot on Air Canada's website about a cheaper fare after a death in the family. The bot said that he could apply for it after the trip. The airline's rule was the opposite. In 2024 a Canadian tribunal decided that the airline is responsible for what its chatbot says, and it had to pay the customer about 800 Canadian dollars.
+
+      So don't ask "Is it a good generator?" first. Ask: **"What happens if it makes something up, and who will notice?"**
+
+      | A mistake is easy to see or harmless | A mistake is hidden or expensive |
+      |---|---|
+      | Ideas for a name, a first draft, a picture for a party | Medicine doses, contracts, prices |
+      | Code that tests will check | Numbers in a report that nobody reads again |
+  - kind: code
+    phase: Break it
+    id: s4-break
+    dimension: debugging
+    title: A thousand pictures, none of them new
+    body: |
+      > **From:** Design team
+      >
+      > We wanted fresh ideas. The machine drew 1,000 pictures, and every one is a copy of our examples.
+
+      This version looks at **everything drawn so far** before it chooses the next row. That sounds more careful than looking only at the row above. Why does it lead to nothing but copies?
+
+      Repair it. The new pictures must still make sense: each row has to fit the row above, in that place.
+    hints:
+      - "Print the keys of `model`. How many examples begin with `(\"#....\", \".#...\", \"..#..\")`? So how many choices are there for the next row?"
+      - "The key has to forget something: keep the number of the row and the row above."
+      - "Use the same key in both functions, for example with a helper `situation(so_far)` that returns `len(so_far), so_far[-1:]`."
+  - kind: read
+    phase: The bigger picture
+    title: Between nonsense and copy
+    body: |
+      You have now seen all three cases:
+
+      | The machine looks at | Result |
+      |---|---|
+      | Nothing | Nonsense: the rows don't fit together |
+      | The row above | New pictures that make sense |
+      | Everything so far | Copies, because each beginning was seen only once |
+
+      Every generator lives between these two ends. Real models do look at a lot of what came before. They avoid copying in another way: they learn from billions of examples, and they store what is **similar** and not only what is the same. Even so, texts that occurred very often in training can come out word for word.
+
+      ### Two families that you will meet
+
+      - **Language models** build a text piece by piece, as you did with rows. Nearly all of them use a design called the **transformer**, published in 2017.
+      - **Diffusion models** make most pictures today. They learned to remove noise from pictures. To make a new one, they begin with pure noise and clean it up in many small steps.
+
+      Both are deep learning. That is why the four words of Section 1 lie one inside the other.
+  - kind: read
+    phase: Go deeper
+    deeper: true
+    title: One model for both jobs
+    body: |
+      You don't need this to go on.
+
+      A generator can also be used to **judge**. Train one machine only on falling lines and another only on rising ones. Now you get an unknown picture. Ask both: "How likely would you be to draw this?" The one with the higher number tells you what the picture is.
+
+      Language models do this too. You can ask "Is this review friendly or unfriendly?", and the model continues the text with the more likely word. So a generative model can do many jobs of a predictive one without being trained for them. That is handy when you have no examples.
+
+      It has a price. For one narrow task with many examples, a small trained model is often as good or better. It is usually many times faster and cheaper too. Section 6 does the sums.
+  - kind: quiz
+    id: s4-q1
+    phase: Section check
+    body: "Which of these is generative AI?"
+    options: ["A camera that counts the cars on a bridge", "A tool that writes the first draft of a letter", "A shop that shows you \"similar products\""]
+    answer: 1
+    why: "The letter is new content. Counting and suggesting give a number, or a choice from things that already exist."
+  - kind: quiz
+    id: s4-q2
+    phase: Section check
+    body: "A text generator describes a hotel and adds \"with a large pool\". The hotel has no pool. What happened?"
+    options: ["The generator lied to sell more rooms", "A program error changed the text", "A pool often comes up in such texts, so it was likely"]
+    answer: 2
+    why: "It chose what fits a hotel description. Nothing in it checks the facts. That is your job, or the job of your code."
+  - kind: code
+    phase: Section check
+    id: s4-check
+    title: "On your own: catch the invented numbers"
+    body: |
+      A shop lets a language model write its product texts from a list of facts. Sometimes the text contains a number that nobody gave it.
+
+      Write `unsupported(text, facts)`. It returns the numbers in the text that aren't among the values of `facts`, each one once and in the order of the text.
+
+      - Compare **values**: `189.0` and `189` are the same number.
+      - `1.9` is one number. A full stop at the end of a sentence isn't part of a number.
+      - Some facts are texts, such as a name. They don't count.
+
+      Checks like this are part of many real products with generative AI. They are plain code: simple, exact and cheap.
+    hints:
+      - "`re.findall(r\"\\d+(?:\\.\\d+)?\", text)` finds the numbers as texts."
+      - "Turn both sides into `float` before you compare them."
+      - "`isinstance(value, (int, float))` tells you whether a fact is a number."
+  - kind: explain
+    id: s4-e
+    phase: In your own words
+    body: "Someone says: \"If the AI wrote it, it must have read it somewhere.\" Answer in two or three sentences."
+    model: "Not necessarily. A generator learns what usually fits together and then builds something new piece by piece. That is how it can write a sentence that nobody has written before, and that is also how it can state something false that only sounds right."
+    rubric:
+      - "Says that it joins pieces that fit, and doesn't look up a stored text"
+      - "Says that the result can be new"
+      - "Says that the result can be false"

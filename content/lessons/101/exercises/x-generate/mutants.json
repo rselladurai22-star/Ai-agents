@@ -1,0 +1,17 @@
+[
+ {
+  "name": "returns the copy in the end",
+  "find": "    return None\n",
+  "replace": "    return made\n"
+ },
+ {
+  "name": "only one try",
+  "find": "for _ in range(tries):",
+  "replace": "for _ in range(1):"
+ },
+ {
+  "name": "copies aren't checked",
+  "find": "if made not in known:",
+  "replace": "if True:"
+ }
+]

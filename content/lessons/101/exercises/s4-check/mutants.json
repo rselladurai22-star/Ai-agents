@@ -1,0 +1,22 @@
+[
+ {
+  "name": "compared as text inside text",
+  "find": "number not in known and",
+  "replace": "piece not in str(facts) and"
+ },
+ {
+  "name": "repeats are listed",
+  "find": " and number not in found",
+  "replace": ""
+ },
+ {
+  "name": "whole numbers only",
+  "find": "(?:\\.\\d+)?",
+  "replace": ""
+ },
+ {
+  "name": "sorted",
+  "find": "    return found",
+  "replace": "    return sorted(found)"
+ }
+]

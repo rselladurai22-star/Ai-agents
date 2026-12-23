@@ -1,0 +1,12 @@
+[
+ {
+  "name": "only the first",
+  "find": "if neuron(picture, weights, bias) > 0]",
+  "replace": "if neuron(picture, weights, bias) > 0][:1]"
+ },
+ {
+  "name": "silent ones count",
+  "find": "> 0]",
+  "replace": ">= 0]"
+ }
+]

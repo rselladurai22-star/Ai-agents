@@ -1,0 +1,17 @@
+[
+ {
+  "name": "every row on its own",
+  "find": "return len(so_far), so_far[-1:]",
+  "replace": "return len(so_far)"
+ },
+ {
+  "name": "the row above, without the place",
+  "find": "return len(so_far), so_far[-1:]",
+  "replace": "return so_far[-1:]"
+ },
+ {
+  "name": "two rows are too much",
+  "find": "so_far[-1:]",
+  "replace": "so_far[-3:]"
+ }
+]

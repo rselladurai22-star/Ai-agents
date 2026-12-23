@@ -1,0 +1,205 @@
+title: Agents choose the next step
+label: Section 5
+skill: agents
+minutes: 45
+summary: Give a program a goal, tools and a loop. Then give it limits, because it will need them.
+steps:
+  - kind: predict
+    id: s5-p
+    phase: Start with a guess
+    title: What makes it an agent?
+    body: |
+      Two programs book a table for four people:
+
+      - **Program A** always does the same: check 19:00, book 19:00, send the message.
+      - **Program B** gets the goal "a table for four, between 19:00 and 21:00". After each step it looks at the result and decides what to do next.
+
+      At 19:00 there are only two free seats. What happens?
+    options:
+      - "Both fail, because 19:00 is full."
+      - "Program A tries to book and fails. Program B looks at another time."
+      - "Both find another time, because both want a table."
+    answer: 1
+    why: |
+      Program A follows a fixed list and has no step for "full". Program B chooses its next step from what it has seen so far. That is the heart of an agent. The price is that nobody can say beforehand exactly which steps it will take.
+  - kind: read
+    phase: The idea
+    title: A goal, tools and a loop
+    body: |
+      ### An everyday example
+
+      You ask a new assistant: "Please find us a room for Thursday." You don't list the steps. They look in the calendar, see that everything is full, ask a colleague to move, and come back with an answer. Or they come back with a question.
+
+      ### The parts of an agent
+
+      | Part | For the assistant | In a program |
+      |---|---|---|
+      | **Goal** | "A room for Thursday" | A text or some data |
+      | **Decider** | Their judgement | A model that says what to do next |
+      | **Tools** | Calendar, telephone | Functions that your code offers |
+      | **History** | What they remember | A list of steps and results |
+      | **Loop** | Until it is done | A loop in your code, with a limit |
+
+      The model doesn't **do** anything. It only says what it would like to do. Your code does it and writes down the result. Then it asks again.
+
+      Today the decider is usually a language model, because it understands goals in ordinary words. But this isn't part of the definition. In this lesson, a few lines of code play the decider. So every run gives the same result, and you can see the loop itself.
+
+      ### Not everything with tools is an agent
+
+      If your code fixes the order of the steps, it is a **workflow**. If the program chooses the order itself, it is an **agent**. A workflow is easier to test and to explain. Use an agent when the steps can't be known beforehand.
+  - kind: try
+    phase: See it
+    title: The same evening, twice
+    body: |
+      Choose an evening, and go through it step by step. On the left is a fixed workflow, on the right an agent. Both have the same tools.
+
+      1. On a quiet evening, is there a difference?
+      2. What does each do when 19:00 is full?
+      3. When everything is full, which one ends in a useful way?
+    demo: steps
+  - kind: read
+    phase: By hand
+    title: One run, written down
+    body: |
+      Goal: a table for 4, between 19:00 and 21:00. This is the whole history of a run:
+
+      | Step | The decider says | Your code runs it, and the result is |
+      |---|---|---|
+      | 1 | `free_seats(hour=19)` | 2 |
+      | 2 | `free_seats(hour=20)` | 0 |
+      | 3 | `free_seats(hour=21)` | 8 |
+      | 4 | `book(hour=21, people=4)` | booked |
+      | 5 | finish: "Your table is booked for 21:00." | |
+
+      Before each step, the decider gets the goal and **everything above that line**. In step 3 it asks for 21:00, because the history shows that 19:00 and 20:00 have been tried. Without the history, it would ask for 19:00 forever.
+
+      Notice the difference between step 4 and step 5. Step 4 changes something in the world. Step 5 is only a sentence. You will need this difference in the debug lab.
+  - kind: code
+    phase: Build it
+    id: s5-build
+    title: The loop
+    support: [bistro]
+    body: |
+      Write `run_agent(decide, tools, goal, max_steps)`:
+
+      1. Ask `decide(goal, history)` for the next step. It returns a dictionary with `action`, and with `input` or `answer`.
+      2. If the action is `"finish"`, return `{"done": True, "answer": ..., "history": ...}`.
+      3. Otherwise run the tool with that name, and add a dictionary with `action`, `input` and `result` to the history.
+      4. After `max_steps` steps, stop: `{"done": False, "answer": None, "history": ...}`.
+
+      The decider can ask for a tool that doesn't exist. Language models sometimes do. Then the result is a text that names the missing tool, and the loop goes on.
+
+      You can start from the partly written version.
+    fillFirst: true
+    hints:
+      - "`for _ in range(max_steps):` takes care of the limit. What comes after the loop happens only when it ran out of steps."
+      - "`tools[name](**inputs)` calls a function with the values from a dictionary."
+      - "Check `if step[\"action\"] in tools:` before you call it."
+  - kind: read
+    phase: Why it matters
+    title: What you gain, and what you pay
+    body: |
+      | | Workflow | Agent |
+      |---|---|---|
+      | Steps | Known beforehand | Chosen on the way |
+      | Surprises | It stops, or does the wrong thing | It can find another way |
+      | Cost | Known | Depends on the number of steps |
+      | Tests | Each path can be tested | Many paths are possible, so you test the result and the limits |
+      | Errors | Stay in one step | Can grow from step to step |
+
+      The last line deserves a calculation. Suppose that each step is right 95% of the time, and a task needs 10 steps, each building on the last. Then all ten are right only 0.95 × 0.95 × … ten times, which is about **60%** of the time. That is why agents need checks on the way: tests, limits, and results that say clearly what went wrong.
+
+      ### Where agents are used
+
+      A coding assistant is a good example: it reads files, changes code, runs the tests, sees that one fails and tries again. It works well there, because a test says clearly whether the goal has been reached. The rest of this course builds up to agents of this kind.
+  - kind: code
+    phase: Break it
+    id: s5-break
+    dimension: debugging
+    title: The agent that never gives up
+    body: |
+      > **From:** Finance
+      >
+      > One agent asked the same question 20 times last night. Each question costs money. Another one stopped the whole program when the library's computer didn't answer.
+
+      `stubborn` is a decider that hopes for better luck. Language models do this too. You can't rely on the decider, so the loop has to notice.
+
+      1. If a tool raises an error, the result is a text that says `error` and what kind it was. The loop goes on, so that the decider can react.
+      2. If the same action with the same input gives the same result for the **third time**, return `{"done": False, "why": "stuck", "history": ...}`. Other steps may lie between them.
+      3. Different steps aren't a problem, and `max_steps` still holds.
+    hints:
+      - "`try:` … `except Exception as problem:` … `result = f\"error: {type(problem).__name__}\"`"
+      - "Two dictionaries with the same content are equal in Python. So `history.count(entry)` counts how often exactly this step has happened."
+      - "Check it right after you add the entry to the history."
+  - kind: read
+    phase: The bigger picture
+    title: Who is allowed to do what?
+    body: |
+      A text generator can say something wrong. An agent can **do** something wrong: send an email, delete a file, buy a ticket. So ask two questions for each tool:
+
+      1. **What is the worst that can happen?** Reading a timetable is harmless. A refund isn't.
+      2. **Can it be undone?** A draft can be thrown away. A sent email can't.
+
+      | The tool | Rule |
+      |---|---|
+      | Only reads | The agent may use it freely, within a budget |
+      | Changes something that can be undone | Allowed, and written down |
+      | Costs money, or can't be undone | A person says yes first |
+
+      The last point is called **human approval**. It belongs in your code. A sentence such as "Please ask before you buy anything" in the instructions isn't enough, because a model can overlook it. A function that doesn't run without a yes can't be overlooked.
+  - kind: read
+    phase: Go deeper
+    deeper: true
+    title: A thermostat is almost an agent
+    body: |
+      You don't need this to go on.
+
+      The word "agent" is much older than language models. In a well-known textbook, an agent is anything that perceives its surroundings and acts on them. By this definition, even a thermostat is one: it measures, compares with the goal and switches the heating. The loop is the same as yours.
+
+      When people say "AI agent" today, they usually mean something narrower: a language model that chooses tools in a loop to reach a goal. The word is also used in advertising for ordinary chatbots.
+
+      So, as in Section 1, ask what it does. Three questions help:
+
+      - Does it choose its own steps, or does the code fix them?
+      - Which tools can it use, and which of them change something?
+      - What stops it?
+
+      If nobody can answer the third question, don't switch it on.
+  - kind: quiz
+    id: s5-q1
+    phase: Section check
+    body: "Each evening, a program gets the sales figures, has a language model write a summary and sends it by email. The code fixes these three steps. What is it?"
+    options: ["An agent, because it uses a language model", "An agent, because it sends emails without a person", "A workflow with generative AI in it"]
+    answer: 2
+    why: "The code decides the order, and it is the same each evening. That is good news: it is easy to test."
+  - kind: quiz
+    id: s5-q2
+    phase: Section check
+    body: "Your travel agent is told in its instructions to ask before it buys. How do you make sure that it does?"
+    options: ["The buying function itself waits for a yes from a person", "Write the instruction in capitals, at the beginning and at the end", "Use the largest model"]
+    answer: 0
+    why: "Only code can guarantee it. Better instructions and better models make a mistake rarer, but not impossible."
+  - kind: code
+    phase: Section check
+    id: s5-check
+    title: "On your own: ask first"
+    body: |
+      Write `guarded(tools, ask_first, ask)`. It returns a **new** dictionary with the same tool names. An agent can use it in place of the old one.
+
+      - A tool whose name isn't in `ask_first` works as before.
+      - A tool in `ask_first` first calls `ask(name, inputs)`, where `inputs` is a dictionary. Only if the answer is `True` does the tool run. Otherwise nothing happens, and the result is a text that says that it wasn't done.
+      - It asks each time. A yes to one purchase isn't a yes to the next.
+      - Leave the original dictionary as it is.
+    hints:
+      - "You need a function that builds a function. Inside it, `def run(**inputs):` collects all the values into a dictionary."
+      - "Careful with loops: a function made in a loop sees the **last** value of the loop variable. Pass the name and the tool to a helper function: `def with_question(name, tool):`"
+      - "`{name: with_question(name, tool) if name in ask_first else tool for name, tool in tools.items()}`"
+  - kind: explain
+    id: s5-e
+    phase: In your own words
+    body: "Explain the difference between a chat assistant and an agent to someone in your family. Use an example, and say why the agent needs limits."
+    model: "A chat assistant gives you a text, such as a list of trains. An agent also takes steps towards a goal: it looks up the trains, sees that one is full, tries the next and buys the ticket. Because it really does things and chooses the steps itself, it needs limits, such as a largest number of steps and a question before it spends money."
+    rubric:
+      - "Says that the agent takes steps and chooses them itself"
+      - "Gives an example with several steps or tools"
+      - "Gives a reason for limits, or names one"

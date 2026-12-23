@@ -1,0 +1,27 @@
+[
+ {
+  "name": "chosen by how much is found",
+  "find": "return min(models, key=lambda name: report(models[name], truth)[\"cost\"])",
+  "replace": "return max(models, key=lambda name: report(models[name], truth)[\"found\"])"
+ },
+ {
+  "name": "still chosen by right",
+  "find": "return min(models, key=lambda name: report(models[name], truth)[\"cost\"])",
+  "replace": "return max(models, key=lambda name: report(models[name], truth)[\"right\"])"
+ },
+ {
+  "name": "found is a share of the alarms",
+  "find": "(fraud - missed) / fraud if fraud else None",
+  "replace": "(fraud - missed) / max(1, sum(said)) if fraud else None"
+ },
+ {
+  "name": "0 when there is no fraud",
+  "find": "if fraud else None",
+  "replace": "if fraud else 0"
+ },
+ {
+  "name": "the prices are swapped",
+  "find": "missed * MISSED + alarms * FALSE_ALARM",
+  "replace": "missed * FALSE_ALARM + alarms * MISSED"
+ }
+]

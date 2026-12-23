@@ -1,0 +1,82 @@
+[
+ {
+  "name": "exactly at the limit stops",
+  "find": "value > limit:",
+  "replace": "value >= limit:"
+ },
+ {
+  "name": "the model before the safety limits",
+  "find": "    for name, limit in limits.items():\n        value = reading.get(name)",
+  "replace": "    for name, limit in [(model['name'], limits[model['name']])]:\n        value = reading.get(name)"
+ },
+ {
+  "name": "missing values are learned from",
+  "find": " if complete(reading)]",
+  "replace": "]\n    history = [({k: v or 0 for k, v in r.items()}, b) for r, b in history]"
+ },
+ {
+  "name": "only the first measurement",
+  "find": "for name in history[0][0]:",
+  "replace": "for name in list(history[0][0])[:1]:"
+ },
+ {
+  "name": "missing means zero",
+  "find": "            return {\"action\": \"ask\", \"by\": \"person\", \"why\": f\"no value for {name}\"}",
+  "replace": "            reading = {**reading, name: 0}"
+ },
+ {
+  "name": "no margin",
+  "find": "< margin - 1e-9",
+  "replace": "< 0"
+ },
+ {
+  "name": "exactly the margin is asked",
+  "find": "< margin - 1e-9",
+  "replace": "<= margin"
+ },
+ {
+  "name": "no reason",
+  "find": "f\"{name} is {value}, and the line is {line}\"",
+  "replace": "\"the model said so\""
+ },
+ {
+  "name": "asking doesn't count as found",
+  "find": "action != \"run\" for action in broken",
+  "replace": "action in (\"stop\", \"repair\") for action in broken"
+ },
+ {
+  "name": "asking is a false alarm",
+  "find": "action in (\"stop\", \"repair\") and not broke",
+  "replace": "action != \"run\" and not broke"
+ },
+ {
+  "name": "0 found when nothing broke",
+  "find": "if broken else None",
+  "replace": "if broken else 0"
+ },
+ {
+  "name": "people are free",
+  "find": "total += prices[\"person\"] + ",
+  "replace": "total += "
+ },
+ {
+  "name": "a person repairs nothing",
+  "find": " + (prices[\"repair\"] if broke else 0)",
+  "replace": ""
+ },
+ {
+  "name": "healthy ones cost",
+  "find": "        elif broke:\n",
+  "replace": "        else:\n"
+ },
+ {
+  "name": "the largest of equal margins",
+  "find": "min(sorted(margins)",
+  "replace": "min(sorted(margins, reverse=True)"
+ },
+ {
+  "name": "the dearest margin",
+  "find": "return min(sorted",
+  "replace": "return max(sorted"
+ }
+]

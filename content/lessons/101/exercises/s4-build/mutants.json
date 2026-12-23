@@ -1,0 +1,32 @@
+[
+ {
+  "name": "the row above is forgotten",
+  "find": "            above = row\n    return model",
+  "replace": "    return model"
+ },
+ {
+  "name": "draw never moves on",
+  "find": "        above = row\n    return tuple",
+  "replace": "    return tuple"
+ },
+ {
+  "name": "the row number is missing",
+  "find": "model.setdefault((number, above), [])",
+  "replace": "model.setdefault((0, above), [])"
+ },
+ {
+  "name": "each row is kept once",
+  "find": "for number, row in enumerate(picture):\n            model.setdefault((number, above), []).append(row)",
+  "replace": "for number, row in enumerate(picture):\n            if row not in model.setdefault((number, above), []):\n                model[(number, above)].append(row)"
+ },
+ {
+  "name": "copy and new are swapped",
+  "find": "picture not in examples",
+  "replace": "picture in examples"
+ },
+ {
+  "name": "only the first picture",
+  "find": "for picture in pictures:",
+  "replace": "for picture in pictures[:1]:"
+ }
+]

@@ -1,0 +1,27 @@
+[
+ {
+  "name": "the last places are left out",
+  "find": "len(picture) - height + 1",
+  "replace": "len(picture) - height"
+ },
+ {
+  "name": "the last column is left out",
+  "find": "len(picture[0]) - width + 1",
+  "replace": "len(picture[0]) - width"
+ },
+ {
+  "name": "one cell is enough",
+  "find": "total == needed",
+  "replace": "total > 0"
+ },
+ {
+  "name": "an exact copy only",
+  "find": "if total == needed:",
+  "replace": "if [r[column:column + width] for r in picture[row:row + height]] == pattern:"
+ },
+ {
+  "name": "columns before rows",
+  "find": "places.append((row, column))",
+  "replace": "places.append((column, row))"
+ }
+]

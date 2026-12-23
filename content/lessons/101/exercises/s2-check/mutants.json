@@ -1,0 +1,27 @@
+[
+ {
+  "name": "only the first measurement",
+  "find": "for name in examples[0][0]:",
+  "replace": "for name in list(examples[0][0])[:1]:"
+ },
+ {
+  "name": "the last measurement of equal ones",
+  "find": "wrong < fewest",
+  "replace": "wrong <= fewest"
+ },
+ {
+  "name": "the first line of equal ones",
+  "find": "sorted(values[name] for values, _ in examples)",
+  "replace": "[values[name] for values, _ in examples]"
+ },
+ {
+  "name": "above the line only",
+  "find": "values[name] >= line",
+  "replace": "values[name] > line"
+ },
+ {
+  "name": "one kind of mistake",
+  "find": "sum((values[name] >= line) != answer",
+  "replace": "sum((values[name] >= line) > answer"
+ }
+]

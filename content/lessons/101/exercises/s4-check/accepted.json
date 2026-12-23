@@ -1,0 +1,7 @@
+[
+ {
+  "name": "whole numbers stay whole",
+  "find": "found.append(number)",
+  "replace": "found.append(int(number) if number == int(number) else number)"
+ }
+]

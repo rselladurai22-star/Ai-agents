@@ -1,7 +1,31 @@
-- title: "AI foundations"
+# first: the number of the stage's first lesson. Without it, the numbers carry on. Numbers are saved with results, so they never change.
+- title: "Foundation track"
+  first: 101
+  lessons:
+    - "Understanding AI"
+    - "How machines learn"
+    - "Types of machine learning"
+    - "Data fundamentals"
+    - "Essential maths intuition"
+    - "Training and evaluating models"
+    - "Neural networks explained"
+    - "Tokens and tokenisation"
+    - "Representing meaning with embeddings"
+    - "Attention and transformers"
+    - "How large language models work"
+    - "Training vs inference"
+    - "Controlling model responses"
+    - "Context and conversational memory"
+    - "Capabilities and limitations"
+    - "Using a model from an application"
+    - "Evaluating an AI feature"
+    - "Privacy and responsible use"
+- title: "Language models in one lesson"
+  first: 0
   lessons:
     - "How AI models work"
 - title: "AI application foundations"
+  first: 1
   lessons:
     - "Turn a language model into a tool-using application"
     - "Tokens, context windows and cost"

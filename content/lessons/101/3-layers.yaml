@@ -1,0 +1,224 @@
+title: Deep learning builds in layers
+label: Section 3
+skill: layers
+minutes: 45
+summary: Build a small neural network, see why one neuron isn't enough, and look at what a network finds by itself.
+steps:
+  - kind: predict
+    id: s3-p
+    phase: Start with a guess
+    title: What should we measure in a photo?
+    body: |
+      For the mangoes, a person decided what to measure: softness. Now take a photo of a cat. It arrives as a list of numbers, one for the brightness of each point. There are millions of them.
+
+      Could your program from Section 2 find a single point and a line for it, such as "point 48,213 is brighter than 0.6, so it is a cat"?
+    options:
+      - "Yes, if there are enough photos."
+      - "No, because a single point says almost nothing. The cat can be anywhere."
+      - "No, because computers can't work with photos."
+    answer: 1
+    why: |
+      One step to the left, and a different point holds the cat's ear. Points only mean something **together**: an edge, a curve, an ear, a face. For a long time, people wrote programs to find edges and corners first, and then used machine learning on the result. Deep learning also learns this first part.
+  - kind: read
+    phase: The idea
+    title: A team of specialists
+    body: |
+      ### An everyday example
+
+      A large company gets a letter. At the first desk, people sort out only what they see: a stamp, a signature, the word "invoice". At the second desk, nobody reads the letter itself. They get only the notes from the first desk and combine them: "invoice" and "signature" means it can be paid. At the third desk, someone decides.
+
+      No desk has a difficult job. The clever part is the **order**.
+
+      ### The same thing with numbers
+
+      A **neural network** works like this. Each desk is a **layer**, and each person at a desk is a **neuron**. A neuron does very little:
+
+      1. It multiplies each input by a number, called its **weight**. The weight says how important this input is.
+      2. It adds everything up, and adds one more number, its **bias**.
+      3. If the result is below zero, it says nothing: 0.
+
+      The outputs of one layer are the inputs of the next. If there are several layers, we speak of **deep learning**. "Deep" means nothing more than that: many layers, one after the other.
+  - kind: try
+    phase: See it
+    title: Click a picture
+    body: |
+      A picture of 3 by 3 cells. The first layer has six detectors: one for each column and one for each row. The second layer listens to them.
+
+      1. Light up the whole left column. Which detector fires?
+      2. Switch one of its cells off. What happens?
+      3. Make a cross from a full row and a full column. What does the second layer say?
+    demo: cells
+  - kind: read
+    phase: By hand
+    title: One neuron, one small job
+    body: |
+      This neuron looks for a full **left column**. Its weights are 1 for the three cells on the left and 0 for all the others. Its bias is −2.
+
+      ```text
+      picture     weights      multiplied
+      # . .       1 0 0        1 0 0
+      # . .       1 0 0        1 0 0        1 + 1 + 1 − 2 = 1    it fires
+      # . .       1 0 0        1 0 0
+      ```
+
+      And a picture with a full **top row**:
+
+      ```text
+      # # #       1 0 0        1 0 0
+      . . .       1 0 0        0 0 0        1 + 0 + 0 − 2 = −1   below zero, so 0
+      . . .       1 0 0        0 0 0
+      ```
+
+      Two lit cells would give 2 − 2 = 0, so it stays silent as well. The bias of −2 makes the neuron strict.
+
+      ### Why one neuron can't do it all
+
+      Could a **single** neuron tell vertical lines from horizontal ones, wherever they are? Let us try to give it weights. It should have a high total for all three vertical lines and a low total for all three horizontal ones.
+
+      - The three vertical lines together light each of the nine cells exactly once.
+      - So do the three horizontal lines.
+
+      So whatever the nine weights are, the three vertical totals add up to the same number as the three horizontal ones. They can't all be higher. **No weights in the world can do it.** With a second layer it is easy: three neurons look for columns, and one adds up what they report.
+
+      This is why layers matter. They don't only make a network larger. They let it do things that one layer can never do.
+  - kind: code
+    phase: Build it
+    id: s3-build
+    title: A neural network in ten lines
+    support: [lines]
+    body: |
+      Write the three functions of a neural network:
+
+      - `neuron(inputs, weights, bias)` multiplies, adds up, adds the bias, and turns anything below zero into 0.
+      - `layer(inputs, neurons)` gives the outputs of all the neurons in a layer. Each neuron is a pair `(weights, bias)`.
+      - `network(inputs, layers)` passes the inputs through all the layers.
+
+      Then run the file. It uses your functions for two networks. We worked out the weights of the first one by hand, as above. The second one starts with random weights and **finds its own**, from only six pictures with labels.
+
+      You can start from the partly written version.
+    fillFirst: true
+    hints:
+      - "`zip(inputs, weights)` gives each input together with its weight."
+      - "`max(0, total)` turns everything below zero into 0."
+      - "In `network`, use the same variable again and again: `inputs = layer(inputs, neurons)`. At the end, return it."
+  - kind: read
+    phase: Look inside
+    title: What did it find by itself?
+    body: |
+      Both networks give the same answers for the six pictures. Are they the same inside? These are the weights of two neurons in the network that learned:
+
+      ```text
+      made by hand        learned, neuron 3       learned, neuron 6
+       1   0   0          -0.1   0.3  -0.5        -0.1  -0.1   0.4
+       1   0   0          -0.5   0.5  -0.2         0.2  -0.3   0.1
+       1   0   0          -0.5   0.6  -0.3         0.5  -0.4   0.4
+      ```
+
+      Look at neuron 3. The middle column has positive weights, and the sides have negative ones. Without being told, it has become something like a detector for the middle column. Neuron 6 is harder to read. It likes the left **and** the right side a little, and dislikes the middle.
+
+      This is typical, and it has two consequences:
+
+      - **Nobody has to design the detectors.** For photos, sound and language, no person could write them down.
+      - **Nobody can simply read them.** Your rule in Section 1 said why it gave an answer. Here you see 67 numbers, and the reason is spread over all of them. Large models have billions.
+
+      Better results against less insight is a trade that you will make again and again. Section 6 is about it.
+  - kind: code
+    phase: Break it
+    id: s3-break
+    dimension: debugging
+    title: Always zero
+    body: |
+      > **From:** Image team
+      >
+      > Our network has six good detectors and an output that weighs them. Columns count +1 and rows count −1. The score is 0 for every single picture.
+
+      ```text
+      vertical    [0, 0, 0]
+      horizontal  [0, 0, 0]
+      ```
+
+      Calculate one picture by hand. What does each detector report when it finds nothing? Then repair `score`.
+
+      The last layer may give a result below zero, because that is the answer "horizontal".
+    hints:
+      - "Print `values` after the first layer. A detector that finds nothing reports −1 or −2. Should \"nothing\" count as a vote?"
+      - "Turn everything below zero into 0 after each layer, except the last."
+      - "`for number, neurons in enumerate(layers):`, and then `if number < len(layers) - 1:`"
+  - kind: read
+    phase: The bigger picture
+    title: The small step that makes it deep
+    body: |
+      You have just seen something surprising. Without the step "below zero becomes zero", six detectors and an output were worth nothing.
+
+      The reason is general. Multiplying and adding, followed by more multiplying and adding, can always be written as **one** step of multiplying and adding. A network with a hundred layers would then be no better than a single neuron. The little step in between is called the **activation**. This one has the name **ReLU**. It is one of the most used, because it is so cheap.
+
+      ### When deep learning took off
+
+      The ideas are old. What was missing were examples and computing power. A turning point came in 2012. In a competition, programs had to say what is in a photo. A deep network called AlexNet was wrong on about 15% of the photos, with five guesses for each. The second best entry was wrong on 26%. From then on, nearly everyone in this field moved to deep learning.
+
+      | It fits | It doesn't fit |
+      |---|---|
+      | Photos, sound, language, video | A table with 300 rows and 6 columns |
+      | Very many examples | Few examples |
+      | Results matter more than reasons | Someone must be able to check each decision |
+
+      For ordinary tables of numbers, simpler models are often just as good. They are also faster and easier to explain.
+  - kind: read
+    phase: Go deeper
+    deeper: true
+    title: How the network found its weights
+    body: |
+      You don't need this to go on.
+
+      Trying every value, as you did for the mangoes, is hopeless here. With only 10 possible values for each of the 67 numbers there would be 10⁶⁷ combinations.
+
+      Instead, the network starts with random weights and improves them in small steps. For each picture, `train` does this:
+
+      1. Calculate the answer, and see how far off it is.
+      2. Work out for each weight: if I make it a little larger, does the miss get smaller or larger?
+      3. Move each weight a tiny bit in the good direction.
+
+      Step 2 sounds like a lot of work. The trick is to go through the network once from the back to the front and pass on each neuron's share of the blame. This is called **backpropagation**, and it costs about as much as calculating a few answers.
+
+      The function `train` in this exercise does exactly that, for 600 rounds over six pictures. You can open the file `lines.py` next to your code to read it. In lesson F7 you write it yourself.
+  - kind: quiz
+    id: s3-q1
+    phase: Section check
+    body: "What does \"deep\" mean in deep learning?"
+    options: ["That the program really understands", "That it was trained with an especially large number of examples", "That there are several layers, one after the other"]
+    answer: 2
+    why: "It describes how the network is built. It says nothing about understanding."
+  - kind: quiz
+    id: s3-q2
+    phase: Section check
+    body: "A bank must give each customer the exact reasons when it refuses a loan. It has 2,000 old cases in a table. What do you try first?"
+    options: ["A deep network, because loans are important", "A simple model whose rules can be read", "A language model that writes a friendly refusal"]
+    answer: 1
+    why: "The table is small and the reasons must be exact. A reason that a language model writes sounds good, but it isn't how the decision was made."
+  - kind: code
+    phase: Section check
+    id: s3-check
+    title: "On your own: the same detector everywhere"
+    body: |
+      A cat in the left corner is the same cat in the right one. So networks for pictures use a trick: **one small detector looks at every place**.
+
+      Write `find(picture, pattern)`. Both are lists of rows with 0 and 1. Return a list with every place `(row, column)` where the pattern fits, from top to bottom and from left to right, counted from 0.
+
+      - The place is where the top left corner of the pattern lies.
+      - It fits if each 1 of the pattern lies on a lit cell. Other lit cells don't matter.
+      - The pattern must lie completely inside the picture.
+
+      This sliding detector is called a **convolution**. AlexNet's first layer had 96 of them.
+    hints:
+      - "The last possible row is `len(picture) - len(pattern)`. Remember that `range` leaves out its end."
+      - "As in a neuron: multiply each cell of the pattern by the cell below it, and add everything up."
+      - "It fits when the total equals the number of ones in the pattern."
+  - kind: explain
+    id: s3-e
+    phase: In your own words
+    body: "A colleague asks: \"Why do we need layers? Can't we take one very large neuron?\" Answer in two or three sentences, with an example."
+    model: "A single neuron only adds up its inputs with weights, and some things can't be decided that way, however large it is. One neuron can't tell vertical lines from horizontal ones in all places. With layers, the first one finds simple parts such as a full column, and the next one combines what was found."
+    rubric:
+      - "Says that a single neuron only weighs and adds up"
+      - "Says that there are tasks it can never do, with an example"
+      - "Says that layers combine simple findings into larger ones"

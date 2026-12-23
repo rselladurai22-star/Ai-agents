@@ -1,0 +1,7 @@
+[
+ {
+  "name": "sorted first",
+  "find": "max(fitting, key=lambda rule: len(rule[0]))[1]",
+  "replace": "sorted(fitting, key=lambda rule: -len(rule[0]))[0][1]"
+ }
+]

@@ -1,0 +1,12 @@
+number: 101
+title: Understanding AI
+intro: The first lesson of the foundation track. You need some Python. No knowledge of AI, and no mathematics beyond adding, multiplying and percentages.
+outcome: Build one small working example of each kind of AI, and use them to decide which kind a problem needs, or whether plain code is better.
+skills:
+  - Build a program that seems clever and follows only rules, and say where it breaks
+  - Let a program find its own rule from examples, and judge it by more than one number
+  - Explain with a small network what layers add
+  - Build a program that makes something new, and check what it makes
+  - Build the loop that turns a model into an agent, with limits and a person in charge
+  - Choose between rules, a trained model, a language model and a person, with numbers
+parts: [1-rules, 2-examples, 3-layers, 4-new-things, 5-agents, 6-choosing, practice, debug, projects]

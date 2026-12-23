@@ -1,0 +1,32 @@
+[
+ {
+  "name": "mistakes are free",
+  "find": " + wrong * mistake",
+  "replace": ""
+ },
+ {
+  "name": "the right ones cost",
+  "find": "(1 - approach[\"right\"])",
+  "replace": "approach[\"right\"]"
+ },
+ {
+  "name": "the fixed part is forgotten",
+  "find": "approach[\"fixed\"] + ",
+  "replace": ""
+ },
+ {
+  "name": "the most right one",
+  "find": "key=lambda name: daily_cost(approaches[name], items, mistake)",
+  "replace": "key=lambda name: -approaches[name][\"right\"]"
+ },
+ {
+  "name": "the dearest one",
+  "find": "return min(",
+  "replace": "return max("
+ },
+ {
+  "name": "one mistake a day",
+  "find": "items * (1 - approach[\"right\"])",
+  "replace": "(1 - approach[\"right\"])"
+ }
+]

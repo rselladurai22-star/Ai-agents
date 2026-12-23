@@ -1,0 +1,37 @@
+[
+ {
+  "name": "capitals matter",
+  "find": "text.lower()",
+  "replace": "text"
+ },
+ {
+  "name": "parts of words count",
+  "find": "if any(word in words for word in keywords)",
+  "replace": "if any(word in message.lower() for word in keywords)"
+ },
+ {
+  "name": "all words needed",
+  "find": "if any(",
+  "replace": "if all("
+ },
+ {
+  "name": "no default",
+  "find": "    return default\n",
+  "replace": "    return None\n"
+ },
+ {
+  "name": "unanswered questions count as wrong",
+  "find": "wanted = default if number is None else rules[number][1]",
+  "replace": "wanted = None if number is None else rules[number][1]"
+ },
+ {
+  "name": "the last rule wins",
+  "find": "in rules:\n        if any",
+  "replace": "in reversed(rules):\n        if any"
+ },
+ {
+  "name": "a count and not a share",
+  "find": "right / len(questions)",
+  "replace": "right"
+ }
+]

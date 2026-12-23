@@ -16,7 +16,8 @@ export type Choice = { body: string; options: string[]; answer: number; why?: st
   /** In an evaluation: which skill the question tests, and what it is about. */
   skill?: string; topic?: string };
 export type Explain = { body: string; model: string; rubric: string[] };
-export type Demo = "learning" | "tokens" | "next-word" | "temperature" | "attention" | "window";
+export type Demo = "learning" | "tokens" | "next-word" | "temperature" | "attention" | "window" | F1Demo;
+export type F1Demo = "rules" | "line" | "cells" | "pictures" | "steps" | "ways";
 export type Dimension = "understanding" | "implementation" | "debugging" | "transfer";
 export type Step = { phase?: string;
   /** The key of a task to finish first, because this question gives its answer away. */
@@ -42,7 +43,7 @@ export type Practise = Record<"build" | "debug" | "explain", string> & {
   /** Left out when a lesson has no private data to protect. */
   privacy?: string };
 export type Lesson = {
-  number: number; title: string; outcome: string; skills: string[]; parts: Part[];
+  number: number; title: string; /** What a learner needs to know first. */ intro?: string; outcome: string; skills: string[]; parts: Part[];
   evaluation: { minutes: number; versions: Exam[]; practise: Practise };
   extra: Extra[];
 };

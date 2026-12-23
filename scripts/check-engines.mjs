@@ -6,7 +6,7 @@ import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 
 const site = process.env.SITE ?? "http://localhost:3000", shots = process.env.SHOTS, engine = process.env.ENGINE ?? "firefox";
-const port = Number(process.env.DRIVER_PORT ?? 4460), folder = (lesson) => `content/lessons/0${lesson}/exercises`;
+const port = Number(process.env.DRIVER_PORT ?? 4460), lessons = [101, 0, 1], home = (lesson) => `content/lessons/${String(lesson).padStart(2, "0")}`, folder = (lesson) => `${home(lesson)}/exercises`;
 const file = (id, name, lesson = 1) => readFileSync(`${folder(lesson)}/${id}/${name}.py`, "utf8");
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 let failures = 0;
@@ -69,7 +69,7 @@ try {
   await a.size(1300, 900);
 
   await a.open("/");
-  for (const lesson of [0, 1]) {
+  for (const lesson of lessons) {
     const ids = readdirSync(folder(lesson));
     const outcome = {};
     for (const id of ids) for (const n of ["solution", "starter"]) {
@@ -137,8 +137,16 @@ try {
   await b.click("button", "Take one training step");
   check("a thing to try answers to a button", await b.seen("after 1 training step"));
 
+  await b.open("/lessons/101/3-layers");
+  await b.click(".demo button", "Top row");
+  check("the picture of 3 by 3 cells answers", await b.seen("That means horizontal."));
+  await b.open("/lessons/101/4-new-things");
+  await b.click(".demo button", "Draw eight pictures");
+  check("eight pictures are drawn", await b.until(`return document.querySelectorAll(".demo .pictures svg").length === 11;`));
+  await b.shot("pictures");
+
   await b.size(480, 850);
-  const parts = [0, 1].flatMap((n) => ["", ...readdirSync(`content/lessons/0${n}`).filter((f) => /^(\d-.*|practice|debug|projects|evaluation)\.yaml$/.test(f)).map((f) => f.slice(0, -5))].map((p) => `/lessons/${n}${p && `/${p}`}`));
+  const parts = lessons.flatMap((n) => ["", ...readdirSync(home(n)).filter((f) => /^(\d-.*|practice|debug|projects|evaluation)\.yaml$/.test(f)).map((f) => f.slice(0, -5))].map((p) => `/lessons/${n}${p && `/${p}`}`));
   for (const path of ["/", "/today", "/progress", "/account", "/setup", ...parts]) {
     await b.open(path);
     await b.until(`return document.readyState === "complete" && !/^Loading/m.test(document.querySelector("#main")?.innerText ?? "Loading");`);

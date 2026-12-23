@@ -1,0 +1,203 @@
+title: Clever without learning
+label: Section 1
+skill: rules
+minutes: 40
+summary: AI began with rules that people wrote. Build a small assistant this way, and find the point where it breaks.
+steps:
+  - kind: predict
+    id: s1-p
+    phase: Start with a guess
+    title: Which of these is AI?
+    body: |
+      Three programs:
+
+      1. A chess program from 1997. It looks at millions of positions each second and beats the world champion. It never learned from its games.
+      2. A spam filter that learned from thousands of emails which ones are spam.
+      3. A chat assistant that writes a poem for you.
+
+      Which of them would an expert call AI?
+    options:
+      - "Only the third, because it can talk."
+      - "All three."
+      - "The second and the third, because they learned."
+    answer: 1
+    why: |
+      "AI" is a very wide word. It covers every program that does something we would call clever in a person. Learning isn't required. The first program is real: in 1997 IBM's Deep Blue beat Garry Kasparov by searching through moves and judging positions with rules that people had set.
+  - kind: read
+    phase: The idea
+    title: Four words, one inside the other
+    body: |
+      ### An everyday example
+
+      Think of the word "vehicle". A car is a vehicle, and an electric car is a car. If a friend says "I bought a vehicle", you know very little. It could be a bicycle.
+
+      "AI" is a word like "vehicle". People use it for very different things, and then talk past each other. This lesson gives you the exact words:
+
+      | Word | What it means | A real product |
+      |---|---|---|
+      | **Artificial intelligence (AI)** | A program does something that seems to need intelligence | A chess computer, a route planner |
+      | **Machine learning** | AI that found its rules by itself, from examples | A spam filter |
+      | **Deep learning** | Machine learning with many layers, one after the other | Unlocking a phone with your face |
+      | **Generative AI** | AI that learned to make new content | A chat assistant, a picture maker |
+
+      Read the table from top to bottom: each of the first three contains the next. Generative AI is a use of machine learning. Today nearly all of it is deep learning.
+
+      And an **agent**? That isn't a fifth kind of learning. It is a way to **use** AI: the program chooses its own next step until a goal is reached. You build one in Section 5.
+
+      ### Start with the oldest kind
+
+      From the 1950s to the 1980s, most AI was made of rules that people wrote down. Such programs are still everywhere, and often they are the best choice. So this is where we begin.
+  - kind: try
+    phase: See it
+    title: Talk to a front desk made of rules
+    body: |
+      This is the greeter of a gym. It has four rules. Each rule has a few words and an answer.
+
+      1. Ask "How much is it?". It seems to understand you.
+      2. Ask the same thing as "Is it expensive?". What happens?
+      3. Write "I don't want to cancel, just to pause". Which rule answers, and why?
+    demo: rules
+  - kind: read
+    phase: By hand
+    title: How a rule decides
+    body: |
+      Let us follow one message by hand: "How much is it?"
+
+      **Step 1.** Make everything small and take out the signs: `how`, `much`, `is`, `it`.
+
+      **Step 2.** Go through the rules from top to bottom. Is one of the rule's words in the message?
+
+      | Rule | Its words | Found? |
+      |---|---|---|
+      | 1 | open, close, hours | no |
+      | 2 | price, cost, **much** | yes: "A month costs 35 euros." |
+      | 3 | cancel | not looked at any more |
+
+      That is all. The program doesn't know what money is. It found the four letters `much`.
+
+      Now the same for "I don't want to cancel, just to pause". Rule 3 finds `cancel` and explains how to leave the gym. The word `don't` changes the whole meaning, but no rule looks at it.
+  - kind: code
+    phase: Build it
+    id: s1-build
+    title: The greeter
+    support: [gym]
+    body: |
+      Build the greeter, and measure how good it is.
+
+      - `words_of(text)` gives the words of a text in small letters, without signs.
+      - `reply(message, rules, default)` gives the answer of the first rule that has one of its words in the message. If no rule fits, it gives the default.
+      - `score(questions, rules, default)` gives the share of questions that get the right answer. In the list, each question comes with the number of the rule that should answer it. `None` means that a person should answer, so the default is right.
+
+      New to this? Start from the partly written version and fill in the gaps. The task then counts as completed with help, and from tomorrow you can do it alone.
+    fillFirst: true
+    hints:
+      - "`re.findall(r\"[a-z']+\", text.lower())` gives the words."
+      - "`any(word in words for word in keywords)` is True if at least one word is there. `words` must be the list, and not the text. Otherwise `hi` is found inside `which`."
+      - "In `score`, the wanted answer is `default if number is None else rules[number][1]`."
+  - kind: read
+    phase: Why it matters
+    title: What rules are good at, and where they end
+    body: |
+      Your greeter answers 6 of 10 questions correctly. Look at the four that fail:
+
+      | Question | What went wrong |
+      |---|---|
+      | Are you there on Sundays? | It means "are you open", but no word of the rule is in it |
+      | Is it expensive? | Same meaning as "cost", other word |
+      | I don't want to cancel, just to pause | The right word, the opposite meaning |
+      | How do I leave the gym for good? | It means "cancel", but the word is missing |
+
+      You could add `expensive` to rule 2. Tomorrow someone asks "Can I afford it?". People have more ways to say something than you have time to write rules. With each new rule it also gets harder to see what the others do.
+
+      But rules have three strengths that no other kind of AI has:
+
+      - **You can read them.** If an answer is wrong, you find the rule and repair it.
+      - **They always do the same.** The same message gives the same answer, today and in a year.
+      - **They need no examples and hardly any computing power.**
+
+      So rules fit when the situation can be described completely: a tax table, a password check, a safety limit. They don't fit when even an expert can't put into words how they know. How do you recognise your friend's voice? Try to write that down.
+  - kind: code
+    phase: Break it
+    id: s1-break
+    dimension: debugging
+    title: The rule that never gets its turn
+    body: |
+      > **From:** Front desk
+      >
+      > Someone asked how to cancel a **class** and was told how to cancel their **membership**. We have a rule for classes! I added it last week.
+
+      ```text
+      'How do I cancel my class?'  -> You can cancel your membership on the Account page.
+      'When is the pool open?'     -> We are open from 6 to 22 every day.
+      ```
+
+      In this version, **all** the words of a rule must be in the message. Find out why the new rules are never used. Then change `reply` so that this can't happen again, **in whatever order** the rules are written.
+
+      If two rules are equally exact, the one that comes first wins.
+    hints:
+      - "Which rules fit the message \"How do I cancel my class?\"? There are two. Which one comes first?"
+      - "The rule with more words is the more exact one. Collect all the rules that fit, and then choose."
+      - "`max(fitting, key=lambda rule: len(rule[0]))` gives the rule with the most words. For equal ones it keeps the first."
+  - kind: read
+    phase: The bigger picture
+    title: Rules that beat a champion
+    body: |
+      A list of answers is the simplest kind of rule. There is a stronger one: tell the program the **rules of a game**, and let it look ahead. "If I do this, they can do that, and then I …"
+
+      This is called **search**. Chess computers won this way for decades. Your route planner does it too: it tries ways through the map and keeps the shortest. Nobody taught it your city from examples.
+
+      Search is perfect when three things are true: the rules are known, you can say exactly what a win is, and there aren't too many possibilities. In a moment you will build a player that can't be beaten, in about ten lines.
+
+      ### How big can this get?
+
+      In chess, a player has about 30 possible moves. Looking two moves ahead means 30 × 30 = 900 positions. Six moves ahead is 30⁶, or 729 million. Deep Blue looked at about 200 million positions each second on chips built for that purpose. In the game of Go there are about 250 moves in each turn, and there search alone was never enough. The program that beat one of the best Go players in 2016, AlphaGo, combined search with deep learning.
+  - kind: read
+    phase: Go deeper
+    deeper: true
+    title: What counts as AI in law?
+    body: |
+      You don't need this to go on.
+
+      "Is it AI?" can be a question with legal consequences. The European Union's AI Act has rules for AI systems, so it has to say what one is. The key word in its definition is that the system **infers**: from its input it works out how to produce predictions, content, recommendations or decisions.
+
+      The explanation that comes with the law (recital 12) says that the definition shouldn't cover systems that follow only rules defined by people to carry out operations automatically. By that reading, your greeter wouldn't be an AI system, although a textbook would call it one.
+
+      For your work, this means two things. First, a word like "AI" in a contract or a law needs its own definition, so ask for it. Second, describe your system by what it **does**: "it follows 40 written rules" or "it learned from 20,000 marked messages". Nobody can misunderstand that. For a real case, ask a lawyer.
+  - kind: quiz
+    id: s1-q1
+    phase: Section check
+    body: "A seller says: \"Our heating control has AI.\" It switches the heating on below 18 degrees. What is the most useful question to ask?"
+    options: ["Is it really AI?", "What does it do that a simple rule doesn't?", "How many people have bought it already?"]
+    answer: 1
+    why: "Whether to call it AI is a matter of words. What helps you decide is what it does, and whether that is better than a rule that you can read."
+  - kind: quiz
+    id: s1-q2
+    phase: Section check
+    body: "Which task fits rules best?"
+    options: ["Telling from a photo whether a dog looks afraid", "Finding out from a review whether the guest was happy", "Checking that a booking doesn't end before it begins"]
+    answer: 2
+    why: "The booking check can be described completely in one line. The other two are easy for people, but nobody can write down all the signs."
+  - kind: code
+    phase: Section check
+    id: s1-check
+    title: "On your own: a player that can't be beaten"
+    body: |
+      A game for two: some stones lie on the table. In each turn, a player takes 1, 2 or 3 stones. **Whoever takes the last stone wins.**
+
+      Write a player that never learned anything and still can't be beaten. Let it look ahead:
+
+      - `can_win(stones)` is `True` if the player whose turn it is can force a win. With 0 stones left, the other player has just taken the last one, so it is `False`.
+      - `best_move(stones)` returns a winning move. If there is none, it returns any allowed move.
+    hints:
+      - "A move is good if the **other** player can't win after it."
+      - "`can_win` may call itself: try each allowed `take`, and ask `can_win(stones - take)`."
+      - "`any(not can_win(stones - take) for take in (1, 2, 3) if take <= stones)`. For 0 stones there is no allowed move, so `any` gives False."
+  - kind: explain
+    id: s1-e
+    phase: In your own words
+    body: "A friend says: \"A program that follows fixed rules can't be AI.\" Answer in two or three sentences, with an example."
+    model: "AI is the wide word for programs that do something we would call clever, and that includes programs with fixed rules. A chess computer can beat a champion only by following rules and looking ahead. What your friend means is machine learning, where the program finds its rules from examples."
+    rubric:
+      - "Says that AI is the wider word and includes rules"
+      - "Gives a fitting example, such as a chess computer or a route planner"
+      - "Names machine learning as the part that learns"

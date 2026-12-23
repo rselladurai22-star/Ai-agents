@@ -1,0 +1,22 @@
+[
+ {
+  "name": "the last fitting rule",
+  "find": "return max(fitting, key=lambda rule: len(rule[0]))[1]",
+  "replace": "return fitting[-1][1]"
+ },
+ {
+  "name": "the rule with the fewest words",
+  "find": "max(fitting",
+  "replace": "min(fitting"
+ },
+ {
+  "name": "ties go to the last",
+  "find": "max(fitting, key=lambda rule: len(rule[0]))",
+  "replace": "sorted(fitting, key=lambda rule: len(rule[0]))[-1]"
+ },
+ {
+  "name": "the longest answer",
+  "find": "len(rule[0])",
+  "replace": "len(rule[1])"
+ }
+]

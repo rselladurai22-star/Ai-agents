@@ -1,0 +1,27 @@
+[
+ {
+  "name": "no zero",
+  "find": "return max(0, total)",
+  "replace": "return total"
+ },
+ {
+  "name": "no bias",
+  "find": " + bias",
+  "replace": ""
+ },
+ {
+  "name": "at most zero",
+  "find": "max(0, total)",
+  "replace": "min(0, total)"
+ },
+ {
+  "name": "only the first layer",
+  "find": "    for neurons in layers:",
+  "replace": "    for neurons in layers[:1]:"
+ },
+ {
+  "name": "adds the weights",
+  "find": "value * weight for",
+  "replace": "value + weight for"
+ }
+]

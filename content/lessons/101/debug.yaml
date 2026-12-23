@@ -1,0 +1,116 @@
+title: Debug lab
+label: Debug lab
+dimension: debugging
+minutes: 50
+summary: Three programs that run without an error and are still wrong. Each comes with what you would really get.
+steps:
+  - kind: code
+    skills: [rules]
+    id: d-order
+    phase: Ticket 1
+    title: Open the windows
+    body: |
+      > **From:** Warehouse
+      >
+      > It was 72 degrees in hall 3, and the system told us to open the windows. The rule for 60 degrees says that everyone must leave! And last night the sensor was broken, and the system said "all fine".
+
+      ```text
+      {'temperature': 47}   -> open the windows
+      {'temperature': 72}   -> open the windows
+      {'temperature': None} -> all fine
+      ```
+
+      The three rules are correct. Find **both** faults in `advise`, and fix them:
+
+      - The most serious rule that applies must win, in whatever order the rules are listed.
+      - Without a reading, nobody knows how hot it is. Say that, in a text of your own.
+    hints:
+      - "At 72 degrees, which of the three rules apply? Which one does the loop reach first?"
+      - "Collect all the rules that apply. The one with the highest limit is the most serious."
+      - "`reading.get(\"temperature\") or 0` turns a missing value into 0 degrees. Be careful with a check such as `if not temperature`, because 0 degrees is a real reading."
+  - kind: quiz
+    id: debug-1
+    after: d-order
+    skills: [rules]
+    phase: Ticket 1
+    body: "Which mistake in thinking is behind the answer \"all fine\"?"
+    options: ["The sensor should never break", "Nobody wrote a rule for low temperatures", "\"I know nothing\" was treated as \"there is nothing\""]
+    answer: 2
+    why: "A missing value isn't a good value. This confusion is behind many quiet failures, in rules and in models. Always ask what your program does when it doesn't know."
+  - kind: code
+    skills: [examples]
+    id: d-units
+    phase: Ticket 2
+    title: Perfect in the test, useless in the shop
+    body: |
+      > **From:** Parcel centre
+      >
+      > The model was right on every parcel in the test centre. Here in the shop, it sends a parcel of 12 kilograms to the belt for letters.
+
+      ```text
+      {'value': 900, 'unit': 'g'}  -> large
+      {'value': 0.9, 'unit': 'kg'} -> small
+      {'value': 12, 'unit': 'kg'}  -> small
+      ```
+
+      The line of 500 is well learned. Don't change it. Find out what differs between the test centre and the shop, and repair `belt`.
+
+      If the unit is missing or unknown, raise a `ValueError` that names the problem. A guess would be worse than an error.
+    hints:
+      - "The model learned from grams. What does it get in the shop?"
+      - "Convert each reading to grams **before** you compare it with the line."
+      - "`raise ValueError(f\"Unknown unit: {reading.get('unit')!r}\")`"
+  - kind: quiz
+    id: debug-3
+    after: d-units
+    skills: [examples]
+    phase: Ticket 2
+    body: "How could this have been noticed **before** the shop used it?"
+    options: ["With a larger number of parcels in the test centre", "With a test on readings that come from the shop's own scales", "With a model that has several layers"]
+    answer: 1
+    why: "More of the same examples show the same thing. A test has to look like the real use, with the same devices, units and people."
+  - kind: code
+    skills: [agents]
+    id: d-agent
+    phase: Ticket 3
+    title: The table that nobody booked
+    body: |
+      > **From:** An angry guest
+      >
+      > Your assistant wrote "Great news! Your table for 4 is booked for 19:00." We stood in the rain. There was no booking.
+
+      ```text
+      free_seats {'hour': 19}               -> 4
+      book {'hour': 19, 'people': 4}        -> error: not enough seats
+      answer: Great news! Your table for 4 is booked for 19:00.
+      ```
+
+      Between the two steps, someone else took the seats. The model read the result carelessly and wrote what usually comes at the end.
+
+      Repair `summarise`. It gets the history and the agent's answer:
+
+      - If a booking really succeeded, return `{"booked": True, "message": answer}`.
+      - Otherwise return `{"booked": False, "message": ...}` with an honest text of your own.
+    hints:
+      - "What the model **says** isn't proof. Where in the history is the proof?"
+      - "Look only at steps whose action is `\"book\"`. Another tool may also have a result with the word \"booked\"."
+      - "The first try may fail and the second succeed. So look at the last one, or check whether any of them succeeded."
+  - kind: quiz
+    id: debug-5
+    after: d-agent
+    skills: [agents]
+    phase: Ticket 3
+    body: "Which rule prevents this **kind** of mistake?"
+    options: ["Report a success only when the result of the tool shows it", "Tell the model that it must always be honest", "Let the model check its own answer a second time"]
+    answer: 0
+    why: "The model can also be wrong when it checks itself. The result of the tool comes from the booking system. Build messages about money, bookings and deletions from it."
+  - kind: explain
+    id: debug-6
+    skills: [rules, examples, agents]
+    phase: Look back
+    body: "All three programs gave a clear, believable answer that was wrong. In two or three sentences, say what they have in common, and name one habit that would have found one of them."
+    model: "Each program gave an answer although it was missing something: the reading, the right unit or a successful booking. None of them said that something was unclear. A habit that helps is to test what happens with missing, strange or failed inputs, and not only with good ones. The first ticket would have been found with one test without a reading."
+    rubric:
+      - "Finds something in common, such as an answer without a sound basis, or no sign of doubt"
+      - "Names a concrete habit, such as testing missing values, real data or failed tools"
+      - "Links it to one of the tickets"

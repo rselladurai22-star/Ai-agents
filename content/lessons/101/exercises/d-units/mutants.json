@@ -1,0 +1,22 @@
+[
+ {
+  "name": "another line for kilograms",
+  "find": "\"kg\": 1000",
+  "replace": "\"kg\": 100"
+ },
+ {
+  "name": "guessed from the size",
+  "find": "    if reading.get(\"unit\") not in GRAMS:\n        raise ValueError(f\"Unknown unit: {reading.get('unit')!r}\")\n    return reading[\"value\"] * GRAMS[reading[\"unit\"]]",
+  "replace": "    return reading[\"value\"] * (1000 if reading[\"value\"] < 50 else 1)"
+ },
+ {
+  "name": "unknown units count as grams",
+  "find": "        raise ValueError(f\"Unknown unit: {reading.get('unit')!r}\")",
+  "replace": "        return reading[\"value\"]"
+ },
+ {
+  "name": "the unit is turned around",
+  "find": "\"g\": 1, \"kg\": 1000",
+  "replace": "\"g\": 1000, \"kg\": 1"
+ }
+]

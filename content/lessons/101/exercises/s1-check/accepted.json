@@ -1,0 +1,7 @@
+[
+ {
+  "name": "a formula",
+  "find": "return any(not can_win(stones - take) for take in (1, 2, 3) if take <= stones)",
+  "replace": "return stones % 4 != 0"
+ }
+]

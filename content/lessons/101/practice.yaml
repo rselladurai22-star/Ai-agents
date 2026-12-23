@@ -1,0 +1,136 @@
+title: Practice set
+label: Practice
+minutes: 70
+summary: Mixed questions and three coding tasks. They are out of order on purpose, so you have to work out which idea applies.
+steps:
+  - kind: quiz
+    id: practice-0
+    skills: [agents]
+    body: "**Predict.** An agent can use only two tools: read the calendar and read the weather. It makes a mistake. What is the worst that can happen?"
+    options: ["It deletes appointments", "It gives a wrong answer", "It sends invitations to people who shouldn't get one"]
+    answer: 1
+    why: "An agent can only do what its tools can do. With tools that only read, a mistake stays a wrong text. Choosing the tools is choosing the risk."
+  - kind: quiz
+    id: practice-1
+    skills: [layers, examples]
+    body: "**Compare.** You want to predict which of 800 customers will leave. You have a table with 10 columns. Which one do you try first?"
+    options: ["A simple model such as a decision tree", "A deep network that has 50 layers or more", "A language model that reads the table and gives its opinion"]
+    answer: 0
+    why: "The table is small. A simple model learns from it quickly, and you can read why it decides as it does. Deep networks pay off with photos, sound, language and very many examples."
+  - kind: quiz
+    id: practice-2
+    skills: [generate]
+    body: "**Diagnose.** An assistant writes a report about sales and adds a source: \"see page 14 of the annual report\". There is no such page. What is the most likely explanation?"
+    options: ["Someone removed the page", "It read the page number incorrectly", "Reports often name a source, so it wrote something that fits"]
+    answer: 2
+    why: "The form of a source is easy to learn, and the assistant fills it. Always check sources, best with code that looks them up."
+  - kind: code
+    skills: [rules, examples, layers, generate, agents]
+    id: p-which
+    title: "Code: the right words for a system"
+    body: |
+      A company lists all its systems and wants to describe each one correctly. Write `kinds(system)`. It gets a dictionary with facts, of which any can be missing. It returns a list of all the words that fit, in this order:
+
+      `"AI"`, `"machine learning"`, `"deep learning"`, `"generative AI"`, `"agent"`
+
+      The definitions from this lesson:
+
+      - It `learned_from_examples`: machine learning.
+      - It learned **and** has 2 or more `layers`: deep learning.
+      - It learned **and** `makes_new_content`: generative AI. (A program that fills names into a fixed letter hasn't learned anything.)
+      - It `chooses_its_own_steps`: agent, whether it learned or not.
+      - If one of these fits, or if it `plays_or_decides_like_a_person`: AI.
+      - Otherwise the list is empty. It is an ordinary program.
+    hints:
+      - "`system.get(\"learned_from_examples\", False)` also works when the fact is missing."
+      - "Deep learning and generative AI are only possible when it learned, so put both checks inside `if learned:`."
+      - "Work out the other words first, and put `\"AI\"` in front at the end: `found.insert(0, \"AI\")`."
+  - kind: quiz
+    id: practice-4
+    skills: [examples]
+    body: "**Diagnose.** A model finds illnesses in X-ray pictures and is excellent in the hospital where it was trained. In another hospital it is poor. What do you suspect first?"
+    options: ["The second hospital has better doctors", "The pictures look different there, and it learned details of the first machine", "It needs to see each picture twice before it can judge it"]
+    answer: 1
+    why: "A model learns what is in the examples, and that includes the look of one machine. Test where it will be used."
+  - kind: quiz
+    id: practice-5
+    skills: [choosing]
+    body: "**Calculate.** A model handles 2,000 messages a day at 0.01 euros each. It is wrong on 3%, and a mistake costs 2 euros. What does a day cost, without the fixed part?"
+    options: ["140 euros", "20 euros", "60 euros"]
+    answer: 0
+    why: "Handling: 2,000 × 0.01 = 20. Mistakes: 60 × 2 = 120. Together 140. The mistakes cost six times as much as the model itself."
+  - kind: code
+    skills: [examples]
+    id: p-nearest
+    title: "Code: ask the neighbours"
+    body: |
+      There are many kinds of machine learning. One of the simplest has no training at all: keep all the examples, and for something new, look at the **most similar** ones.
+
+      Write `nearest(examples, new, how_many)`:
+
+      - Each example is a pair: some measurements, and a label. `new` has the same kind of measurements.
+      - Take the `how_many` examples with the smallest distance to `new`. `math.dist(a, b)` gives the distance between two points.
+      - Return the label that is most common among them. For a tie, take the one that belongs to the closest neighbour.
+      - Without any examples, return `None`.
+
+      The method is called **k nearest neighbours**. Suggestions of similar products often work in a related way.
+    hints:
+      - "`sorted(examples, key=lambda example: math.dist(example[0], new))[:how_many]`"
+      - "Take only the labels of these neighbours, in order of distance."
+      - "`max(labels, key=labels.count)` returns the most common label. For a tie, it returns the one that comes first."
+  - kind: quiz
+    id: practice-7
+    skills: [agents, choosing]
+    body: "**Design.** Each new employee gets an account, a laptop order and a welcome email, always in this order. Someone wants to build an agent for it. What do you suggest?"
+    options: ["An agent with three tools and a clear goal", "Three agents that talk to each other, one for each task", "An ordinary program with three steps"]
+    answer: 2
+    why: "The steps are known and always the same. An agent would only add cost and surprises. If the email should sound personal, a language model can write that one text."
+  - kind: quiz
+    id: practice-8
+    skills: [rules]
+    body: "**Diagnose.** A greeter with 200 rules gives a strange answer. How do you find the cause?"
+    options: ["Train it again with better examples", "Look up which rule answered, and why it fitted", "Delete rules one after the other, until the strange answer no longer appears"]
+    answer: 1
+    why: "That is the strength of rules: there is an exact reason, and you can find it. A program that notes which rule fired makes this a matter of seconds."
+  - kind: code
+    skills: [choosing, examples]
+    id: p-watch
+    title: "Code: notice when it gets worse"
+    body: |
+      A model was right 91% of the time when it went live. Every week someone checks 100 answers. One bad week can be chance. Several in a row can't be ignored.
+
+      Write `needs_attention(weeks, start, drop, in_a_row)`:
+
+      - A week is **bad** if its share is **more than** `drop` below `start`.
+      - A week in which nobody checked is `None`. It counts as bad too, because nobody knows.
+      - Return the number of the week in which there have been `in_a_row` bad weeks one after the other. The first week is number 1. If that never happens, return `None`.
+
+      Computers round: 0.90 − 0.85 isn't exactly 0.05. Allow for a tiny difference.
+    hints:
+      - "Count the bad weeks in a row. A good week sets the counter back to 0."
+      - "Check for `None` first: `if share is None or start - share > drop + 1e-9:`"
+      - "`enumerate(weeks, 1)` counts from 1."
+  - kind: quiz
+    id: practice-10
+    skills: [layers]
+    body: "**Predict.** You remove the step \"below zero becomes zero\" from a network with 20 layers and train it again. What can it still do?"
+    options: ["Everything, but more slowly", "Nothing at all, because its outputs would then always be zero", "No more than a single layer could"]
+    answer: 2
+    why: "Multiplying and adding twenty times in a row can be written as doing it once. The small step in between makes the layers worth having."
+  - kind: quiz
+    id: practice-11
+    skills: [generate, choosing]
+    body: "**Design.** A pharmacy wants a chat assistant that tells patients their dose. What do you propose?"
+    options: ["It shows the dose from the prescription in the database, and refers questions to a pharmacist", "It answers from its own knowledge, with the note \"Please check this\"", "It answers three times, and the most common answer is shown to the patient"]
+    answer: 0
+    why: "The dose is an exact fact, so it comes from the database. A mistake could be dangerous and nobody would notice it, so a person answers the rest."
+  - kind: explain
+    id: practice-12
+    skills: [choosing, rules, examples]
+    body: "**Design.** A town wants to sort 300 messages a day about broken street lamps, rubbish and noise. They have 4,000 old messages with the department that dealt with them. Describe how you would proceed, in four or five sentences."
+    model: "I would first put about 1,000 of the old messages aside for the test. As a baseline I would write a few rules with words such as \"lamp\" and \"rubbish\", and measure them. Then I would train a small model with the other 3,000, because we have labelled examples, and compare both on the test messages, also for each department. The better one goes live, and messages where it isn't sure go to a person. After that I would check some new messages every month."
+    rubric:
+      - "Keeps some of the old messages for a test on unseen examples"
+      - "Compares with something simple, such as rules"
+      - "Uses the labelled examples for a trained model, or gives a reason against it"
+      - "Plans for unclear messages, or for checks after the start"

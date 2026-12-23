@@ -1,0 +1,17 @@
+[
+ {
+  "name": "the last layer is cut as well",
+  "find": "        if number < len(layers) - 1:\n            values",
+  "replace": "        if True:\n            values"
+ },
+ {
+  "name": "only the first layer is cut",
+  "find": "if number < len(layers) - 1:",
+  "replace": "if number == 0 and False or number == 5:"
+ },
+ {
+  "name": "the size without the sign",
+  "find": "max(0, value)",
+  "replace": "abs(value)"
+ }
+]

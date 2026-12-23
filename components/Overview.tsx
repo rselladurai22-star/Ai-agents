@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useProgress } from "@/lib/progress";
 import { passedEvaluation } from "@/lib/learning";
-import { type LessonOutline, lessonName, lessonStatus, nextPart, partDone } from "@/lib/status";
+import { type LessonOutline, goOnTo, lessonStatus, nextPart, partDone } from "@/lib/status";
 
 export function Overview({ base, lesson, nextLesson }: { nextLesson?: number; base: string; lesson: LessonOutline }) {
   const p = useProgress();
@@ -17,7 +17,7 @@ export function Overview({ base, lesson, nextLesson }: { nextLesson?: number; ba
         <p><b>{status?.name ?? "…"}</b></p>
         <p>{status?.next}</p>
         <Link className="button primary" href={!p ? `${base}/${parts[0].slug}` : goOn ? `/lessons/${nextLesson}` : next ? `${base}/${next.slug}` : `${base}/evaluation`}>
-          {!p || status?.name === "Not started" ? "Start Section 1" : goOn ? `Go on to ${lessonName(nextLesson!)}` : next ? `Continue: ${next.title}` : "Go to the evaluation"}
+          {!p || status?.name === "Not started" ? "Start Section 1" : goOn ? goOnTo(nextLesson!) : next ? `Continue: ${next.title}` : "Go to the evaluation"}
         </Link>
       </div>
       <h2>What you will do</h2>

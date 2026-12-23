@@ -1,0 +1,32 @@
+[
+ {
+  "name": "the model is always asked",
+  "find": "    answer = rule(message)\n    if answer is not None:",
+  "replace": "    model(message)\n    answer = rule(message)\n    if answer is not None:"
+ },
+ {
+  "name": "0 counts as no answer",
+  "find": "if answer is not None:",
+  "replace": "if answer:"
+ },
+ {
+  "name": "exactly the minimum is refused",
+  "find": "sure >= minimum",
+  "replace": "sure > minimum"
+ },
+ {
+  "name": "the guess is passed on",
+  "find": "return None, \"person\"",
+  "replace": "return answer, \"person\""
+ },
+ {
+  "name": "never a person",
+  "find": "if sure >= minimum:",
+  "replace": "if True:"
+ },
+ {
+  "name": "the summary forgets the minimum",
+  "find": "route(message, rule, model, minimum)[1]",
+  "replace": "route(message, rule, model)[1]"
+ }
+]

@@ -1,0 +1,17 @@
+[
+ {
+  "name": "pays first, checks later",
+  "find": "        if spent + price > budget:\n            break\n        spent += price\n        result = tools[step[\"action\"]](**step[\"input\"])",
+  "replace": "        spent += price\n        result = tools[step[\"action\"]](**step[\"input\"])\n        if spent > budget:\n            break"
+ },
+ {
+  "name": "exactly the budget is refused",
+  "find": "spent + price > budget",
+  "replace": "spent + price >= budget"
+ },
+ {
+  "name": "out of money counts as done",
+  "find": "    return {\"done\": False",
+  "replace": "    return {\"done\": True"
+ }
+]

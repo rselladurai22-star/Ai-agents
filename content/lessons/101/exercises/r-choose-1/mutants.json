@@ -1,0 +1,22 @@
+[
+ {
+  "name": "the upkeep is forgotten",
+  "find": " + upkeep_hours",
+  "replace": ""
+ },
+ {
+  "name": "not spread over the months",
+  "find": "build_hours / months",
+  "replace": "build_hours"
+ },
+ {
+  "name": "rounded down",
+  "find": "math.ceil(hours * 60 / manual_minutes - 1e-9)",
+  "replace": "int(hours * 60 / manual_minutes)"
+ },
+ {
+  "name": "hours and minutes mixed up",
+  "find": "hours * 60",
+  "replace": "hours"
+ }
+]

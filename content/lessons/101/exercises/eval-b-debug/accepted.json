@@ -1,0 +1,7 @@
+[
+ {
+  "name": "a loop with for",
+  "find": "    waterings = 0\n    while tank.measure() < wanted and waterings < max_steps:\n        tank.water()\n        waterings += 1\n",
+  "replace": "    waterings = 0\n    for _ in range(max_steps):\n        if tank.measure() >= wanted:\n            break\n        tank.water()\n        waterings += 1\n"
+ }
+]

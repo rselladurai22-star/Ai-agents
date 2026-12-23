@@ -1,0 +1,22 @@
+[
+ {
+  "name": "the minimum is ignored",
+  "find": "if approaches[name][\"right\"] >= at_least]",
+  "replace": "]"
+ },
+ {
+  "name": "above the minimum only",
+  "find": ">= at_least",
+  "replace": "> at_least"
+ },
+ {
+  "name": "the best one",
+  "find": "key=lambda name: cost(approaches[name], items, mistake)",
+  "replace": "key=lambda name: -approaches[name][\"right\"]"
+ },
+ {
+  "name": "crashes when nothing is left",
+  "find": " if good else None",
+  "replace": ""
+ }
+]

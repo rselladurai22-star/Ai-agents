@@ -1,0 +1,37 @@
+[
+ {
+  "name": "the line turned around",
+  "find": "(cloudiness <= line) != answer",
+  "replace": "(cloudiness <= line) == answer"
+ },
+ {
+  "name": "no margin",
+  "find": "< margin - 1e-9",
+  "replace": "< 0"
+ },
+ {
+  "name": "exactly margin away is too close",
+  "find": "< margin - 1e-9",
+  "replace": "<= margin"
+ },
+ {
+  "name": "a person counts as wrong",
+  "find": "/ len(alone) if alone else None",
+  "replace": "/ len(got)"
+ },
+ {
+  "name": "the share it decided",
+  "find": "(len(got) - len(alone)) / len(got)",
+  "replace": "len(alone) / len(got)"
+ },
+ {
+  "name": "the wrong side",
+  "find": "return \"safe\" if cloudiness <= line",
+  "replace": "return \"safe\" if not cloudiness <= line"
+ },
+ {
+  "name": "the average as the line",
+  "find": "min((cloudiness for cloudiness, _ in examples), key=lambda line: mistakes(line, examples))",
+  "replace": "sum(cloudiness for cloudiness, _ in examples) / len(examples)"
+ }
+]

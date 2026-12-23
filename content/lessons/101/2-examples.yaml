@@ -1,0 +1,208 @@
+title: Machine learning finds the rule
+label: Section 2
+skill: examples
+minutes: 45
+summary: Let a program find its own rule from examples, beat an expert with it, and see how 99% right can be worthless.
+steps:
+  - kind: predict
+    id: s2-p
+    phase: Start with a guess
+    title: Who writes the rule?
+    body: |
+      A fruit shop wants to know which mangoes are ripe, without cutting them open. A small machine measures how soft a mango is, from 0 to 10.
+
+      The shop has cut open 12 mangoes and written down their softness and whether they were ripe. The expert says: "From 7 on, they are ripe."
+
+      A program may use the 12 mangoes to find a line of its own. What do you expect?
+    options:
+      - "The expert's line is better, because the program knows nothing about fruit."
+      - "The program can't find a line, because nobody told it a rule."
+      - "The program finds a line that makes fewer mistakes."
+    answer: 2
+    why: |
+      The program tries every line and counts the mistakes. It needs no knowledge about fruit for this. The expert was careful, and too careful: many mangoes are ripe well below 7. This doesn't mean that experts aren't needed. Someone had to decide what to measure and had to say which mangoes were ripe.
+  - kind: read
+    phase: The idea
+    title: Turn the work around
+    body: |
+      ### An everyday example
+
+      How did you learn when to cross a road? Nobody told you "at 43 metres and 50 kilometres an hour, wait". You saw many cars, and your judgement grew.
+
+      ### Two ways to get a program
+
+      | | Goes in | Comes out |
+      |---|---|---|
+      | Ordinary programming | Data and a **rule** from a person | Answers |
+      | Machine learning | Data and the right **answers** | A **rule** |
+
+      That is the whole difference: in machine learning, the rule is the **result**.
+
+      Four words that you will need all the time:
+
+      - **Example**: one mango, with its softness.
+      - **Label**: the right answer for this example, here "ripe" or "not ripe". Someone has to provide it.
+      - **Model**: the rule that was found. Here it is one number, the line.
+      - **Training**: finding it.
+  - kind: try
+    phase: See it
+    title: Find the best line
+    body: |
+      Each dot is a mango. Everything to the right of your line counts as ripe.
+
+      1. Move the line to 7, where the expert has it. How many mistakes?
+      2. Find the best line yourself.
+      3. Let the program try all the lines. Was it better than you?
+    demo: line
+  - kind: read
+    phase: By hand
+    title: Count the mistakes
+    body: |
+      Here are the 12 mangoes in order:
+
+      ```text
+      softness   1   2   3   3.5  4.5  4.8  5   5.5  6   6.5  7   8
+      ripe?      no  no  no  no   yes  no   no  yes  yes yes  yes yes
+      ```
+
+      **Line at 7.** Ripe means 7 or more. The mangoes at 4.5, 5.5, 6 and 6.5 were ripe, and the rule says no. That makes **4 mistakes**.
+
+      **Line at 3.** Now 3, 3.5, 4.8 and 5 are called ripe, and they weren't. Also **4 mistakes**, but of the other kind.
+
+      **Line at 5.5.** Only the mango at 4.5 is wrong. **1 mistake.**
+
+      No line makes 0 mistakes. The mango at 4.5 was ripe, and the one at 5 wasn't. Real data is like that. Perhaps the machine measured badly, or softness isn't the whole story.
+
+      Notice that the two kinds of mistake aren't equally bad. If a ripe mango is called unripe, it waits another day. If an unripe one is sold, a customer is annoyed. You will come back to this.
+  - kind: code
+    phase: Build it
+    id: s2-build
+    title: A program that finds its own rule
+    support: [mangoes]
+    body: |
+      Write three functions:
+
+      - `says_ripe(line, softness)` is the model in use: `True` at the line or above it.
+      - `mistakes(line, examples)` counts how many examples a line gets wrong, both kinds together.
+      - `learn(examples)` is the training: it tries the softness of each example as the line and returns the one with the fewest mistakes.
+
+      Then look at the last two lines of the output. The mangoes in `NEW` came later, and nothing was learned from them. New examples are the only fair test, because a program could have learned the old ones by heart.
+
+      You can start from the partly written version and fill in the gaps.
+    fillFirst: true
+    hints:
+      - "An answer is wrong when `says_ripe(line, softness) != ripe`. This finds both kinds of mistake."
+      - "In `learn`, remember the best line so far. Replace it when another line makes **fewer** mistakes."
+      - "Don't write 5.5 into your program. The tests use other examples too."
+  - kind: read
+    phase: Why it matters
+    title: You need examples, and they decide everything
+    body: |
+      Your program made 1 mistake on 8 new mangoes. The expert's line made 3. The program knows nothing about fruit, and that is its strength and its weakness:
+
+      - Give it peaches with labels, and it learns peaches. The code stays the same.
+      - Give it wrong labels, and it learns the wrong thing, without a warning.
+      - Give it only mangoes from one farm, and it knows only that farm.
+
+      ### A real case
+
+      In 2018 the news agency Reuters reported on a program at Amazon that was meant to judge job applications. It had learned from applications of the ten years before. Most of them came from men. So it learned to mark down applications with the word "women's", as in "women's chess club captain". Nobody had written such a rule. The examples contained it. Amazon gave the program up.
+
+      Remember the sentence behind this: **a model learns what is in the examples, and not what you meant.**
+
+      ### Where you meet machine learning
+
+      Spam filters, warnings about unusual card payments, the estimated arrival time of a taxi, and "customers also bought" are machine learning. Most of it isn't generative and never writes a sentence.
+  - kind: code
+    phase: Break it
+    id: s2-break
+    dimension: debugging
+    title: 99% right and worthless
+    body: |
+      > **From:** Head of payments
+      >
+      > The new fraud model is right 99% of the time. The board is delighted. But since we switched it on, not one single fraud has been found.
+
+      1,000 payments, 10 of them fraud. `better` chose the model called "says never". It says "no fraud" every time, and so it is right 990 times.
+
+      The number `right` hides what matters. Repair the report, and the choice:
+
+      1. `report` returns four values:
+         - `right` as before
+         - `found`: the share of the real frauds that were found. `None` if there was no fraud at all
+         - `false_alarms`: how many honest payments were called fraud
+         - `cost`: `MISSED` euros for each fraud that got through, and `FALSE_ALARM` euros for each false alarm
+      2. `better` chooses the model with the lowest cost.
+    hints:
+      - "Two kinds of mistake: `t == 1 and s == 0` is a missed fraud, and `t == 0 and s == 1` is a false alarm."
+      - "`fraud = sum(truth)` is the number of frauds. Then `found` is `(fraud - missed) / fraud`."
+      - "`min(models, key=lambda name: report(models[name], truth)[\"cost\"])`"
+  - kind: read
+    phase: The bigger picture
+    title: Numbers that you should always ask for
+    body: |
+      "Our model is 99% right" says almost nothing by itself. Three questions turn it into information:
+
+      1. **How good is doing nothing clever?** If 99% of payments are honest, "says never" is also 99% right. This simple comparison is called a **baseline**.
+      2. **On which examples was it measured?** On the ones it learned from, or on new ones?
+      3. **What kind of mistakes does it make, and what does each one cost?** A missed illness and an unnecessary second test aren't the same.
+
+      In the task you just did, the best model was right **less** often than the useless one: 96.8% instead of 99%. It cost 550 euros instead of 2,000.
+
+      The share of real cases that are found has a name you will meet again: **recall**. Lesson F6 measures models in depth.
+  - kind: read
+    phase: Go deeper
+    deeper: true
+    title: Three ways to learn
+    body: |
+      You don't need this to go on.
+
+      Your mango program learned from examples **with labels**. This is the most common way in practice and is called **supervised learning**. There are two others:
+
+      - **Without labels** (unsupervised learning). The program gets only the examples and looks for order in them. A shop finds five groups of customers that buy alike. Nobody told it that there are groups, or what to call them.
+      - **From rewards** (reinforcement learning). The program tries something and is told how good the result was. AlphaGo played against itself millions of times, and the reward was a win.
+
+      Language models mix them. First they learn from huge amounts of text, where the next word is the label. Nobody has to write it down, because it is already in the text. Later they are also trained with rewards for good answers.
+
+      Lesson F3 builds a small program for each of these.
+  - kind: quiz
+    id: s2-q1
+    phase: Section check
+    body: "A shop trains a program with 5,000 old orders to say which parcels will come back. What are the labels?"
+    options: ["Whether each of these parcels came back", "The price and size of each parcel", "The rule that the program finds"]
+    answer: 0
+    why: "The label is the right answer for each example. Price and size are what the program may look at. The rule is the result."
+  - kind: quiz
+    id: s2-q2
+    phase: Section check
+    body: "In a city it rains on 1 day in 20. A new weather model is right on 95% of days. What do you say?"
+    options: ["That is excellent", "Always saying \"no rain\" is also right on 95% of days", "It can't be true, because no model is right that often"]
+    answer: 1
+    why: "19 of 20 days are dry, which is 95%. Ask how many of the rainy days it found."
+  - kind: code
+    phase: Section check
+    id: s2-check
+    title: "On your own: which measurement counts?"
+    body: |
+      A shop measures several things about each box of peaches: weight, days since the harvest, and sugar. It wants to know which boxes will be sold in time.
+
+      Write `learn_best(examples)`. It finds out by itself **which** measurement to look at, and where the line is. It returns both: `("name", line)`.
+
+      - As before, "yes" means: at the line or above it.
+      - Try each measurement, with each of its values as the line. The fewest mistakes win.
+      - If two are equally good, take the measurement that is listed first, and then the lowest line.
+
+      You have now written a **decision stump**. Many of them, one after the other, make a decision tree. Models built from trees are among the most used in companies.
+    hints:
+      - "The names are the keys of the first example: `examples[0][0]`."
+      - "Two loops: over the names, and over `sorted(...)` of all the values with this name. Sorting takes care of the lowest line."
+      - "Replace the best one only if the new one makes **fewer** mistakes, so that the first of equal ones stays."
+  - kind: explain
+    id: s2-e
+    phase: In your own words
+    body: "Explain to a shop owner what machine learning needs from them, and what they get. Use two or three sentences and an example from their shop."
+    model: "You give the program many old examples together with the right answer, such as 5,000 orders and whether each one was sent back. It finds a rule in them that it can use for new orders. The rule is only as good as your examples, so we test it with orders that it hasn't seen."
+    rubric:
+      - "Says that it needs examples together with the right answers"
+      - "Says that the result is a rule, or a model, for new cases"
+      - "Names a limit: the quality of the examples, or a test on new ones"

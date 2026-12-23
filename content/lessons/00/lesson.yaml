@@ -1,5 +1,6 @@
 number: 0
 title: How AI models work
+intro: A short tour of language models. You need some Python, averages and square roots. Any other maths is explained when you need it.
 outcome: Build small working versions of the parts inside a language model, and use them to explain what it does well, where it fails and why.
 skills:
   - Train a model from examples, and test it fairly

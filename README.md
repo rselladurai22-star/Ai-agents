@@ -2,7 +2,7 @@
 
 A course website for software developers who want to build, debug and evaluate agentic AI systems.
 
-**Ready now:** the foundation lesson, *How AI models work*, in which learners build a tiny language model, and Lesson 1, *Turn a language model into a tool-using application*. Both come with spaced reviews that bring each skill back after 1, 3, 7, 14 and 30 days, and extra help that depends on what went wrong. The full plan is in [docs/PLAN.md](docs/PLAN.md).
+**Ready now:** F1, *Understanding AI*, the first of 18 lessons in the foundation track; *How AI models work*, a short tour in which learners build a tiny language model; and Lesson 1, *Turn a language model into a tool-using application*. All come with spaced reviews that bring each skill back after 1, 3, 7, 14 and 30 days, and extra help that depends on what went wrong. The full plan is in [docs/PLAN.md](docs/PLAN.md).
 
 ## Run it
 
@@ -23,12 +23,12 @@ Then open http://localhost:3000. No API key is needed: the models in the lessons
 | Path | Contents |
 |---|---|
 | `content/course.yaml` | Stage and lesson titles |
-| `content/lessons/00/`, `content/lessons/01/` | One folder for each lesson. 00 is the foundation lesson |
+| `content/lessons/00/`, `01/`, `101/` | One folder for each lesson. 00 is the short tour, and 101 onwards are F1 onwards. The number is saved with a learner's results, so it never changes. `courseOrder` in `lib/status.ts` puts them in order |
 | `content/lessons/*/*.yaml` | Explanations, questions, briefs, hints and the evaluation |
 | `content/lessons/*/reviews.yaml` | Review questions for each skill, all in situations the lesson does not use |
 | `content/lessons/*/extra.yaml` | For each skill: a second explanation, new questions, and working code to read and change. Offered only when needed |
 | `content/lessons/*/exercises/` | One folder per coding task: `starter.py`, `solution.py`, `tests.py`, sometimes `guided.py` (the solution with `___` blanks), `mutants.json` (mistakes that the tests must catch) and `accepted.json` (right answers in other words, which must pass) |
-| `components/Demos.tsx`, `lib/demos.ts` | The things to try in the foundation lesson, and the numbers behind them |
+| `components/Demos*.tsx`, `lib/demos*.ts` | The things to try in the foundation lessons, and the numbers behind them |
 | `content/support/` | The simulated model, the pretend business systems and the test harness |
 | `lib/learning.ts` | The rules for reviews and skill status |
 | `lib/adapt.ts` | The rules that choose what to suggest when something goes wrong |

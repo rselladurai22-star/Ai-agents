@@ -1,0 +1,22 @@
+[
+ {
+  "name": "trying is enough",
+  "find": "if bookings and bookings[-1][\"result\"] == \"booked\":",
+  "replace": "if bookings:"
+ },
+ {
+  "name": "the first try counts",
+  "find": "bookings[-1][\"result\"]",
+  "replace": "bookings[0][\"result\"]"
+ },
+ {
+  "name": "any tool that says booked",
+  "find": " if step[\"action\"] == \"book\"]",
+  "replace": "]"
+ },
+ {
+  "name": "the claim is passed on all the same",
+  "find": "\"message\": \"I couldn't book a table. Please try another time, or call us.\"",
+  "replace": "\"message\": answer"
+ }
+]

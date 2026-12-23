@@ -1,0 +1,7 @@
+[
+ {
+  "name": "with min",
+  "find": "    best = None\n    for line, _ in examples:\n        if best is None or mistakes(line, examples) < mistakes(best, examples):\n            best = line\n    return best",
+  "replace": "    return min((s for s, _ in examples), key=lambda line: mistakes(line, examples))"
+ }
+]

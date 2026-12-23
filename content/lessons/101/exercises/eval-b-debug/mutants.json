@@ -1,0 +1,22 @@
+[
+ {
+  "name": "always done",
+  "find": "\"done\": tank.measure() >= wanted",
+  "replace": "\"done\": True"
+ },
+ {
+  "name": "done when a step was left",
+  "find": "\"done\": tank.measure() >= wanted",
+  "replace": "\"done\": waterings < max_steps"
+ },
+ {
+  "name": "no limit on waterings",
+  "find": "waterings < max_steps",
+  "replace": "waterings < 100"
+ },
+ {
+  "name": "one watering too many",
+  "find": "tank.measure() < wanted and",
+  "replace": "tank.measure() <= wanted and"
+ }
+]

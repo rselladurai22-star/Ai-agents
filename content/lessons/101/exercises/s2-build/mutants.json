@@ -1,0 +1,32 @@
+[
+ {
+  "name": "the line itself is unripe",
+  "find": "softness >= line",
+  "replace": "softness > line"
+ },
+ {
+  "name": "only one kind of mistake",
+  "find": "if says_ripe(line, softness) != ripe:",
+  "replace": "if says_ripe(line, softness) and not ripe:"
+ },
+ {
+  "name": "counts the right ones",
+  "find": "!= ripe",
+  "replace": "== ripe"
+ },
+ {
+  "name": "the most mistakes",
+  "find": "< mistakes(best, examples)",
+  "replace": "> mistakes(best, examples)"
+ },
+ {
+  "name": "the average",
+  "find": "    return best\n",
+  "replace": "    return sum(s for s, _ in examples) / len(examples)\n"
+ },
+ {
+  "name": "the expert's line",
+  "find": "    return best\n",
+  "replace": "    return 5.5\n"
+ }
+]

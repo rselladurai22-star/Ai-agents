@@ -1,0 +1,159 @@
+title: Projects
+label: Projects
+minutes: 185
+summary: Build A with guidance and B on your own. C is there if you want a different subject or want to prove that you can do it again.
+steps:
+  - kind: code
+    skills: [rules, examples, generate, choosing]
+    id: project-a
+    phase: "Project A: guided"
+    title: The front desk of a small hotel
+    support: [front_desk]
+    body: |
+      **The brief.** A small hotel gets the same questions every day. Build a front desk that uses each kind of AI for what it does best, and that knows when a person is needed.
+
+      This puts Sections 1, 2, 4 and 6 together. The starter has four TODOs. Do them in order. The number in front of each test shows which TODO it belongs to.
+
+      **It must**
+      1. answer questions that have one fixed answer by **rule**, with the most exact rule (Section 1)
+      2. learn from old messages which **topic** a message is about, and admit when it can't tell (Section 2)
+      3. let a **writer** put the fact about this topic into a friendly text, and throw away each draft with an invented number (Section 4)
+      4. try these in the right order, and pass everything else on to a **person** (Section 6)
+
+      The writer stands in for a language model. Its first draft holds a number that isn't in the facts. Real models do this rarely, and that is exactly why it is easy to overlook.
+
+      **How the topic is found.** Each word that was in the old messages has **one vote**. If "kids" was in one breakfast message and in one pool message, it gives half a vote to each. Words that every topic uses say nothing and are dropped. The topic with the largest share of all the votes wins, if that share is at least `minimum`.
+    hints:
+      - "TODO 1 is your solution from \"The rule that never gets its turn\": collect the rules that fit, and take the one with the most words."
+      - "TODO 2: `for word in words_of(text)` counts each word once for each message, because it is a set. A word is dropped if `len(counts)` equals the number of topics. When you vote, each word gives `count / sum(counts.values())`."
+      - "TODO 3: a draft is good if `numbers_in(text) <= numbers_in(fact)`. For sets, `<=` means that everything on the left is also on the right."
+      - "TODO 4: the model may only answer if there is a fact for its topic. Call `write` only then, because each call costs money."
+  - kind: explain
+    id: projects-1
+    skills: [choosing, examples]
+    phase: "Project A: guided"
+    body: "**Reflect.** Your front desk handles all 7 unseen messages as it should. The hotel wants to switch it on tomorrow, without a person. What do you say? Name one thing that you would do first, and one thing that you would watch."
+    model: "Seven messages are far too few to be sure, and I wrote the rules with similar questions in mind. First I would run it for two weeks beside a person, who sees its answers before they are sent, and collect a few hundred real messages. After that I would watch how many messages go to a person each week, and check some of the automatic answers."
+    rubric:
+      - "Says that seven messages prove very little"
+      - "Names a careful first step, such as more real messages or a person who checks"
+      - "Names something to watch in use"
+  - kind: code
+    skills: [rules, examples, choosing]
+    id: project-b
+    dimension: transfer
+    milestones:
+      - title: Learn from the old readings
+        body: "Write `learn`. For each measurement and each of its values as the line, count the mistakes. Keep the pair with the fewest. Leave out readings with a missing value."
+        tests: [test_learn, test_learn_other]
+      - title: Safety limits first
+        body: "Write `decide` with only the limits: if a value is above its limit, the action is `stop`, by a `rule`. Look at all the measurements in `limits`, and skip a value that is missing."
+        tests: [test_limit, test_limit_first]
+      - title: Let the model decide
+        body: "Look up the measurement that the model learned. At the line or above it: `repair`. Below it: `run`. Both are decided by the `model`."
+        tests: [test_model]
+      - title: Know when to ask
+        body: "Two cases go to a `person`: a measurement is missing or isn't a number, or the value is closer to the line than `margin`."
+        tests: [test_close, test_missing]
+      - title: Give a reason
+        body: "Put a short text into `why` that names the measurement behind the decision, for each of the four outcomes."
+        tests: [test_why]
+      - title: Measure it honestly
+        body: "Call `decide` for each reading and compare it with what really happened. Then count what was found, the false alarms and the questions."
+        tests: [test_report, test_no_breakdown, test_real]
+      - title: Find the cheapest margin
+        body: "Write `cost` with the four prices from the requirements. Then try each margin in `best_margin`, from the smallest to the largest."
+        tests: [test_cost, test_margin]
+    phase: "Project B: independent"
+    title: Pump watch
+    support: [pumps]
+    body: |
+      **The brief.** A water company has hundreds of pumps. Each one reports how strongly it shakes and how hot it is. If a pump breaks down, a street is without water, and that costs 900 euros. A repair in time costs 150. Build a system that says what to do for each reading. There is no starter design. There are hints only for the small steps, if you ask for them.
+
+      It puts three ways together: **rules** from the maker's manual, a **model** that learns from old readings, and a **person** for unclear cases.
+
+      **Requirements**
+      1. `learn(history)` gets a list of `(reading, broke_down)` pairs and returns `{"name": ..., "line": ...}`: the measurement and the line with the fewest mistakes, as in Section 2. For equally good ones, take the measurement listed first, and then the lowest line. Readings with a missing value are left out.
+      2. `decide(model, reading, margin=0.5, limits=LIMITS)` returns `{"action": ..., "by": ..., "why": ...}`. It checks in this order:
+         - A value **above** its limit: action `"stop"`, by `"rule"`. This holds even if another value is missing.
+         - A measurement from `limits` is missing or isn't a number: action `"ask"`, by `"person"`.
+         - The value is closer to the line than `margin`: action `"ask"`, by `"person"`. Exactly `margin` away is far enough.
+         - Otherwise the model decides, by `"model"`: `"repair"` at the line or above it, and `"run"` below it.
+      3. `why` is a short text that names the measurement behind the decision.
+      4. `report(model, readings, margin, limits)` returns
+         - `found`: of the pumps that broke down, the share that wasn't simply left to run. `None` if none broke down
+         - `false_alarms`: how many healthy ones got `"stop"` or `"repair"`
+         - `asked`: the share of readings that went to a person
+         - `baseline`: how often "always run" would have been right
+      5. `cost(model, readings, margin, limits, prices)` adds up:
+         - `"stop"` or `"repair"`: the price of a repair
+         - `"ask"`: the price of a person. The person finds out the truth, so add a repair if it really would have broken down
+         - `"run"`: the price of a breakdown if it broke down, and otherwise nothing
+      6. `best_margin(model, readings, margins, limits, prices)` returns the margin with the lowest cost, and the smallest one if several are equally cheap.
+
+  - kind: explain
+    id: projects-3
+    skills: [choosing, examples]
+    phase: "Project B: independent"
+    body: "**Defend your design.** On the unseen readings, a margin of 0 is the cheapest. So a manager says: \"Then switch off the questions to a person.\" What do you reply?"
+    model: "These are only ten readings, and none of the machines near the line surprised us. So the questions cost money and found nothing this time. With more readings there will be some just below the line that still break down, and each of those costs far more than many questions. I would keep a small margin, collect a few hundred readings and then work out the cheapest margin again. Missing values must always go to a person."
+    rubric:
+      - "Says that ten readings are too few to decide this"
+      - "Weighs the cost of a breakdown against the cost of a question"
+      - "Offers a next step, such as more readings and a new calculation"
+  - kind: code
+    skills: [rules, examples, choosing]
+    id: project-c
+    dimension: transfer
+    milestones:
+      - title: Learn from the old readings
+        body: "Write `learn`. For each measurement and each of its values as the line, count the mistakes. Keep the pair with the fewest. Leave out readings with a missing value."
+        tests: [test_learn, test_learn_other]
+      - title: Safety limits first
+        body: "Write `decide` with only the limits: if a value is above its limit, the action is `stop`, by a `rule`. Look at all the measurements in `limits`, and skip a value that is missing."
+        tests: [test_limit, test_limit_first]
+      - title: Let the model decide
+        body: "Look up the measurement that the model learned. At the line or above it: `repair`. Below it: `run`. Both are decided by the `model`."
+        tests: [test_model]
+      - title: Know when to ask
+        body: "Two cases go to a `person`: a measurement is missing or isn't a number, or the value is closer to the line than `margin`."
+        tests: [test_close, test_missing]
+      - title: Give a reason
+        body: "Put a short text into `why` that names the measurement behind the decision, for each of the four outcomes."
+        tests: [test_why]
+      - title: Measure it honestly
+        body: "Call `decide` for each reading and compare it with what really happened. Then count what was found, the false alarms and the questions."
+        tests: [test_report, test_no_breakdown, test_real]
+      - title: Find the cheapest margin
+        body: "Write `cost` with the four prices from the requirements. Then try each margin in `best_margin`, from the smallest to the largest."
+        tests: [test_cost, test_margin]
+    phase: "Project C: reserve"
+    title: Cold lorries
+    optional: true
+    replaces: project-b
+    support: [trucks]
+    body: |
+      **Use this if** pumps aren't your thing, or you want to prove that you can do it again. It has the same requirements as Project B, for lorries that carry medicine. Finishing it counts as your independent project.
+
+      Each cooling unit reports how loud it is and how much power it uses. If it breaks down, the load is lost, and that costs 2,500 euros. A repair in time costs 300, and a call to a technician 25.
+
+      The system puts three ways together: **rules** from the maker's manual, a **model** that learns from old readings, and a **person** for unclear cases.
+
+      **Requirements**
+      1. `learn(history)` gets a list of `(reading, broke_down)` pairs and returns `{"name": ..., "line": ...}`: the measurement and the line with the fewest mistakes, as in Section 2. For equally good ones, take the measurement listed first, and then the lowest line. Readings with a missing value are left out.
+      2. `decide(model, reading, margin=1, limits=LIMITS)` returns `{"action": ..., "by": ..., "why": ...}`. It checks in this order:
+         - A value **above** its limit: action `"stop"`, by `"rule"`. This holds even if another value is missing.
+         - A measurement from `limits` is missing or isn't a number: action `"ask"`, by `"person"`.
+         - The value is closer to the line than `margin`: action `"ask"`, by `"person"`. Exactly `margin` away is far enough.
+         - Otherwise the model decides, by `"model"`: `"repair"` at the line or above it, and `"run"` below it.
+      3. `why` is a short text that names the measurement behind the decision.
+      4. `report(model, readings, margin, limits)` returns
+         - `found`: of the cooling units that broke down, the share that wasn't simply left to run. `None` if none broke down
+         - `false_alarms`: how many healthy ones got `"stop"` or `"repair"`
+         - `asked`: the share of readings that went to a person
+         - `baseline`: how often "always run" would have been right
+      5. `cost(model, readings, margin, limits, prices)` adds up:
+         - `"stop"` or `"repair"`: the price of a repair
+         - `"ask"`: the price of a person. The person finds out the truth, so add a repair if it really would have broken down
+         - `"run"`: the price of a breakdown if it broke down, and otherwise nothing
+      6. `best_margin(model, readings, margins, limits, prices)` returns the margin with the lowest cost, and the smallest one if several are equally cheap.

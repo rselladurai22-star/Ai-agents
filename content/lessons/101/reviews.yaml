@@ -1,0 +1,605 @@
+# Review questions for lesson F1, by skill. Each skill needs at least 8 recall,
+# 2 diagnose, 1 code and 4 design items, so that a miss brings new ones.
+# Always use a situation that the lesson itself does not.
+- id: rules
+  name: AI made of written rules
+  part: 1-rules
+  reminder: |
+    "AI" is the wide word for programs that do something we would call clever. It includes programs that only follow rules written by people. Rules can be read, always give the same result and need no examples. They break when people say the same thing in ways that nobody wrote down.
+  items:
+    - id: rules-1
+      level: recall
+      body: "A lift computer decides which lift comes to you, by rules that engineers wrote. Why can this be called AI?"
+      options: ["Because it learned from passengers", "Because it does something that seems clever", "Because it has a computer in it"]
+      answer: 1
+      why: "AI is a wide word. Learning isn't required for it."
+    - id: rules-2
+      level: recall
+      body: "What is the relation between AI and machine learning?"
+      options: ["They are two words for the same thing", "AI is the newer form of machine learning", "Machine learning is one part of AI"]
+      answer: 2
+      why: "Every program that learns from examples counts as AI, but there is also AI that doesn't learn."
+    - id: rules-3
+      level: recall
+      body: "Which advantage do written rules have over a trained model?"
+      options: ["You can read exactly why a result came out", "They understand new situations by themselves", "They become better the more they are used"]
+      answer: 0
+      why: "If a result is wrong, you can find the rule and repair it."
+    - id: rules-4
+      level: recall
+      body: "A lights-out puzzle solver tries all the possible moves until it finds a solution. What is this method called?"
+      options: ["Machine learning", "Search", "Generative AI, because it creates a solution"]
+      answer: 1
+      why: "It knows the rules of the puzzle and looks ahead. Nothing is learned from examples."
+    - id: rules-5
+      level: recall
+      body: "A phone menu says \"Press 1 for bookings\". Which word fits best?"
+      options: ["An agent that helps callers", "A deep network with a very small number of layers", "A fixed set of rules"]
+      answer: 2
+      why: "Each key leads to one fixed step. Hardly anyone would call it AI at all."
+    - id: rules-6
+      level: recall
+      body: "When is looking ahead through all the moves perfect?"
+      options: ["When the game has been played very often by strong human players", "When the rules are known and there aren't too many positions", "When the computer has a good memory"]
+      answer: 1
+      why: "Then the program can check every possibility. In games such as Go there are far too many."
+    - id: rules-7
+      level: recall
+      body: "A library's chatbot has 30 rules with keywords. A visitor makes a spelling mistake in the keyword. What happens?"
+      options: ["The chatbot recognises the word by its meaning", "The chatbot learns the new spelling", "No rule fits"]
+      answer: 2
+      why: "It compares letters. A word that is spelled differently is another word for it."
+    - id: rules-8
+      level: recall
+      body: "What does a program with written rules need before it can start?"
+      options: ["Someone who knows the rules and writes them down", "Many examples with the right answers", "A fast graphics card"]
+      answer: 0
+      why: "The knowledge comes from people. That is a strength, and also its limit."
+    - id: rules-9
+      level: diagnose
+      body: "A recipe site has the rule: \"contains 'nut' → warn about nuts\". It warns about doughnuts and coconut-free cakes. What is the cause?"
+      options: ["It looks for letters inside words", "The list of allergies is too short", "The recipes on the site contain mistakes"]
+      answer: 0
+      why: "\"nut\" is part of \"doughnut\". Compare whole words, or better, use a proper list of ingredients."
+    - id: rules-10
+      level: diagnose
+      body: "A tax helper worked well for years. Since January, its results are wrong for everyone. What do you check first?"
+      options: ["Whether users type differently since January", "Whether the law changed and the rules didn't", "Whether the program needs more examples from this year to learn from"]
+      answer: 1
+      why: "Rules don't notice that the world has changed. Someone has to maintain them."
+    - id: rules-11
+      level: design
+      body: "A cinema wants to refuse bookings for more than 8 seats. How do you build it?"
+      options: ["Train a model with old bookings", "Let a language model decide, and tell it about the limit in its instructions", "One line of code"]
+      answer: 2
+      why: "The rule is complete and exact. Everything else would be slower, dearer and less reliable."
+    - id: rules-12
+      level: design
+      body: "A hotel's rule-based chatbot has grown to 600 rules, and each new one breaks an old one. What helps most?"
+      options: ["A list of test questions that is run after every change", "A faster computer", "Twice as many rules, so that every case has one of its own"]
+      answer: 0
+      why: "Then you see at once what a new rule has broken. If the list keeps showing failures, it is time for a model that learned from examples."
+    - id: rules-13
+      level: design
+      body: "Which part of a system for a swimming pool should be a written rule, whatever else is clever in it?"
+      options: ["The forecast of how many visitors will come", "The answer to complaints", "\"Too much chlorine: close the pool\""]
+      answer: 2
+      why: "Safety limits must be exact, readable and always the same."
+    - id: rules-14
+      level: design
+      body: "You take over an old program with rules. Nobody knows why it sometimes gives strange answers. What do you add first?"
+      options: ["A model that corrects its answers", "A record of which rule gave each answer", "A sentence that asks users to be patient"]
+      answer: 1
+      why: "With the name of the rule beside each answer, the cause of a strange one is found in seconds."
+    - id: r-rules-1
+      level: code
+      title: "All the problems at once"
+      body: |
+        A sign-up form checks new passwords with a list of rules. Instead of stopping at the first problem, it should show them all, so that people don't have to try five times.
+
+        Write `check_password(password, rules)`. Each rule is a pair: the name of the problem, and a function that returns `True` when the password has it. Return `{"ok": ..., "problems": [...]}`, with the names in the order of the rules.
+- id: examples
+  name: Learning a rule from examples
+  part: 2-examples
+  reminder: |
+    In machine learning, people supply examples with the right answers, and the rule is the result. A model learns what is in the examples, not what you meant. Judge it on examples it hasn't seen, compare it with a simple baseline, and ask what each kind of mistake costs.
+  items:
+    - id: examples-1
+      level: recall
+      body: "What goes into machine learning, and what comes out?"
+      options: ["Rules go in, and examples come out", "Examples with answers go in, and a rule comes out", "Questions go in, and a person writes the answers"]
+      answer: 1
+      why: "In ordinary programming a person writes the rule. Here it is the result."
+    - id: examples-2
+      level: recall
+      body: "A program learns from 3,000 photos of leaves which plant they belong to. What is the label of a photo?"
+      options: ["The name of the plant", "The size of the photo", "The date on which it was taken, which the camera saves"]
+      answer: 0
+      why: "The label is the right answer that the program should learn to give."
+    - id: examples-3
+      level: recall
+      body: "What is a baseline?"
+      options: ["The lowest result that a customer accepts", "The first version of a trained model", "The result of something very simple, to compare with"]
+      answer: 2
+      why: "For example, always giving the most common answer. A model that can't beat it isn't worth using."
+    - id: examples-4
+      level: recall
+      body: "Why do you test a model on examples that it hasn't learned from?"
+      options: ["Because the old examples have been deleted", "Because it could know the old ones by heart", "Because new examples are easier"]
+      answer: 1
+      why: "Only new examples show how it will do in use."
+    - id: examples-5
+      level: recall
+      body: "A smoke alarm goes off while you make toast. Which kind of mistake is this?"
+      options: ["A false alarm", "A missed case", "A mistake in the labels"]
+      answer: 0
+      why: "It reports something that isn't there. The other kind, to miss a real fire, is far worse."
+    - id: examples-6
+      level: recall
+      body: "What does it mean if a test for an illness finds 90% of the real cases?"
+      options: ["Of 100 people with a positive result, 90 are ill", "The test is right for 90 of 100 people", "Of 100 people who are ill, it reports 90"]
+      answer: 2
+      why: "This number is called recall. It says nothing about how many healthy people are frightened by mistake."
+    - id: examples-7
+      level: recall
+      body: "A model learned prices from one shop. What does it know about other shops?"
+      options: ["Everything, because prices follow general laws", "Only what happens to be the same there", "Nothing, and it will refuse to answer"]
+      answer: 1
+      why: "It gives an answer all the same, without a warning. That makes it dangerous."
+    - id: examples-8
+      level: recall
+      body: "Which of these learned from examples?"
+      options: ["A keyboard that suggests the word you often use next", "A calculator", "A timer that rings after ten minutes, even when the phone is silent"]
+      answer: 0
+      why: "It counted what you and others wrote. The other two follow fixed rules."
+    - id: examples-9
+      level: diagnose
+      body: "A model should recognise broken eggs. It says \"fine\" every time and is right on 98%. What is going on?"
+      options: ["The camera is broken", "The model is nearly perfect and needs only a little more training", "Only 2% of the eggs are broken, and it finds none of them"]
+      answer: 2
+      why: "With rare cases, \"right\" is misleading. Ask how many of the broken eggs were found."
+    - id: examples-10
+      level: diagnose
+      body: "A program for loan decisions refuses people from one part of town more often. Nobody wrote such a rule. Where does it come from?"
+      options: ["From a mistake in the computer", "From the old decisions it learned from", "From the order in which the applications arrived at the bank"]
+      answer: 1
+      why: "The model repeats what was in its examples, unfair habits included."
+    - id: examples-11
+      level: design
+      body: "A bakery wants to know in the evening how many rolls it needs the next day. What does it need for a trained model?"
+      options: ["The number of rolls sold on many past days, with weekday and weather", "A written list of rules by the baker", "The recipe for the rolls, and a photo of the shop"]
+      answer: 0
+      why: "Those are examples with labels. The baker's rule is a good baseline to compare with."
+    - id: examples-12
+      level: design
+      body: "You choose between two models that find leaks in water pipes. A missed leak costs 5,000 euros, and an unnecessary visit 80. Which do you take?"
+      options: ["The one that is right more often", "The one that sends out the fewest people", "The one with the lower total cost of its mistakes"]
+      answer: 2
+      why: "A model that sends people out more often can still be the cheaper one here."
+    - id: examples-13
+      level: design
+      body: "You have 10,000 labelled emails and want an honest test. What do you do?"
+      options: ["Learn from all of them, and test on 2,000 of these", "Keep 2,000 aside, and learn from the other 8,000", "Learn from all of them, and ask the team whether the results look right to them"]
+      answer: 1
+      why: "The 2,000 that were set aside are new to the model."
+    - id: examples-14
+      level: design
+      body: "A plant shop wants a model that tells from a photo what is wrong with a plant. It has 40 photos. What do you suggest first?"
+      options: ["To collect more photos, with the cause noted by an expert", "To train with these 40, and to start selling it", "To write a rule for each photo"]
+      answer: 0
+      why: "40 photos can't show all plants, lights and illnesses. Examples with good labels are the hard part of most projects."
+    - id: r-examples-1
+      level: code
+      title: "Practice, unseen, baseline"
+      body: |
+        A team always wants to see three numbers for a new model. Write the function that gives them, for **any** kind of model.
+
+        `compare(learn, practice, unseen)`: `learn(examples)` returns a model, and a model is a function that turns an input into an answer. Examples are pairs of input and answer. Return a dictionary with three shares of right answers:
+
+        - `practice`: the model on the examples it learned from
+        - `unseen`: the same model on new examples
+        - `baseline`: always giving the most common answer of the **practice** examples, measured on the unseen ones
+- id: layers
+  name: What layers add
+  part: 3-layers
+  reminder: |
+    A neuron multiplies its inputs by weights, adds them up with a bias, and stays silent below zero. A layer is many neurons side by side. Later layers combine what earlier ones found. That lets a network find its own detectors in photos, sound and language, at the price that nobody can easily read its reasons.
+  items:
+    - id: layers-1
+      level: recall
+      body: "What does a neuron do with its inputs?"
+      options: ["It stores them for later", "It multiplies them by weights and adds them up", "It sorts them by size"]
+      answer: 1
+      why: "Then it adds its bias, and in many networks a result below zero becomes zero."
+    - id: layers-2
+      level: recall
+      body: "What does the second layer of a network get as its input?"
+      options: ["The original data once more", "The weights of the first layer", "The outputs of the first layer"]
+      answer: 2
+      why: "So it can combine what the first layer found."
+    - id: layers-3
+      level: recall
+      body: "What is \"deep learning\"?"
+      options: ["Machine learning with many layers", "Learning that goes on day and night", "Machine learning with an especially large number of examples"]
+      answer: 0
+      why: "The word describes how the network is built."
+    - id: layers-4
+      level: recall
+      body: "Two neurons look at the same picture and have different weights. What does that mean?"
+      options: ["One of the two must be wrong", "They look for different things", "The second one is a copy that is used if the first fails"]
+      answer: 1
+      why: "The weights decide what a neuron reacts to."
+    - id: layers-5
+      level: recall
+      body: "A neuron has the inputs 4 and 2, the weights 1 and 1 and the bias −9. What does it give, if everything below zero becomes zero?"
+      options: ["−3", "6", "0"]
+      answer: 2
+      why: "4 + 2 − 9 = −3. That is below zero, so the neuron stays silent."
+    - id: layers-6
+      level: recall
+      body: "For which data is deep learning usually the best choice?"
+      options: ["Recordings of voices", "A table with 200 customers", "A list of exact calculation rules that a person has written"]
+      answer: 0
+      why: "Nobody can write down the patterns in sound, and there are often very many examples."
+    - id: layers-7
+      level: recall
+      body: "Who decides what the detectors in a trained network look for?"
+      options: ["The engineer who builds it", "The training", "The people who use it, through their questions"]
+      answer: 1
+      why: "The weights begin at random and are adjusted until the answers fit the examples."
+    - id: layers-8
+      level: recall
+      body: "What does a network for photos do with the same small detector?"
+      options: ["It uses it once, in the middle of the photo", "It uses it for the first photo only", "It moves it over the whole photo"]
+      answer: 2
+      why: "An edge or an eye can be anywhere. This is called a convolution."
+    - id: layers-9
+      level: diagnose
+      body: "A network with ten layers is no better than one with a single layer. The code multiplies and adds in every layer. What was probably left out?"
+      options: ["The small step in between, such as \"below zero becomes zero\"", "The labels of the examples", "The last layer"]
+      answer: 0
+      why: "Without it, all the layers together can be written as a single one."
+    - id: layers-10
+      level: diagnose
+      body: "A network tells huskies from wolves very well. Then someone sees that it looks only at the snow in the background. Why did nobody notice earlier?"
+      options: ["The network hid its reason", "The weights don't show the reason in a readable way, and the test photos had snow too", "The people who tested it had never seen a wolf"]
+      answer: 1
+      why: "You have to test on purpose, for example with a wolf on grass."
+    - id: layers-11
+      level: design
+      body: "You want to recognise from their sound which machines in a factory need oil. You have 50,000 recordings with labels. What do you try?"
+      options: ["A rule for the loudness", "A person who listens to all of them", "A deep network, compared with a simple rule"]
+      answer: 2
+      why: "Sound, many examples and a rule that is hard to write down: that is where deep learning is strong. The simple rule shows what it adds."
+    - id: layers-12
+      level: design
+      body: "A doctor must be able to check why a system suggests a treatment. There are 15 measurements for each patient. Which do you prefer?"
+      options: ["A simple model whose rules can be read, if it is good enough", "The network with the highest score, whatever its size", "A network, and a language model that thinks of a reason for each result"]
+      answer: 0
+      why: "An invented reason isn't the real one. With 15 measurements, a readable model often does just as well."
+    - id: layers-13
+      level: design
+      body: "Your team wants to train a network with 120 photos from scratch. What do you say?"
+      options: ["Use more layers to make up for it", "That is very few. Look for more photos, or for a network that is already trained", "Copy each photo a thousand times, so that there are 120,000 of them"]
+      answer: 1
+      why: "Copies add nothing new. A network that has already learned edges and shapes from millions of photos needs far fewer of yours."
+    - id: layers-14
+      level: design
+      body: "A network has to run on a small device in a field, with a battery. What matters most in your choice?"
+      options: ["That it has as many layers as possible", "That it was made this year", "How many calculations each answer takes"]
+      answer: 2
+      why: "Every weight costs a multiplication, and so time and power. A smaller network that is nearly as good can be the better one."
+    - id: r-layers-1
+      level: code
+      title: "How large is this network?"
+      body: |
+        How much memory a network needs depends on how many numbers it has to store: its weights and biases.
+
+        Write `count_numbers(sizes)`. The list gives the number of inputs, followed by the number of neurons in each layer: `[9, 6, 1]` means 9 inputs, a layer of 6 neurons and a layer of 1. Every neuron is connected to all the outputs of the layer before it, and has one bias.
+- id: generate
+  name: Making something new
+  part: 4-new-things
+  reminder: |
+    Predictive AI gives a label. Generative AI makes new content, piece by piece, from what usually fits together. The result can be new and make sense, and still be false, because nothing checks the facts. Ask what happens if it makes something up, and who would notice.
+  items:
+    - id: generate-1
+      level: recall
+      body: "What is the difference between predictive and generative AI?"
+      options: ["Predictive AI is always right", "One gives a label or a number, the other makes new content", "Only generative AI learned from examples"]
+      answer: 1
+      why: "Both learn from examples. They differ in what they give back."
+    - id: generate-2
+      level: recall
+      body: "A program looks at a photo of a rash and says \"probably harmless\". Which kind of AI is it?"
+      options: ["Predictive", "Generative", "An agent, because it gives medical advice"]
+      answer: 0
+      why: "It gives one of a few labels. Nothing new is made."
+    - id: generate-3
+      level: recall
+      body: "How does a generator make a text that nobody has written before?"
+      options: ["It translates a text from another language", "It changes some of the words in a text that it has stored", "It adds one fitting piece after the other"]
+      answer: 2
+      why: "Each piece fits what came before. The whole can be new."
+    - id: generate-4
+      level: recall
+      body: "Why does a generator use some chance?"
+      options: ["To hide where it got its ideas", "So that it doesn't always make the same thing", "Because computers can't calculate exactly"]
+      answer: 1
+      why: "It chooses among several pieces that fit."
+    - id: generate-5
+      level: recall
+      body: "A music program makes only songs that are already in its collection. What does it probably look at before the next note?"
+      options: ["At nothing", "At the last note only, which fits with many other songs", "At the whole song so far, which only one example begins with"]
+      answer: 2
+      why: "If a beginning occurred only once, there is only one way to go on: a copy."
+    - id: generate-6
+      level: recall
+      body: "What does it prove when a generated text sounds confident?"
+      options: ["Nothing about whether it is true", "That the facts were in the training text", "That the program has checked it"]
+      answer: 0
+      why: "The tone is learned like everything else."
+    - id: generate-7
+      level: recall
+      body: "How do most of today's picture makers work?"
+      options: ["They put together parts of stored photos", "They begin with noise and clean it up in many steps", "They search the internet for a photo that fits"]
+      answer: 1
+      why: "They are called diffusion models. They learned to remove noise."
+    - id: generate-8
+      level: recall
+      body: "Which of these is made by generative AI?"
+      options: ["A list of the ten songs that were played most often", "A photo that a camera made brighter by a fixed amount", "A voice that reads a text which was never spoken before"]
+      answer: 2
+      why: "The sound is new. The other two follow a fixed calculation."
+    - id: generate-9
+      level: diagnose
+      body: "A travel guide written by a language model recommends a bridge that was taken down years ago. What is the most likely reason?"
+      options: ["Old texts mention it, and nobody checked", "The model prefers old buildings to new ones", "The model misread the map that it was given"]
+      answer: 0
+      why: "The model writes what is likely after its training texts. Whether it is still true needs a check against current data."
+    - id: generate-10
+      level: diagnose
+      body: "A name generator for cafés makes names such as \"xqtr\". What does it probably not look at?"
+      options: ["How long the names should be", "Which letters usually follow each other", "Whether another café has the name already"]
+      answer: 1
+      why: "If each letter is chosen by itself, the letters are right and the word makes no sense."
+    - id: generate-11
+      level: design
+      body: "An app writes birthday poems with a language model. How much checking does it need?"
+      options: ["As much as an app for medicine", "None, because poems can't do any harm", "Little: the user reads the poem before sending it"]
+      answer: 2
+      why: "The user sees every mistake, and most do little harm. Still think of names and hurtful content."
+    - id: generate-12
+      level: design
+      body: "A bank wants letters to customers to be written by a language model. How do you deal with the amounts?"
+      options: ["Code puts the exact amounts in, and checks the finished letter for others", "The model works them out, because it knows how interest works", "The model is told to be especially careful with every number"]
+      answer: 0
+      why: "Exact facts come from the data. The model is good for the words around them."
+    - id: generate-13
+      level: design
+      body: "You want 50 ideas for a product name. The generator gives 50, and 30 of them are the same. What do you do?"
+      options: ["Take the most common one, because it must be the best", "Remove repeats and existing names, and ask for more", "Reduce the chance in the choice of each word"]
+      answer: 1
+      why: "Less chance would make even more repeats. Plain code does the sorting out."
+    - id: generate-14
+      level: design
+      body: "A lawyer uses a chat assistant to find earlier court cases. What must happen before a case is quoted?"
+      options: ["The assistant says how sure it is", "A second question to the same assistant about whether the case exists", "Someone looks up the case in the official records"]
+      answer: 2
+      why: "Courts have already fined lawyers for quoting cases that a chat assistant had made up. Asking the assistant again isn't a check."
+    - id: r-generate-1
+      level: code
+      title: "Fresh ideas or old ones?"
+      body: |
+        A team uses a generator for the names of paint colours. They want to know how fresh its ideas are.
+
+        Write `check_ideas(ideas, known)`. Return `{"new": ..., "different": ...}`, both as shares of all the ideas:
+
+        - `new`: how many of the ideas aren't in `known`
+        - `different`: how many different ideas there are
+
+        Capitals and extra spaces make no difference. If there are no ideas, both are 0.
+- id: agents
+  name: The agent loop and its limits
+  part: 5-agents
+  reminder: |
+    An agent has a goal, tools, a history and a loop. The model says what to do next, your code does it and writes down the result. In a workflow the code fixes the steps. An agent needs a limit, has to notice when it is stuck, and needs a person's yes for steps that cost money or can't be undone.
+  items:
+    - id: agents-1
+      level: recall
+      body: "What makes a program an agent?"
+      options: ["It has a name and a friendly voice", "It chooses its next step from what happened before", "It uses a language model for at least one step"]
+      answer: 1
+      why: "A program with a language model in a fixed order is a workflow."
+    - id: agents-2
+      level: recall
+      body: "Who runs the tools of an agent?"
+      options: ["The model", "The user, after each answer", "Your code"]
+      answer: 2
+      why: "The model only says what it would like to do. Your code decides whether it happens."
+    - id: agents-3
+      level: recall
+      body: "Why does the decider need the history?"
+      options: ["To know what has been tried and what came out", "To report the working hours", "To become better at the next task, by learning from it"]
+      answer: 0
+      why: "Without it, it would suggest the first step again and again."
+    - id: agents-4
+      level: recall
+      body: "When is a workflow better than an agent?"
+      options: ["When the task is large", "When the steps are known beforehand", "When there are more than three tools to choose from"]
+      answer: 1
+      why: "It is cheaper, easier to test, and always does the same."
+    - id: agents-5
+      level: recall
+      body: "What does a limit on the number of steps protect you from?"
+      options: ["From answers that are wrong", "From tools that need a long time for a single step", "From a run that never ends"]
+      answer: 2
+      why: "It costs money with each step. A limit makes the worst case known."
+    - id: agents-6
+      level: recall
+      body: "A tool raises an error. What should the agent's loop do?"
+      options: ["Write the error into the history, so that the next step can react", "Stop the program", "Try again until it works"]
+      answer: 0
+      why: "The decider can only react to what it is told. Trying again forever is a trap of its own."
+    - id: agents-7
+      level: recall
+      body: "Which step of an email assistant should wait for a person's yes?"
+      options: ["Searching for old emails", "Sending the reply", "Writing a draft, which stays in the drafts folder"]
+      answer: 1
+      why: "A sent email can't be taken back. The other two do no harm."
+    - id: agents-8
+      level: recall
+      body: "Each step of an agent is right 9 times in 10. It needs five steps in a row. How often does everything work out?"
+      options: ["In 90% of the runs, as before", "In 45% of the runs, because each step takes away its own part", "In about 59% of the runs"]
+      answer: 2
+      why: "0.9 × 0.9 × 0.9 × 0.9 × 0.9 is about 0.59. Small mistakes add up over many steps."
+    - id: agents-9
+      level: diagnose
+      body: "An agent that orders office supplies reports \"Paper ordered\". The supplier knows nothing about it. Where do you look first?"
+      options: ["At the result of the order step in the history", "At the wording of the goal that the agent was given", "At the supplier's website, to see if paper is sold out"]
+      answer: 0
+      why: "What the agent says isn't proof. The result of the tool shows whether the order succeeded."
+    - id: agents-10
+      level: diagnose
+      body: "A research agent opens the same page 15 times and then stops. What was missing?"
+      options: ["A larger limit, so that it can finish its work", "A check for repeated steps with the same result", "A tool that opens pages faster"]
+      answer: 1
+      why: "It was stuck. A larger limit would only have made it more expensive."
+    - id: agents-11
+      level: design
+      body: "A shop wants a system that sends a delivery notice each time a parcel leaves. What do you build?"
+      options: ["An agent with the goal \"keep customers happy\"", "An agent with a limit of three steps", "A small program: parcel leaves, notice goes out"]
+      answer: 2
+      why: "There is nothing to decide here."
+    - id: agents-12
+      level: design
+      body: "An agent should clean up a folder with 9,000 files. How do you begin safely?"
+      options: ["It writes a list of what it would delete, and a person looks at it", "It deletes files that seem unimportant, at most 100 a day", "It gets the instruction never to delete anything important"]
+      answer: 0
+      why: "Reading and suggesting do no harm. Deleting comes after a yes, and best into a bin that can be emptied later."
+    - id: agents-13
+      level: design
+      body: "You test an agent that plans trips. What do you check for each test case?"
+      options: ["That it takes exactly the steps you had expected", "The result, and that no limit was broken", "That its messages are friendly and free of spelling mistakes"]
+      answer: 1
+      why: "Different ways can lead to a good result. The result and the limits are what counts."
+    - id: agents-14
+      level: design
+      body: "Your agent can search, read and book. You want to know how expensive it can get. What do you add?"
+      options: ["A sentence in the instructions: \"Be economical\"", "A report at the end of each month", "A budget that the loop checks before each step"]
+      answer: 2
+      why: "Only a check before the step can prevent the cost. Afterwards the money is gone."
+    - id: r-agents-1
+      level: code
+      title: "Check the log"
+      body: |
+        An agent worked through the night. In the morning you want to know whether it kept to the rules.
+
+        Write `check_run(steps, allowed, max_cost)`. Each step is a dictionary with `tool` and `cost`. Go through the steps from the first to the last, counted from 1, and return the first problem as a text, exactly in this form:
+
+        - `"step 2: delete_file isn't allowed"` if the tool isn't in `allowed`
+        - `"step 3: over budget"` if all the costs up to and including this step are more than `max_cost`
+
+        If a step has both problems, the tool comes first. Return `None` if everything was in order. Computers round, so allow for a tiny difference.
+- id: choosing
+  name: Choosing the right kind
+  part: 6-choosing
+  reminder: |
+    Start with the simplest way, and go one step up only if you can show that it isn't good enough: plain code, a trained model, a language model, an agent, and a person beside each. The cost has three parts: running it, handling the items, and its mistakes. Look at each group, not only at the average.
+  items:
+    - id: choosing-1
+      level: recall
+      body: "What should you try first for a new task?"
+      options: ["The newest model", "The simplest way that could be good enough", "The way that a well-known competitor uses"]
+      answer: 1
+      why: "It is quick to build, and it shows whether anything stronger is needed."
+    - id: choosing-2
+      level: recall
+      body: "Which three parts make up the cost of an approach?"
+      options: ["Buying, installing and learning it", "Hardware, software and electricity", "Running it, handling the items, and its mistakes"]
+      answer: 2
+      why: "The third part is easily forgotten, and is often the largest."
+    - id: choosing-3
+      level: recall
+      body: "For which task should you always prefer plain code?"
+      options: ["Adding up the items of a bill", "Judging whether a letter is polite", "Finding a title for an article"]
+      answer: 0
+      why: "There is an exact rule for it. A model can only come close."
+    - id: choosing-4
+      level: recall
+      body: "A model is \"82% sure\", and the limit is 90%. What happens in a well-built system?"
+      options: ["It gives the answer with a warning", "A person decides", "It asks the model again, until the model is sure enough"]
+      answer: 1
+      why: "The limit exists to pass unclear cases on. Asking again until the number fits would defeat its purpose."
+    - id: choosing-5
+      level: recall
+      body: "What is drift?"
+      options: ["A model slowly loses its weights", "A program gets slower with each year", "The world changes, and the model no longer fits it"]
+      answer: 2
+      why: "The model stays the same. That is exactly the problem."
+    - id: choosing-6
+      level: recall
+      body: "Why isn't an average enough when you compare two models?"
+      options: ["It can hide a group for which one of them is much worse", "Averages are always too high", "It changes each time you calculate it"]
+      answer: 0
+      why: "Look at languages, regions, devices and other groups separately."
+    - id: choosing-7
+      level: recall
+      body: "What do you need for a trained model that you don't need for a language model?"
+      options: ["A fast connection to the internet", "Labelled examples to learn from", "A person who can judge the results of a test"]
+      answer: 1
+      why: "A language model can often start with an instruction. You need examples for a test in both cases."
+    - id: choosing-8
+      level: recall
+      body: "What belongs in a plan before the first result is known?"
+      options: ["The name of the product", "The size of the model, so that enough computers can be bought", "The number that has to be reached"]
+      answer: 2
+      why: "Once you know the result, it is tempting to call it good enough."
+    - id: choosing-9
+      level: diagnose
+      body: "A company replaced its search for order numbers with a chat assistant. Now it sometimes shows the wrong order. What was the mistake in the choice?"
+      options: ["An exact task was given to a model", "The assistant that they chose was too small", "The order numbers are too long, and should be made shorter"]
+      answer: 0
+      why: "A database finds a number exactly. The assistant may help with the words around it."
+    - id: choosing-10
+      level: diagnose
+      body: "A model for restaurant tips was right in 90% of cases in the spring. In the autumn it is 70%. The code is the same. What do you suspect?"
+      options: ["Someone has secretly changed the model", "New restaurants and new habits that weren't in its examples", "The computer has become less exact over the summer"]
+      answer: 1
+      why: "This is drift. New examples, and measuring again regularly, help."
+    - id: choosing-11
+      level: design
+      body: "A town library gets 12 questions a day by email. Someone suggests a model with its own server for 40 euros a day. What do you say?"
+      options: ["Good, because it will learn from the questions", "Good, if it is right on at least 95% of them", "A person answers 12 emails for less"]
+      answer: 2
+      why: "With few items, the fixed part decides. The sum is quickly done."
+    - id: choosing-12
+      level: design
+      body: "A language model costs 0.02 euros for each message and is right a little more often than rules that cost nothing. When is it worth it?"
+      options: ["When the mistakes it avoids cost more than it does", "Always, because being right comes first", "Never, because rules are free"]
+      answer: 0
+      why: "Compare both sides in euros. A few percent can be worth a lot, or nothing."
+    - id: choosing-13
+      level: design
+      body: "You want to use rules, a trained model and a person together. In which order?"
+      options: ["Person, model, rules", "Rules, model, person", "Model, person, rules, so that the rules can correct the others"]
+      answer: 1
+      why: "The exact and cheap way comes first. Each step passes on what it can't do."
+    - id: choosing-14
+      level: design
+      body: "A demonstration of a new assistant is impressive. What do you ask for before you buy it?"
+      options: ["A second demonstration with other questions of the seller", "A list of its well-known customers", "A test with a hundred real cases of your own"]
+      answer: 2
+      why: "The seller chooses what works. Your own cases, the difficult ones included, show how it would do for you."
+    - id: r-choose-1
+      level: code
+      title: "From how many items on?"
+      body: |
+        A team sorts scanned letters by hand. A program could do it. From how many letters a month on is it worth it?
+
+        Write `worth_it_from(manual_minutes, build_hours, upkeep_hours, months)`:
+
+        - `manual_minutes`: how long one item takes by hand
+        - `build_hours`: the time to build the program, spread evenly over the `months` in which it will be used
+        - `upkeep_hours`: the time it needs **each month** after that
+
+        Return the smallest whole number of items a month for which working by hand takes at least as long as the program. If an item takes no time by hand, return `None`.

@@ -1,6 +1,6 @@
 # Agentic AI Engineer: course website plan
 
-Status: steps 1 to 3 of section 8 (Lesson 1, accounts and spaced reviews, adaptation) are built for the foundation lesson and Lesson 1, and automatically tested. They still need a trial by a real learner.
+Status: steps 1 to 3 of section 8 (Lesson 1, accounts and spaced reviews, adaptation) are built for F1, the short tour *How AI models work* and Lesson 1, and automatically tested. They still need a trial by a real learner.
 
 ## 1. What we are building
 
@@ -23,7 +23,7 @@ A website that takes a working software developer from no AI experience to being
 
 ## 3. Curriculum
 
-This merges your 25-module syllabus into a foundation lesson, six stages and 48 lessons. The skill list and prerequisites are fixed and human-reviewed; AI personalises within them.
+This merges your 25-module syllabus into a foundation lesson, a foundation track of 18 lessons, six stages and 48 lessons. The skill list and prerequisites are fixed and human-reviewed; AI personalises within them.
 
 ### Start here: AI foundations (1 lesson)
 0. How AI models work
@@ -41,9 +41,9 @@ For developers without any knowledge of AI. It assumes some Python, averages and
 
 Each idea follows the same steps: an example from everyday life, a picture to try, a small calculation with real numbers, code to complete, code alone, an optional "Go deeper", and an explanation in the learner's own words. If this works well, Lesson 1 gets the same steps.
 
-#### Proposed: a foundation track of 18 lessons
+#### The foundation track of 18 lessons
 
-Asked for on 2026-12-23. Not started, and the size and first lesson still have to be agreed. The lessons are called F1 to F18, so that Lesson 1 and the lessons after it keep their numbers and everybody keeps their saved work. The live foundation lesson stays as a short tour until the track covers all of it. "Reused" names its sections and tasks.
+Asked for on 2026-12-23. F1 was agreed at 10 hours on the same day and is built first, so that it can be tried before the others follow. The course goes from F1 to F18, then the short tour, then Lesson 1. The lessons are called F1 to F18, so that Lesson 1 and the lessons after it keep their numbers and everybody keeps their saved work. The live foundation lesson stays as a short tour until the track covers all of it. "Reused" names its sections and tasks.
 
 | # | Lesson | Reused from the live lesson | New |
 |---|---|---|---|
@@ -65,6 +65,19 @@ Asked for on 2026-12-23. Not started, and the size and first lesson still have t
 | F16 | Using a model from an application | Nothing | All of it: requests, streaming, structured answers, errors, latency |
 | F17 | Evaluating an AI feature | "Measure it honestly" in the projects | Test sets, repeated runs, a simple baseline |
 | F18 | Privacy and responsible use | Nothing | All of it |
+
+##### F1: Understanding AI (10 hours)
+
+| Section | What learners build | What they understand |
+|---|---|---|
+| Clever without learning | A front desk made of rules, and a game player that can't be beaten | AI is the wide word; what rules can and can't do |
+| Machine learning finds the rule | A program that finds its own line, and an honest report on a fraud model | Examples, labels, baselines, two kinds of mistake |
+| Deep learning builds in layers | A small neural network | What layers add, and why nobody can read the reasons |
+| Generative AI makes something new | A picture maker, and a check for invented numbers | Why a result can be new, fitting and false |
+| Agents choose the next step | The agent loop with limits and a person's yes | Workflow or agent, and who is allowed to do what |
+| Choose the simplest thing that works | A cost comparison, and a chain of rule, model and person | When plain code is better |
+
+Projects: a hotel's front desk (guided), a watch for water pumps (alone) or for cooling lorries (reserve). There are no real models in it. The parts that stand in for one say so.
 
 F8 and F9 are swapped compared with the request, because an embedding belongs to a token.
 

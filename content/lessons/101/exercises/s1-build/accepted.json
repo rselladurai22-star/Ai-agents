@@ -1,0 +1,7 @@
+[
+ {
+  "name": "without a list",
+  "find": "if any(word in words for word in keywords):",
+  "replace": "if set(keywords) & set(words):"
+ }
+]

@@ -1,0 +1,37 @@
+[
+ {
+  "name": "gives up at once",
+  "find": "history.count(entry) == 3",
+  "replace": "history.count(entry) == 1"
+ },
+ {
+  "name": "the result isn't compared",
+  "find": "if history.count(entry) == 3:",
+  "replace": "if sum(h[\"input\"] == entry[\"input\"] and h[\"action\"] == entry[\"action\"] for h in history) == 3:"
+ },
+ {
+  "name": "the same action is enough",
+  "find": "if history.count(entry) == 3:",
+  "replace": "if sum(h[\"action\"] == entry[\"action\"] for h in history) == 3:"
+ },
+ {
+  "name": "only steps in a row",
+  "find": "if history.count(entry) == 3:",
+  "replace": "if history[-3:] == [entry] * 3:"
+ },
+ {
+  "name": "a failure ends the program",
+  "find": "            result = f\"error: {type(problem).__name__}\"",
+  "replace": "            raise"
+ },
+ {
+  "name": "a failure is hidden",
+  "find": "result = f\"error: {type(problem).__name__}\"",
+  "replace": "result = \"nothing\""
+ },
+ {
+  "name": "says that it is done",
+  "find": "return {\"done\": False, \"why\": \"stuck\"",
+  "replace": "return {\"done\": True, \"why\": \"stuck\""
+ }
+]
