@@ -5,8 +5,9 @@ import { passedEvaluation } from "@/lib/learning";
 import { getProgress, getSkills, record, saveAttempt, saveDrafts, setExam, useProgress } from "@/lib/progress";
 import { SetupError, runTests } from "@/lib/runner";
 import { WEIGHTS, finish as total, grade } from "@/lib/scoring";
+import type { ExamState } from "@/lib/stored";
 import type { Lesson, TestResult } from "@/lib/types";
-import type { LessonOutline } from "@/lib/status";
+import { type LessonOutline, lessonName, practiseAfter } from "@/lib/status";
 import { CodeStep } from "./CodeStep";
 import { LessonAdvice } from "./AdviceList";
 import { Html } from "./Html";
@@ -17,11 +18,12 @@ const PARTS = [
   { key: "build", name: "Build" }, { key: "debug", name: "Diagnose" }, { key: "explain", name: "Explain" }, { key: "quiz", name: "Questions" },
 ] as const;
 
-export function Evaluation({ lesson, outline, evaluation, base }: { lesson: number; outline: LessonOutline; evaluation: Lesson["evaluation"]; base: string }) {
+export function Evaluation({ lesson, outline, evaluation, base, nextLesson }: { /** The number of the lesson after this one, if it is ready. */ nextLesson?: number; lesson: number; outline: LessonOutline; evaluation: Lesson["evaluation"]; base: string }) {
   const p = useProgress();
   const exam = p?.exam?.lesson === lesson ? p.exam : null;
   const evals = p?.evals.filter((e) => e.lesson === lesson) ?? [];
   const version = evaluation.versions.find((v) => v.id === exam?.version);
+  const elsewhere = (e: ExamState | null | undefined) => (e && e.lesson !== lesson ? e : null), other = elsewhere(p?.exam);
   const [now, setNow] = useState(0);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
@@ -73,6 +75,8 @@ export function Evaluation({ lesson, outline, evaluation, base }: { lesson: numb
   if (!p) return <p className="note">Loading…</p>;
 
   function start() {
+    // One evaluation at a time. Another tab may have started one since this page was drawn.
+    if (elsewhere(getProgress().exam)) return;
     const last = evals.at(-1)?.version;
     const i = evaluation.versions.findIndex((v) => v.id === last);
     const v = evaluation.versions[(i + 1) % evaluation.versions.length];
@@ -99,7 +103,7 @@ export function Evaluation({ lesson, outline, evaluation, base }: { lesson: numb
   // 1. Before starting, or looking at the last result
   if (!exam || !version) {
     const last = evals.at(-1);
-    const passed = passedEvaluation(p, lesson);
+    const passed = passedEvaluation(p, lesson), practise = practiseAfter(outline, last?.version ?? "");
     const skill = (id: string) => getSkills().find((k) => k.id === id);
     const link = (id: string) => { const k = skill(id); return k && <Link href={k.href}>{k.name}</Link>; };
     return (
@@ -112,24 +116,29 @@ export function Evaluation({ lesson, outline, evaluation, base }: { lesson: numb
               <thead><tr><th>Part</th><th>Weight</th><th>Score</th><th>Practise next</th></tr></thead>
               <tbody>{PARTS.map((x) => (
                 <tr key={x.key}><td>{x.name}</td><td>{pct(WEIGHTS[x.key])}</td><td>{pct(last[x.key])}</td>
-                  <td>{Math.round(last[x.key] * 100) >= 80 ? "Nothing needed" : x.key === "quiz" ? (last.missed?.length ? "See the questions below" : <Link href={`${base}/practice`}>Practice set</Link>) : link(outline.practise[x.key])}</td></tr>
+                  <td>{Math.round(last[x.key] * 100) >= 80 ? "Nothing needed" : x.key === "quiz" ? (last.missed?.length ? "See the questions below" : <Link href={`${base}/practice`}>Practice set</Link>) : link(practise[x.key])}</td></tr>
               ))}</tbody>
             </table></div>
-            {!last.access && outline.practise.privacy && <p className="bad">A test that keeps one person’s data private failed. That has to pass, whatever the total. Practise it in {link(outline.practise.privacy)}.</p>}
+            {!last.access && practise.privacy && <p className="bad">A test that keeps one person’s data private failed. That has to pass, whatever the total. Practise it in {link(practise.privacy)}.</p>}
             {last.cause === false && <p>You didn’t name the right cause of the bug. That is 30% of “Diagnose”. The <Link href={`${base}/debug`}>debug lab</Link> has three more to find.</p>}
             {!!last.missed?.length && <><p>Questions you missed were about:</p><ul>{last.missed.map((m) => <li key={m.topic}>{m.topic}: {link(m.skill)}</li>)}</ul></>}
             {last.failed.length > 0 && <><p>Tests that failed:</p><ul>{last.failed.map((f, i) => <li key={i}>{f}</li>)}</ul></>}
+            {passed && nextLesson !== undefined && <p><Link className="button primary" href={`/lessons/${nextLesson}`}>Go on to {lessonName(nextLesson)}</Link></p>}
           </section>
         )}
         {last && !passed && <LessonAdvice lesson={outline} title="Before you try again" />}
         <h2>{last ? "Take the other version" : "Before you start"}</h2>
+        {other && <div className="panel">
+          <p><b>The {lessonName(other.lesson)} evaluation is {other.submitted ? "waiting for your marks" : "still open"}.</b> Finish it first. Only one evaluation can be open at a time, so that no answers get lost.</p>
+          <Link className="button primary" href={`/lessons/${other.lesson}/evaluation`}>Go to that evaluation</Link>
+        </div>}
         <ul>
           <li>You have {evaluation.minutes} minutes. The clock keeps running if you leave the page, and your work is submitted when time runs out.</li>
           <li>There are no hints, and the tests stay hidden until you submit. You can run your code as often as you like.</li>
           <li>To pass you need 80% overall, and at least 60% in every part{outline.practise.privacy && ", with every privacy test passing"}.</li>
           <li>You mark the two explanations yourself against a list of points. Be strict: nobody else sees them.</li>
         </ul>
-        <button className="primary" onClick={start}>{last ? "Start the other version" : "Start the evaluation"}</button>
+        <button className={passed || other ? "" : "primary"} disabled={!!other} onClick={start}>{last ? "Start the other version" : "Start the evaluation"}</button>
       </>
     );
   }

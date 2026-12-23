@@ -65,7 +65,7 @@ steps:
 
       > similarity = 0.74 ÷ (0.906 × 0.825) = **0.99**
 
-      The result is called **cosine similarity**. 1 means the same direction, and 0 means nothing in common. For cat and train it is 0.01.
+      The result is called **cosine similarity**. 1 means the same direction, and 0 means nothing in common. For cat and train it is 0.01. Our lists have no negative numbers. Real ones do, so a similarity can also be below 0, down to -1.
   - kind: code
     phase: Build it
     id: s5-build
@@ -96,7 +96,7 @@ steps:
     hints:
       - "Which of the two steps from the reading is missing?"
       - "Divide by `math.sqrt(dot(a, a)) * math.sqrt(dot(b, b))`."
-      - "For an empty page that product is 0. Return 0 as the similarity in that case."
+      - "For an empty page that product is 0. Return -2 in that case, which is below every possible similarity."
   - kind: predict
     id: s5-p2
     phase: Start with a guess
@@ -132,7 +132,8 @@ steps:
       | bank | 1 | 1 |
       | river | 0 | 3 |
       | money | 3 | 0 |
-      | she, sat, on, the | 0 | 0 |
+      | paid | 2 | 0 |
+      | she, sat, on, into, the | 0 | 0 |
 
       "Bank" alone is undecided: 1 and 1. Now it looks around in "she sat on the river bank":
 
@@ -151,13 +152,14 @@ steps:
   - kind: code
     phase: Build it
     id: s5-attend
+    fillFirst: true
     title: One attention step
     body: |
       Write `attend(word, sentence, meaning)`. `dot` and `softmax` are given. Follow the same three steps: score, share, mix.
 
       It returns two things: the shares, called **weights** here, one for each word in the sentence, and the mixed numbers.
 
-      This is the hardest function in the lesson, and it is only four lines long. The partly written version is a good place to start.
+      This is the hardest function in the lesson, and it is only four lines long. If it looks too hard, start from the partly written version. The task then counts as completed with help, and from tomorrow you can do it alone.
     hints:
       - "First look up the numbers of every word: `numbers = [meaning.get(w, [0, 0]) for w in sentence]`."
       - "The scores are `[dot(meaning.get(word, [0, 0]), n) for n in numbers]`, and `softmax(scores)` gives the weights."
@@ -172,7 +174,7 @@ steps:
       |---|---|
       | 2 or 3 numbers for each word | Thousands for each token |
       | Numbers chosen by us | Numbers learned in training |
-      | One word looks around | Every token looks around at once |
+      | One word looks around | Every token looks around at once. In a model that writes, each one sees only itself and the tokens **before** it |
       | One way of looking | Many at once, called **heads**. In one, a verb may look for its subject. In another, "it" may look for the thing it stands for |
       | One step | Many steps on top of each other, called **layers** |
 
@@ -198,7 +200,7 @@ steps:
       - the **key**: what can others find in me?
       - the **value**: what do I pass on if someone picks me?
 
-      The score is the dot product of one token's query with another's key, divided by the square root of the list's length to keep the numbers in a good range. The mix is made from the values. That separation lets "it" look for a noun without being one.
+      The score is the dot product of one token's query with another's key, divided by the square root of how many numbers are in the list, to keep the numbers in a good range. The mix is made from the values. That separation lets "it" look for a noun without being one.
 
       Two more parts complete a layer. A small network of learned numbers works on each token after it has looked around. And because the mix ignores the order of the words, information about **position** is added, so that "dog bites man" and "man bites dog" differ.
 
@@ -213,10 +215,10 @@ steps:
   - kind: quiz
     id: s5-q2
     phase: Section check
-    body: "In \"The trophy didn't fit in the suitcase because it was too big\", what does attention make possible for the token \"it\"?"
+    body: "In \"The trophy was too big for the suitcase, so they carried it by hand\", what does attention make possible for the token \"it\"?"
     options: ["It can take in information from \"trophy\", also from a distance", "It can be left out, because it carries no meaning of its own", "It can be looked up in a grammar table"]
     answer: 0
-    why: "Each token weighs all the tokens it can see, near or far. The numbers of \"it\" can take over a lot from \"trophy\", which fits \"too big\"."
+    why: "Each token weighs all the tokens it can see, near or far. The numbers of \"it\" can take over a lot from \"trophy\", although nine words stand between them."
   - kind: code
     phase: Section check
     id: s5-check

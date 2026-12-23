@@ -5,6 +5,8 @@ export type Code = {
   support: { name: string; source: string }[]; hints: string[]; stuck?: string; optional?: boolean;
   /** The solution with its important pieces left blank. */
   guided?: string;
+  /** Offer that version from the start, and not only after checks that don't pass. */
+  fillFirst?: boolean;
   /** The project in small steps, each with the tests that finish it. */
   milestones?: Milestone[];
   /** The key of the project that this one can stand in for. */
@@ -34,7 +36,7 @@ export type SkillContent = { id: string; name: string; reminder: string; href: s
 export type Part = { slug: string; skill?: string; title: string; label: string; minutes: number; summary: string; steps: Step[] };
 /** Practice offered only to learners who need it. */
 export type Extra = { skill: string; name: string; slug: string; partSlug: string; needs: string[]; again: Step[]; understand: Step[] };
-export type Exam = { id: string; build: Code; debug: Code; cause: Choice; explain: Explain[]; quiz: Choice[] };
+export type Exam = { id: string; /** Where this version differs from the lesson's own list. */ practise?: Partial<Practise>; build: Code; debug: Code; cause: Choice; explain: Explain[]; quiz: Choice[] };
 /** The skill to practise after a weak part of the evaluation, or a failed privacy test. */
 export type Practise = Record<"build" | "debug" | "explain", string> & {
   /** Left out when a lesson has no private data to protect. */

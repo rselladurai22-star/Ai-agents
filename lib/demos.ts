@@ -11,7 +11,7 @@ export const averageMiss = (w: number) => sum(PAST.map(([km, minutes]) => Math.a
 export const trainingStep = (w: number, rate: number) => w + rate * sum(PAST.map(([km, minutes]) => (minutes - w * km) * km)) / PAST.length;
 
 // ---------- tokens ----------
-const PIECES = [" the", " is", " straw", "straw", "berry", " token", "token", "izer", "ization", " un", "un", "believ", "able", "ing", " order", "order", " my", "my", "Where", "where", " in", " many", "how", "How", " letters", "ed", "er", " a", " and", " of", " to", " cat", "cat", "s "];
+export const PIECES = ["the", " the", " is", " straw", "straw", "berry", " token", "token", "izer", "ization", " un", "un", "believ", "able", "ing", " order", "order", " my", "my", "Where", "where", " in", " many", "how", "How", " letters", "ed", "er", " a", " and", " of", " to", " cat", "cat", "s "];
 /** Cuts text into the longest known pieces, and single characters where nothing is known. */
 export function pieces(text: string): string[] {
   const out: string[] = [];

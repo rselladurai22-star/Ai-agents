@@ -14,5 +14,6 @@ const partOutlines = (lesson: Lesson): PartOutline[] =>
 /** The small part of a lesson that navigation and progress need. */
 export const lessonOutline = (l: Lesson): LessonOutline => ({
   number: l.number, title: l.title, parts: partOutlines(l), evalMinutes: l.evaluation.minutes, practise: l.evaluation.practise,
+  practiseIn: Object.fromEntries(l.evaluation.versions.flatMap((v) => (v.practise ? [[v.id, v.practise]] : []))),
   projects: l.parts.flatMap((p) => p.steps).filter((s) => s.dimension === "transfer").map((s) => s.key),
 });

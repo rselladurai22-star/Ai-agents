@@ -1,0 +1,47 @@
+// Which lesson Today carries on with. The rules are in lib/status.ts.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { getOutlines, getSkills } from "../lib/course.ts";
+import { type LearningEvent, type NewEvent, replay } from "../lib/learning.ts";
+import { currentLesson, lessonStatus, practiseAfter } from "../lib/status.ts";
+import type { EvalScore } from "../lib/types.ts";
+
+const lessons = getOutlines(), skills = getSkills();
+const state = (...events: NewEvent[]) => replay(events.map((e, i): LearningEvent => ({ id: String(i), at: i, day: "2027-03-01", ...e })), skills);
+const step = (key: string): NewEvent => ({ type: "answer", key, ok: true, picked: 0 });
+const score = (lesson: number, passed: boolean): NewEvent => ({ type: "eval", score: { lesson, version: "A", at: 0, build: 1, debug: 1, explain: 1, quiz: 1, access: true, total: 1, passed, failed: [] } satisfies EvalScore });
+const all = (lesson: number): NewEvent[] => [...lessons.find((l) => l.number === lesson)!.parts.flatMap((p) => p.steps.filter((s) => s.counts).map((s): NewEvent => ({ type: "check", key: s.key, ok: true }))), score(lesson, true)];
+const current = (p: Parameters<typeof currentLesson>[0]) => currentLesson(p, lessons)?.number;
+
+test("someone new begins with the foundation lesson", () => assert.equal(current(state()), 0));
+test("an unfinished lesson that was started comes first", () => {
+  assert.equal(current(state(step("1:1-cannot-know-0"))), 1);
+  assert.equal(current(state(step("0:s1-p"))), 0);
+});
+test("of two that were started, the one with the latest work", () => {
+  assert.equal(current(state(step("0:s1-p"), step("1:1-cannot-know-0"))), 1);
+  assert.equal(current(state(step("1:1-cannot-know-0"), step("0:s1-p"))), 0);
+  assert.equal(current(state(step("0:s1-p"), step("1:1-cannot-know-0"), score(0, false))), 0);
+});
+test("after a finished lesson, the next one", () => {
+  assert.equal(current(state(...all(0))), 1);
+  assert.equal(current(state(...all(0), ...all(1))), undefined);
+});
+test("an untouched foundation lesson isn't suggested to someone who began later", () => {
+  assert.equal(current(state(...all(1))), undefined);
+  assert.equal(current(state(step("0:s1-p"), ...all(1))), 0);
+});
+test("an evaluation, one that is open, or saved code is a start as well", () => {
+  assert.equal(current(state(score(1, false))), 1);
+  assert.equal(current({ ...state(), drafts: { "1:s1-build": "x = 1" } }), 1);
+  assert.equal(current({ ...state(), exam: { lesson: 1 } }), 1);
+  const one = lessons.find((l) => l.number === 1)!;
+  assert.equal(lessonStatus({ ...state(), drafts: { "1:s1-build": "x = 1" } }, one).name, "Learning");
+  assert.equal(lessonStatus(state(), one).name, "Not started");
+});
+test("a version of the evaluation can lead to a skill of its own", () => {
+  const zero = lessons.find((l) => l.number === 0)!;
+  assert.equal(practiseAfter(zero, "A").explain, "0:context");
+  assert.equal(practiseAfter(zero, "B").explain, "0:prediction");
+  assert.equal(practiseAfter(zero, "B").debug, "0:sampling");
+});

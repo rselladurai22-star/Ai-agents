@@ -1,5 +1,10 @@
 [
  {
+  "name": "forgets to count the last step",
+  "find": "return w, step + 1",
+  "replace": "return w, step"
+ },
+ {
   "name": "stops at once when going down",
   "find": "abs(rate * nudge)",
   "replace": "rate * nudge"

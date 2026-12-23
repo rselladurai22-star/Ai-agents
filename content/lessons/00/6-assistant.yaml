@@ -54,7 +54,9 @@ steps:
       assistant:
       ```
 
-      The model continues after the last line, and the most likely continuation is a reply. Real models use special tokens to mark who is speaking, but the principle is the same. The three speakers are called **roles**: `system` holds the instructions, `user` is the person, and `assistant` is the model.
+      Everything that is sent to the model is called the **prompt**. The model continues after the last line, and the most likely continuation is a reply. Real models use special tokens to mark who is speaking, but the principle is the same. The three speakers are called **roles**: `system` holds the instructions, `user` is the person, and `assistant` is the model.
+
+      Some APIs take the instructions as a first message, as here. Others, such as the one in Lesson 1, have a separate field for them.
 
       ### The secret of its memory
 
@@ -65,13 +67,15 @@ steps:
       ### Room in the script is limited
 
       The amount of text that a model can handle at once is its **context window**. It is measured in tokens, and it has to hold everything: the instructions, the conversation, any documents, and the reply that is about to be written. When a chat gets too long, something has to go.
+
+      In practice you take off the space for the longest reply first. What is left is the room for what you send. In the rest of this section, every limit means that room.
   - kind: try
     phase: See it
     title: Make it forget
     body: |
-      Six messages need 80 tokens. The program keeps the newest ones that fit.
+      Six messages need 80 tokens. The counts are round numbers, to keep the sums easy. The slider sets the room for what you send, with the space for the reply already taken off. The program keeps the newest messages that fit.
 
-      1. Make the window smaller, one step at a time. What gets lost first?
+      1. Make the room smaller, one step at a time. What gets lost first?
       2. At which size does the nut allergy disappear? What could happen in a real recipe app?
       3. Switch on **Always keep the instructions**. What is the price of that?
     demo: window
@@ -79,6 +83,8 @@ steps:
     phase: By hand
     title: What fits in 30 tokens?
     body: |
+      These are the same six messages, with the same round counts.
+
       | Message | Tokens |
       |---|---|
       | instructions: Always answer in French. | 10 |
@@ -96,14 +102,14 @@ steps:
 
       So the model sees two messages. It doesn't know about the nuts. It also doesn't know that it should answer in French.
 
-      Why stop at the first message that doesn't fit, instead of looking for a smaller one further back? Because a conversation with holes in it is confusing: you would send answers without their questions.
+      Why stop at the first message that doesn't fit, instead of looking for a smaller one further back? Because a conversation with holes in it is confusing: you would send answers without their questions. Our two messages still begin with an answer whose question is gone. You will repair that in "Break it".
   - kind: code
     phase: Build it
     id: s6-build
     title: Write the script, and make it fit
     body: |
       - `to_script(messages)` writes the chat as one text, with a line for each message. It ends with a line that says only `assistant:`, which is where the model takes over.
-      - `newest_that_fit(messages, limit, count)` goes backwards from the newest message and keeps what fits. It returns the messages in their **original** order.
+      - `newest_that_fit(messages, limit, count)` goes backwards from the newest message and keeps what fits. `limit` is the room for what you send. The space for the reply is already taken off. It returns the messages in their **original** order.
 
       As in Section 2, `count` is a function that gives the number of tokens. To keep things simple, we count only the contents and not the roles.
     hints:
@@ -124,16 +130,17 @@ steps:
 
       Repair `prepare`:
 
+      - `limit` is the room for what you send. The space for the reply is already taken off.
       - The instructions are always sent, and they take up room too.
       - Leave out the oldest messages until the rest fits.
       - After that, the chat must not begin with an answer whose question is gone.
-      - If even the newest message doesn't fit, raise a `ValueError`. Sending a request without the question would be worse.
+      - If the instructions and the newest message don't both fit, raise a `ValueError`. Sending a request without the question would be worse.
 
       Don't change the list that you are given. The caller still needs the whole chat.
     hints:
       - "Work out the room for the chat first: `room = limit - count(system)`."
-      - "Work on a copy, `kept = list(messages)`, and remove from the front while it needs more than `room`."
-      - "Then remove from the front while `kept[0][\"role\"] == \"assistant\"`. If there were messages and `kept` is now empty, raise the error. Put the instructions in front at the very end."
+      - "Work on a copy, `kept = list(messages)`, and remove from the front while `kept` holds something and needs more than `room`."
+      - "Then remove from the front while `kept[0][\"role\"] == \"assistant\"`. Raise the error if `room` is below 0, or if there were messages and `kept` is now empty. Put the instructions in front at the very end."
   - kind: read
     phase: Why it matters
     title: What you now know about any assistant
@@ -155,7 +162,7 @@ steps:
 
       ### What comes next
 
-      One big gap is left. An assistant can only work with the text it is given. It can't look up an order, check a calendar or send an email. In **Lesson 1** you will change that: you will give a model **tools**, so that it can ask your code for real data. Everything from this lesson will come back there.
+      One big gap is left. An assistant can only work with the text it is given. It can't look up an order, check a calendar or send an email. In **Lesson 1** you will change that: you will give a model **tools**, so that it can ask your code for real data. Tokens, invented answers and the script that is sent again all come back there. Embeddings and searching by meaning have a lesson of their own later.
   - kind: read
     phase: Go deeper
     deeper: true

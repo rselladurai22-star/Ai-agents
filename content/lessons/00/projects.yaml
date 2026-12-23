@@ -21,7 +21,7 @@ steps:
       - write a whole reply, with a temperature
       - score itself on replies that it hasn't learned from
 
-      In `write`, the temperature works a little differently. Our model has shares and no scores. Raising each share to the power `1 / temperature` has the same effect as dividing scores by the temperature. `rng.choices` accepts weights that don't add up to 1.
+      In `write`, the temperature works a little differently. Our model has shares and no scores. Raising each share to the power `1 / temperature` has the same effect as dividing scores by the temperature. Divide each share by the largest one first. Otherwise, at a temperature just above 0, every result is so small that the computer rounds it to 0. `rng.choices` accepts weights that don't add up to 1.
     hints:
       - "TODO 1: a pair of words can't be the key of a dictionary as a list, so use `tuple(words[i - size:i])` for `size` 1 and 2. Skip a size when `i < size`."
       - "TODO 2: a sort key of `(-count, word)` puts large counts first and equal ones in alphabetical order. Divide by the total of **everything** that followed, not only of the three that you show."
@@ -31,8 +31,8 @@ steps:
     id: projects-1
     skills: [learning, prediction]
     phase: "Project A: guided"
-    body: "**Reflect.** Your model finds about 80% of the words in the newer replies among its three suggestions. Is that good? Say what you would compare it with, and name one thing that this number hides."
-    model: "I can only say with something to compare it to. A simple baseline would always suggest the three most common words of all the replies. If that reaches almost as much, my model adds little. The number also hides that the newer replies are very similar to the old ones and very few. For a reply about a new subject it would be much lower."
+    body: "**Reflect.** Your model finds about two thirds of the words in the newer replies among its three suggestions. Is that good? Say what you would compare it with, and name one thing that this number hides."
+    model: "I can only say with something to compare it to. A simple baseline would always suggest the three most common words of all the replies. I tried it, and that finds a little over a third. So my model has learned something. The number also hides that the newer replies are very similar to the old ones and very few. For a reply about a new subject it would be much lower."
     rubric:
       - "Compares it with a simple baseline"
       - "Names something that the number hides, such as few or very similar examples"
@@ -53,7 +53,7 @@ steps:
         tests: [test_common]
       - title: Admit that it doesn't know
         body: "Return the label `None` when no word is known, with a confidence of 0, and when the best average is below `minimum`, with the real confidence."
-        tests: [test_nothing_known, test_unsure]
+        tests: [test_nothing_known, test_unsure, test_minimum]
       - title: Show the reasons
         body: "Go through the known words of the text and keep those with a share above 0 for the given label. Sort by `(-share, word)`."
         tests: [test_reasons]
@@ -102,7 +102,7 @@ steps:
         tests: [test_common]
       - title: Admit that it doesn't know
         body: "Return the label `None` when no word is known, with a confidence of 0, and when the best average is below `minimum`, with the real confidence."
-        tests: [test_nothing_known, test_unsure]
+        tests: [test_nothing_known, test_unsure, test_minimum]
       - title: Show the reasons
         body: "Go through the known words of the text and keep those with a share above 0 for the given label. Sort by `(-share, word)`."
         tests: [test_reasons]

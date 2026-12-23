@@ -29,7 +29,7 @@ versions:
       options: ["The scores of the answers are too close together", "The shares don't add up to 1, so the wrong answers get too much", "The scores are multiplied by the temperature and not divided by it", "The random numbers aren't random enough"]
       answer: 2
     explain:
-      - body: "Your name model makes up \"Minara\", which isn't in the list. Explain how a model can write something that it has never read."
+      - body: "Your name model makes up \"Minora\", which isn't in the list. Explain how a model can write something that it has never read."
         model: "The model doesn't store whole names. It learns how often each letter follows another. When it writes, it picks one letter after another from those shares, so it can join pieces from different names in a new order. Each step is likely, but the whole is new."
         rubric: ["It learned what follows what, not whole names", "It writes one piece at a time", "Pieces from different examples are combined"]
       - body: "The game's makers now want to use a large language model, with a chat in which players design a character together with it. After two hours of chat it forgets the character's age. Explain why, and how the app can prevent it."
@@ -62,6 +62,8 @@ versions:
         options: ["10,000 tokens", "11,500 tokens, because a reply is counted separately", "8,500 tokens"]
         answer: 2
   - id: B
+    # Its second explanation is about invented answers, and not about the window.
+    practise: { explain: prediction }
     build:
       id: eval-b-build
       title: A model that makes playlists

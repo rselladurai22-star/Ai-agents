@@ -176,7 +176,7 @@ steps:
       2. Keep each one, until the shares that you kept add up to **at least** `p`. The word that reaches `p` is kept too.
       3. Rescale what is left, so that it adds up to 1.
 
-      For `{"good": 0.5, "salty": 0.25, "strange": 0.125, "purple": 0.125}` and `p = 0.75`, that leaves "good" with 0.667 and "salty" with 0.333.
+      For `{"good": 0.5, "salty": 0.25, "strange": 0.125, "purple": 0.125}` and `p = 0.75`, that leaves "good" with 0.667 and "salty" with 0.333. Many services call this setting **top-p**.
     hints:
       - "`sorted(options, key=options.get, reverse=True)` gives the words, largest share first."
       - "Add the word to `kept` **before** you check whether `reached >= p`."

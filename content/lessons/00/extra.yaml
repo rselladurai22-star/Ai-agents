@@ -99,7 +99,7 @@
     - kind: quiz
       id: again-tokens-1
       body: "In the code book, \"good morning\" is number 5. A clerk receives 5. What can the clerk **not** simply read from the number?"
-      options: ["Which phrase is meant", "How many times the letter o occurs", "Which page it is on"]
+      options: ["Which phrase is meant", "How many times the letter o occurs", "Whether it is the same phrase as the last 5"]
       answer: 1
       why: "The number stands for the whole phrase. Its letters are hidden, as they are in a token."
     - kind: quiz
@@ -226,7 +226,7 @@
         A bag holds 6 red marbles, 3 blue and 1 green. You take one without looking, note the colour and put it back.
 
         - Usually you get red. Not always.
-        - Ten draws won't give you exactly 6, 3 and 1. A thousand draws come close to 60%, 30% and 10%.
+        - Ten draws often don't give you exactly 6, 3 and 1. A thousand draws come close to 60%, 30% and 10%.
         - Drawing again doesn't change the bag.
 
         **Temperature** changes the bag before you draw. When it is low, most of the marbles are red. At 0, all are red. When it is high, the colours become nearly equal.
@@ -271,12 +271,20 @@
       why: "After \"yes\" the total is 0.2, and after \"no\" it is 0.7. That is the first total above 0.6."
     - kind: quiz
       id: read-sampling-2
-      title: What if you forget to rescale?
+      title: A new number for each word
       body: |
-        Someone keeps only the two best words, with shares of 0.4 and 0.2, and spins the wheel without changing them. What goes wrong?
-      options: ["Nothing: 0.4 is still twice 0.2", "The numbers no longer cover the range from 0 to 1", "The two words change places"]
+        ```python
+        reached = 0
+        for word, share in {"yes": 0.2, "no": 0.5, "maybe": 0.3}.items():
+            reached += share
+            if random.random() < reached:
+                return word
+        ```
+
+        This version takes a new random number in every turn of the loop. What goes wrong?
+      options: ["Nothing, because every one of the numbers is random", "\"maybe\" comes up in fewer than 30% of the tries", "The loop can end without a word"]
       answer: 1
-      why: "Random numbers from 0.6 to 1 now belong to no word. Divide both shares by their total of 0.6."
+      why: "\"maybe\" is reached only if two draws in a row fail: 0.8 × 0.3 = 0.24. Take one random number before the loop. The last total is 1, so some word is always returned."
     - kind: code
       id: x-sampling
       title: "Change it: ask many times"
@@ -315,10 +323,10 @@
       why: "[6, 2] is twice [3, 1]: longer, but in the same direction."
     - kind: quiz
       id: again-meaning-2
-      body: "In \"the mouse ran under the sofa\", which word would \"mouse\" have to listen to most, so that it doesn't end up as a computer mouse?"
-      options: ["\"the\"", "\"under\", because it stands between the two nouns", "\"ran\""]
+      body: "In \"the cat chased the mouse\", which word would \"mouse\" have to listen to most, so that it doesn't end up as a computer mouse?"
+      options: ["\"the\"", "Only \"mouse\" itself, because no other word is closer to it", "\"cat\""]
       answer: 2
-      why: "Computer mice don't run. \"The\" fits everything, and \"under\" would fit both kinds."
+      why: "Cats don't chase computer mice. \"The\" fits everything, and \"mouse\" alone could be either kind."
   understand:
     - kind: quiz
       id: read-meaning-1

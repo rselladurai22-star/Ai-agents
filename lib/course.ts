@@ -31,7 +31,7 @@ const readCode = (lesson: number, c: any): Code => {
     guided: existsSync(join(root, folder(lesson), "exercises", c.id, "guided.py")) ? file("guided") : undefined,
     milestones: c.milestones?.map((m: any) => ({ title: m.title, body: inline(m.body), tests: m.tests })),
     replaces: c.replaces && keyFor(lesson, c.replaces),
-    hints: (c.hints ?? []).map(inline), stuck: c.stuck && block(c.stuck), optional: !!c.optional,
+    hints: (c.hints ?? []).map(inline), stuck: c.stuck && block(c.stuck), optional: !!c.optional, fillFirst: !!c.fillFirst,
   };
 };
 const choice = (c: any): Choice => ({ body: block(c.body), options: c.options.map(inline), answer: c.answer, why: c.why && block(c.why) });
@@ -43,6 +43,9 @@ function dimensionOf(step: any, part: any): Dimension | undefined {
   if (step.kind === "read" || step.kind === "try" || step.kind === "predict") return undefined;
   return step.dimension ?? part.dimension ?? (step.kind === "code" ? "implementation" : "understanding");
 }
+
+/** The number of the lesson after this one, if it is ready. */
+export const lessonAfter = (number: number) => (getLesson(number + 1) ? number + 1 : undefined);
 
 export function getLesson(number: number): Lesson | null {
   const dir = folder(number);
@@ -72,13 +75,14 @@ export function getLesson(number: number): Lesson | null {
     return { skill: x.skill, name: names.get(x.skill).name, slug, partSlug: names.get(x.skill).part, needs: x.needs, again: steps(x.again), understand: steps(x.understand) };
   });
   const ev = yaml(`${dir}/evaluation.yaml`);
+  const practise = (list: Record<string, string>): Partial<Practise> => Object.fromEntries(Object.entries(list).map(([part, skill]) => [part, keyFor(number, skill)]));
   return {
     number: info.number, title: info.title, outcome: info.outcome, skills: info.skills, parts, extra,
     evaluation: {
       minutes: ev.minutes,
-      practise: Object.fromEntries(Object.entries(ev.practise).map(([part, skill]) => [part, keyFor(number, skill as string)])) as Practise,
+      practise: practise(ev.practise) as Practise,
       versions: ev.versions.map((v: any) => ({
-        id: v.id, build: code(v.build), debug: code(v.debug), cause: choice(v.cause), explain: v.explain.map(explain), quiz: v.quiz.map(examChoice(number)),
+        id: v.id, practise: v.practise && practise(v.practise), build: code(v.build), debug: code(v.debug), cause: choice(v.cause), explain: v.explain.map(explain), quiz: v.quiz.map(examChoice(number)),
       })),
     },
   };

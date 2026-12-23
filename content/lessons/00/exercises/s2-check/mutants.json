@@ -13,5 +13,10 @@
   "name": "cuts from the front",
   "find": "words.pop()",
   "replace": "words.pop(0)"
+ },
+ {
+  "name": "skips a word in the middle",
+  "find": "    while words and count(\" \".join(words)) > limit:\n        words.pop()\n    return \" \".join(words)",
+  "replace": "    kept = []\n    for word in words:\n        if count(\" \".join(kept + [word])) <= limit:\n            kept.append(word)\n    return \" \".join(kept)"
  }
 ]

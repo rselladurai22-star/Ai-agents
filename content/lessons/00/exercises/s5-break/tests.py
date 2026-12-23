@@ -27,7 +27,15 @@ def test_length():
     assert got[0] == "short and right", f"Got: {got}"
 
 
+def test_direction():
+    """The length of a list is the square root of its dot product with itself"""
+    got = m.search([1, 0.9], {"one topic": [1, 0], "both topics": [1, 1]})
+    assert got[0] == "both topics", f"[1, 0.9] and [1, 1] point almost the same way, with a similarity of 0.999. For [1, 0] it is 0.74. Adding up the numbers isn't the same as the length. Got: {got}"
+
+
 def test_empty():
     """An empty page, all zeros, comes last and doesn't crash"""
     got = m.search([0.9, 0.2, 0.1], {"empty": [0, 0, 0], **PAGES})
     assert got[-1] == "empty", f"Got: {got}"
+    got = m.search([1, 0], {"empty": [0, 0], "about something else": [0, 1]})
+    assert got[-1] == "empty", f"The other page has a similarity of 0, so an empty page needs a value below every possible one. Got: {got}"

@@ -31,8 +31,8 @@ def suggest(model, typed, how_many=3):
 def write(model, typed, temperature, rng, limit=12):
     """TODO 3 (Section 4). Continue typed until a . ? or !, or for at most limit words.
 
-    At temperature 0, always take the first suggestion. Otherwise choose at random:
-    give each word the weight share ** (1 / temperature), and use rng.choices.
+    At temperature 0, always take the first suggestion. Otherwise choose at random with rng.choices.
+    Give each word the weight (share / best) ** (1 / temperature), where best is the largest share.
     Return the words, joined by spaces.
     """
     ...

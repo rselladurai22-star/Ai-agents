@@ -25,6 +25,11 @@
   "replace": "if r < share"
  },
  {
+  "name": "the border belongs to the wrong word",
+  "find": "if r < reached",
+  "replace": "if r <= reached"
+ },
+ {
   "name": "nothing at the edge",
   "find": "    return word  # the shares",
   "replace": "    return None  # the shares"

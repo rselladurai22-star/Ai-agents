@@ -1,0 +1,7 @@
+[
+ {
+  "name": "sorted by share",
+  "find": "    return {word: power / total for word, power in powers.items()}",
+  "replace": "    return {word: powers[word] / total for word in sorted(powers, key=powers.get)}"
+ }
+]

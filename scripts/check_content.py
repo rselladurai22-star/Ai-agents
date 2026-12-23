@@ -176,11 +176,20 @@ for path in sorted(root.glob("lessons/*/extra.yaml")):
             if s["kind"] == "quiz" and not (0 <= s["answer"] < len(s["options"]) and s.get("why")):
                 bad(s["id"], "needs a valid answer and a reason")
 
+# A score on examples that the model learned from proves nothing, so the two lists of a project must not share one.
+for name, learned, unseen in (("replies", "SENT", "NEWER"), ("tickets", "PRACTICE", "UNSEEN"), ("feedback", "PRACTICE", "UNSEEN")):
+    lists = [{str(x if isinstance(x, str) else x[0]).lower() for x in getattr(__import__(name), which)} for which in (learned, unseen)]
+    for text in lists[0] & lists[1]:
+        bad(name, f"{text!r} is in the list to learn from and in the list to test with")
+
 for path in sorted(root.glob("lessons/*/evaluation.yaml")):
     skills, evaluation = [k["id"] for k in read_yaml(path.parent / "reviews.yaml")], read_yaml(path)
     if sorted(evaluation["practise"]) != ["build", "debug", "explain", *(["privacy"] if "privacy" in evaluation["practise"] else [])] or not set(evaluation["practise"].values()) <= set(skills):
         bad(path.parent.name, "the evaluation must name a skill to practise for each part and for privacy")
     for version in evaluation["versions"]:
+        own = version.get("practise", {})
+        if not set(own) <= set(evaluation["practise"]) or not set(own.values()) <= set(skills):
+            bad(f"{path.parent.name}/{version['id']}", "names a part or a skill to practise that doesn't exist")
         if not all(q.get("topic") and q.get("skill") in skills for q in version["quiz"]):
             bad(f"{path.parent.name}/{version['id']}", "each question needs a topic and a skill")
 

@@ -26,10 +26,10 @@ def test_all():
     assert abs(got.get("milk", 0) - 100) <= 2 and abs(got.get("tea", 0) - 400) <= 2, f"In 1,000 choices: {got}"
 
 
-def test_sum():
-    """What is kept adds up to 1"""
-    total = sum(m.keep_top(DRINKS, 3).values())
-    assert abs(total - 1) < 0.001, f"The shares add up to {total:.2f}, so part of the range from 0 to 1 belongs to no word."
+def test_three():
+    """It also works with three drinks"""
+    got = _counts(3)
+    assert abs(got.get("tea", 0) - 500) <= 2 and abs(got.get("water", 0) - 250) <= 2, f"In 1,000 choices: {got}"
 
 
 def test_unchanged():

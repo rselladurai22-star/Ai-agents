@@ -45,7 +45,7 @@ def write(model, typed, temperature, rng, limit=12):
         if temperature == 0:
             word = options[0][0]
         else:
-            weights = [share ** (1 / temperature) for _, share in options]
+            weights = [(share / options[0][1]) ** (1 / temperature) for _, share in options]
             word = rng.choices([w for w, _ in options], weights)[0]
         words.append(word)
         if word in ".?!":

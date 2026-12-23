@@ -30,8 +30,10 @@ def test_fits():
 
 def test_newest():
     """The newest messages are the ones that stay"""
-    got = m.prepare(RULE, _chat("one", "two", "three", "four", "five"), 7, words)
+    chat = _chat("one", "two", "three", "four", "five")
+    got = m.prepare(RULE, chat, 7, words)
     assert _said(got) == [RULE, "three", "four", "five"], f"The rule needs 4, so there is room for 3 more. Got: {_said(got)}"
+    assert len(chat) == 5, f"The caller's own chat had 5 messages and now has {len(chat)}. Work on a copy."
 
 
 def test_starts_with_user():
@@ -54,3 +56,14 @@ def test_too_long():
     except ValueError:
         return
     assert False, f"The question is missing, and nobody was told. Got: {_said(got)}"
+
+
+def test_no_room():
+    """If even the instructions don't fit, it says so with a ValueError"""
+    try:
+        got = m.prepare(RULE, _chat("one"), 3, words)
+    except ValueError:
+        return
+    except IndexError:
+        assert False, "Your loop goes on when no message is left. Stop it when the list is empty."
+    assert False, f"The rule needs 4 and the limit is 3. Got: {_said(got)}"

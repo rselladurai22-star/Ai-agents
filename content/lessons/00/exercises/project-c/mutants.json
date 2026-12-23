@@ -1,5 +1,25 @@
 [
  {
+  "name": "no minimum by default",
+  "find": "minimum=0.6",
+  "replace": "minimum=0"
+ },
+ {
+  "name": "a minimum of 0.5",
+  "find": "minimum=0.6",
+  "replace": "minimum=0.5"
+ },
+ {
+  "name": "exactly the minimum is refused",
+  "find": "shares[best] >= minimum - 1e-9",
+  "replace": "shares[best] > minimum + 1e-9"
+ },
+ {
+  "name": "shared words shown as reasons",
+  "find": "    return sorted(share, key",
+  "replace": "    share.update({w: 1 for w in words_of(text) if w in words_of(' '.join(t for t in ('the', 'a')))})\n    return sorted(share, key"
+ },
+ {
   "name": "always answers",
   "find": "best if shares[best] >= minimum - 1e-9 else None",
   "replace": "best"

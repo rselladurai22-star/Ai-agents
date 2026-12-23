@@ -35,6 +35,12 @@ def test_money():
     assert mixed[0] > 2 and mixed[1] < 0.3, f"Got: {mixed}"
 
 
+def test_other_word():
+    """It works for any word, not only for 'bank'"""
+    weights, _ = m.attend("river", "the river bank".split(), m.MEANING)
+    assert near(weights[1], 0.997), f"The score of 'river' with itself is 0 * 0 + 3 * 3 = 9, and with 'bank' it is 3. So 'river' gets about 0.997. Got: {[round(w, 3) for w in weights]}"
+
+
 def test_alone():
     """With nothing to look at, it keeps its own numbers"""
     weights, mixed = _attend("bank")

@@ -109,6 +109,12 @@ export function CodeStep({ code, exam, review, other }: { code: Code; exam?: boo
             )}
           </div>
         )}
+        {lesson && code.guided && !codeHelp(progress, code.key) && code.fillFirst && !record.guided && !record.done && !record.retry && (
+          <div className="offer">
+            <p><b>Fill in the gaps first?</b> A partly written version leaves {code.guided.split("___").length - 1} blanks for you. It is recorded as completed with help, and from tomorrow you can do it alone.</p>
+            <button onClick={startGuided}>Start from the partly written version</button>
+          </div>
+        )}
         {lesson && code.guided && codeHelp(progress, code.key) && (
           <div className="offer">
             <p><b>Would a partly written version help?</b> The structure is there, and you fill in the {code.guided.split("___").length - 1} blanks that matter.</p>

@@ -1,0 +1,652 @@
+# Foundation lesson review
+
+**Verdict: FAIL.** 2026-12-23, after round 3, on commit e43937f. Open: 1 critical, 10 major and 37 minor defects. A retest (round 4) follows the fixes.
+
+## Summary
+
+- **48 defects** from 65 findings, after merging duplicates.
+- **Critical:** starting the foundation evaluation deletes a Lesson 1 evaluation that is running (QA-1).
+- **Main pattern:** the exercise tests. Three refuse right answers, one of them in the evaluation. Others pass code that breaks a stated rule, also in the independent project.
+- **Also serious:** Project A breaks the lesson's own rule about test data, Today drops Lesson 1 after one foundation answer, and two tasks recommend help that isn't there yet.
+- **What works:** the explanations are deep and the steps small. The business analyst found no wrong answer key, though one question has a second right option (QA-R3-4). All 87 solutions pass and all 87 starters fail. Lesson 1's content is unchanged, and in QA's browser run all 61 of its steps could be completed.
+
+I reproduced all the findings in this report on my own copy: in Chromium on port 4105, with the project's own test harness in Python, or by reading the exact text. I also ran the unit tests, the content check and the main path in Firefox.
+
+**Not tested:** Safari itself, a screen reader, dark mode, a real PostgreSQL server in this review, and the public site on Render. No real beginner has tried the lesson.
+
+## Defects
+
+"Also" names the findings that were merged.
+
+### Critical (1)
+
+#### QA-1: Starting the foundation evaluation deletes a Lesson 1 evaluation that is running
+
+**Severity:** critical. **Status:** open.
+
+- **Where:** components/Evaluation.tsx, start() and the single exam slot
+- **Steps:** Start the evaluation of Lesson 1 and write an explanation. Open /lessons/0/evaluation and press Start. Go back to /lessons/1/evaluation.
+- **Expected:** The page promises that the work is submitted when time runs out. The first attempt survives, or the learner is stopped or warned.
+- **Actual:** No dialog. Lesson 1 shows "Before you start" again, the answer is no longer in the browser's storage, and no result is recorded.
+- **Cause:** There is one exam slot for the whole site, and start() clears every draft that begins with "exam:".
+- **Proposed fix:** Keep one exam for each lesson and clear only that lesson's drafts. Or refuse to start while another evaluation is open, with a link to it. Add a browser check.
+
+### Major (10)
+
+#### BA-1: One answer in the foundation lesson takes Lesson 1 off Today (also PO-2, AR-1, QA-12)
+
+**Severity:** major. **Status:** open.
+
+- **Where:** lib/status.ts, currentLesson
+- **Steps:** Answer the first prediction in Lesson 1, then the first one in the foundation lesson, then one more in Lesson 1. Open Today after each.
+- **Expected:** Today carries on with the lesson that was worked on last. PLAN section 5 puts unfinished work first, and the foundation is optional.
+- **Actual:** After the foundation answer, Today shows only "Learning from examples", Foundation. More Lesson 1 work doesn't change that.
+- **Cause:** It returns the first started lesson in number order.
+- **Proposed fix:** Among started, unfinished lessons, choose the one with the most recent step (highest order). Add unit tests.
+
+#### PO-1: Two tasks recommend a partly written version that isn't there
+
+**Severity:** major. **Status:** open.
+
+- **Where:** content/lessons/00/1-learning.yaml (s1-build), 5-meaning.yaml (s5-attend); components/CodeStep.tsx
+- **Steps:** Open either task and look for the partly written version. Press Check twice on code that fails.
+- **Expected:** The version can be opened where the text recommends it.
+- **Actual:** The buttons are only Hint, Run, Check and Reset. The version appears after the second failed check, and is then recorded as "completed with help".
+- **Cause:** The text assumes that the version is always offered. The two-check rule in README is accepted, but the text contradicts it.
+- **Proposed fix:** Change both sentences: it is offered after two checks that don't pass, and counts as help. Or offer it from the start on these two tasks, and say how it is recorded.
+
+#### PO-R3-1: Project A tests its model on replies that it learned from (also QA-R3-1)
+
+**Severity:** major. **Status:** open.
+
+- **Where:** content/support/replies.py (NEWER); exercises/project-a/tests.py, test_score; projects.yaml, projects-1
+- **Steps:** Compare NEWER with SENT. Train on SENT and score each newer reply.
+- **Expected:** The brief says "replies that it hasn't learned from". Section 1 and debug ticket 1 teach the same rule.
+- **Actual:** "Thank you for your order." and "We are sorry for the delay." are in both lists and score 100%. The two new replies together score 56%, and the learner is told "about 80%". Nobody mentions the leak.
+- **Cause:** NEWER was never compared with SENT. test_score then demands more than 0.7.
+- **Proposed fix:** Replace the two repeats with new replies. Update the 0.7 limit and "about 80%". Make check:content compare the practice and test lists in content/support.
+
+#### QA-2: Evaluation B refuses a correct repair of the drinks machine
+
+**Severity:** major. **Status:** open.
+
+- **Where:** content/lessons/00/exercises/eval-b-debug/tests.py, test_sum
+- **Steps:** In the starter, add `r = r * sum(options.values())` at the top of pick. Run the tests.
+- **Expected:** It passes. The task asks only that tea comes up twice as often as coffee.
+- **Actual:** 4 of 5. "What is kept adds up to 1" fails, although the drinks come out right.
+- **Cause:** test_sum checks how keep_top works inside, which the task never states.
+- **Proposed fix:** Remove test_sum, or state the rule in the task. Add this repair to accepted.json.
+
+#### QA-3: Project A refuses a reply that keeps the typed capital
+
+**Severity:** major. **Status:** open.
+
+- **Where:** content/lessons/00/exercises/project-a/tests.py, test_write_zero
+- **Steps:** Write `write` with the loop from s3-check: start with the typed text and add words.
+- **Expected:** It passes. "Continue typed" doesn't say that capitals are removed.
+- **Actual:** 11 of 12. The message is only "Got: {'Your order is on its way .'}".
+- **Cause:** The test compares with the exact small-letter text of our solution.
+- **Proposed fix:** Compare without regard to capitals, and show the expected text. Add this version to accepted.json.
+
+#### QA-4: s6-break passes code that destroys the caller's chat
+
+**Severity:** major. **Status:** open.
+
+- **Where:** content/lessons/00/exercises/s6-break/tests.py and mutants.json
+- **Steps:** In the solution use `kept = messages`, and save the newest message first for the empty check.
+- **Expected:** It fails. The task says "Don't change the list that you are given."
+- **Actual:** 6 of 6 pass.
+- **Cause:** Only test_short looks at the original list, and nothing is trimmed there. The listed mistake is caught by accident.
+- **Proposed fix:** In test_newest, check that the chat still has its 5 messages. Add this version to mutants.json.
+
+#### QA-5: s5-break accepts the sum of the numbers in place of the length
+
+**Severity:** major. **Status:** open.
+
+- **Where:** content/lessons/00/exercises/s5-break/tests.py
+- **Steps:** Divide by `sum(a) * sum(b)`.
+- **Expected:** It fails. The missing length is the point of the exercise.
+- **Actual:** 5 of 5 pass. For the question [1, 0.9] this ranks [1, 0] above [1, 1], which is wrong.
+- **Cause:** No test has data where the two give a different order.
+- **Proposed fix:** Test search([1, 0.9], {"one topic": [1, 0], "both topics": [1, 1]}), with "both topics" first. Add the mistake to mutants.json.
+
+#### QA-6: s2-check accepts code that leaves out a word in the middle
+
+**Severity:** major. **Status:** open.
+
+- **Where:** content/lessons/00/exercises/s2-check/tests.py
+- **Steps:** Add each word that still fits, without stopping at the first that doesn't.
+- **Expected:** It fails. The task asks for whole words "from the start of the text".
+- **Actual:** 5 of 5 pass. "I am extraordinarily tired" with a limit of 10 becomes "I am tired".
+- **Cause:** In every test, the words after the first misfit don't fit either.
+- **Proposed fix:** Add that sentence as a test, and the mistake to mutants.json.
+
+#### QA-7: Projects B and C pass without the minimum of 0.6
+
+**Severity:** major. **Status:** open.
+
+- **Where:** content/lessons/00/exercises/project-b/tests.py and project-c/tests.py
+- **Steps:** Change the default to `minimum=0` or 0.5, refuse a confidence equal to the minimum, or let reasons() list words that every label uses.
+- **Expected:** Each fails. Requirements 2, 5 and 6 state these rules, and Project B counts as proof of building alone.
+- **Actual:** All four pass 11 of 11 in both projects. With 0, the model never hands over to a person.
+- **Cause:** test_unsure always passes 0.7. No test uses the default below 0.6, the exact minimum or a shared word in reasons().
+- **Proposed fix:** Add these cases to both projects, and the mistakes to mutants.json.
+
+#### QA-10: s4-build refuses the right shares when their order differs
+
+**Severity:** major. **Status:** open.
+
+- **Where:** content/lessons/00/exercises/s4-build/tests.py, _is
+- **Steps:** Return the right shares sorted by share.
+- **Expected:** It passes. The task never mentions an order.
+- **Actual:** 2 of 5. The message says "Return a dictionary with the same words", and the words are the same.
+- **Cause:** _is compares list(got) with list(SOUP).
+- **Proposed fix:** Look up each share by its word, as s4-break does. Add this version to accepted.json.
+
+### Minor (37)
+
+#### BA-2: The first demo ends with a larger miss than the learner's own best number (also PO-3, QA-11)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/00/1-learning.yaml, first "try" step; components/Demos.tsx, Learning
+- **Steps:** Move the slider to 4.0. Then start again and take 20 small training steps.
+- **Expected:** The program does at least as well, or the text says why not.
+- **Actual:** The slider reaches 0.5. Training passes 0.5 at 4.02, then settles at 4.13 with 0.6. Nothing explains it.
+- **Cause:** Training makes the squared miss small. The demo shows the plain average miss.
+- **Proposed fix:** Explain it where it shows: training gives large misses more weight, so it settles a little beside the smallest average. Or choose trips where both agree.
+
+#### BA-3: Failing "Explain" in version B leads to the wrong skill
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/00/evaluation.yaml, practise
+- **Steps:** Look at a version B result with 0% for Explain.
+- **Expected:** Practice about how a model writes (Section 3), which both questions are about.
+- **Actual:** "Practise 'How a chat remembers'", with a link to extra-context.
+- **Cause:** One practise map serves both versions, and `explain: context` fits only version A.
+- **Proposed fix:** Allow a map for each version, with `explain: prediction` for B.
+
+#### BA-4: The practice after version A gives away the bug in version B
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/00/extra.yaml, read-sampling-2; evaluation.yaml, eval-b-debug
+- **Steps:** Fail Diagnose in version A and follow "Show me". Compare the question there with version B.
+- **Expected:** The second version is unseen.
+- **Actual:** The page uses the same shares, 0.4 and 0.2, and gives the same cause and repair.
+- **Cause:** The two use one example.
+- **Proposed fix:** Give read-sampling-2 a different fault. Changing the numbers alone isn't enough.
+
+#### BA-5: The lesson promises less maths than it uses (also PO-6, AR-7, QA-17)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** app/lessons/[lesson]/page.tsx; content/lessons/00/practice.yaml, p-surprise; docs/PLAN.md
+- **Steps:** Read the first line of /lessons/0. Then look at s4-build, s5-build and p-surprise.
+- **Expected:** A true promise, and an explanation of anything beyond it.
+- **Actual:** "No maths beyond multiplying and averages". Required tasks use powers of e, square roots and math.log2. The logarithm is never explained.
+- **Cause:** The sentence was not compared with the plan or the tasks.
+- **Proposed fix:** Say "averages and square roots; anything else is explained when you need it", in the plan too. Explain log2 in p-surprise: how many times you halve 1 to reach the share.
+
+#### BA-6: "Ten draws won't give you exactly 6, 3 and 1" is false
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/00/extra.yaml, "The bag of marbles"
+- **Steps:** Work out the chance.
+- **Expected:** A true statement.
+- **Actual:** The chance is 10.6%, about one time in nine.
+- **Cause:** "Often don't" was written as "won't".
+- **Proposed fix:** Write "Ten draws often don't give you exactly 6, 3 and 1."
+
+#### BA-7: The token counts in Section 6 are invented, and the text doesn't say so
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/00/6-assistant.yaml, demo and table; lib/demos.ts, CHAT
+- **Steps:** Apply "about four characters for each token" to the six messages.
+- **Expected:** Counts that fit the rule, or a note.
+- **Actual:** The messages have 160 characters, about 40 tokens. The text says 80.
+- **Cause:** Round numbers were chosen for easy sums.
+- **Proposed fix:** Add at the demo and the table: "The counts are round numbers, to keep the sums easy."
+
+#### BA-8: "Length" means two things in Section 5 (also AR-6)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/00/5-meaning.yaml, "Questions, labels and contents"
+- **Steps:** Compare it with "How close are two meanings?".
+- **Expected:** Attention divides by the square root of how many numbers are in the list.
+- **Actual:** "The square root of the list's length", after length was defined as the square root of a list's dot product with itself. With that meaning the formula is wrong.
+- **Cause:** One word for two quantities.
+- **Proposed fix:** Write "the square root of how many numbers are in the list".
+
+#### BA-9: Negative similarity is never mentioned
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/00/5-meaning.yaml, "How close are two meanings?"
+- **Steps:** Work out the similarity of [1, 0] and [-1, 0].
+- **Expected:** The text says that values below 0 are possible.
+- **Actual:** It gives only 1 and 0. The result is -1.
+- **Cause:** The lesson's lists hold no negative numbers, and it doesn't say so.
+- **Proposed fix:** Add: "Our lists have no negative numbers. Real ones do, so a similarity can also be below 0, down to -1."
+
+#### BA-10: The attention demo uses numbers for "paid" that the table leaves out
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/00/5-meaning.yaml, table in "Attention is looking around"
+- **Steps:** Choose "she paid money into the bank" and check it against the table.
+- **Expected:** Every word's numbers are in the table.
+- **Actual:** "paid" gets 20%, and has no row. Its [2, 0] appears first in the next task.
+- **Cause:** The table was written for the river sentence.
+- **Proposed fix:** Add the row "paid | 2 | 0", and "into" to the row of zeros.
+
+#### BA-R3-1: Lesson 1 rejects the message format from Section 6, and neither lesson says that APIs differ
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/00/6-assistant.yaml, "A chat is one long text"; content/lessons/01/1-cannot-know.yaml, first request
+- **Steps:** Send Lesson 1's model a list that begins with a `system` message, as built in s6-check.
+- **Expected:** One of the lessons explains the difference.
+- **Actual:** "BadRequest messages: the first message must have role 'user'". The separate `system` field works.
+- **Cause:** The two lessons follow two kinds of API and were never compared.
+- **Proposed fix:** In Section 6 add: "Some APIs take the instructions as a first message, as here. Others, such as the one in Lesson 1, have a separate field." Add one line at Lesson 1's first request.
+
+#### BA-R3-2: The 30-token example keeps an answer without its question
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/00/6-assistant.yaml, "What fits in 30 tokens?"
+- **Steps:** See which two messages are kept, then read the last paragraph.
+- **Expected:** The example follows its reason, or admits the gap.
+- **Actual:** The soup reply is kept without "Suggest a soup." The next paragraph warns against "answers without their questions".
+- **Cause:** The reason covers a gap in the middle, but not one at the start.
+- **Proposed fix:** Add: "Our two messages still begin with an answer whose question is gone. You will repair that in Break it."
+
+#### BA-R3-3: The attention text and two questions ignore that a writing model sees only earlier tokens (also PO-R3-5, AR-R3-3)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/00/5-meaning.yaml, transformer table and s5-q2; extra.yaml, again-meaning-2
+- **Steps:** Read the table row "Every token looks around at once", answer both questions, then open "Questions, labels and contents".
+- **Expected:** The required text and the questions agree with the optional text.
+- **Actual:** In again-meaning-2, "mouse" must listen to "ran", which comes later. The reason in s5-q2 leans on "too big", also later. The limit is stated only in the optional part.
+- **Cause:** The questions suit a model that reads both ways.
+- **Proposed fix:** Put the limit in the table. Move the clue in front in both sentences, such as "the cat chased the mouse".
+
+#### BA-R3-4: Passing the foundation lesson leads nowhere (also PO-R3-2, QA-R3-2)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** components/Evaluation.tsx; components/Overview.tsx
+- **Steps:** Finish and pass the foundation lesson. Open its evaluation page and its overview.
+- **Expected:** A button to Lesson 1.
+- **Actual:** The evaluation page has no links and offers only the other version. The overview's main button is "Go to the evaluation". Only Today, Progress or the home page lead on.
+- **Cause:** Both were built when there was one lesson.
+- **Proposed fix:** After a pass, make "Go on to Lesson 1" the main button on both pages, when a next lesson exists.
+
+#### BA-R3-5: "Why does one capital letter change so much?" is never answered (also AR-R3-4)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/00/2-tokens.yaml, "Watch text fall into pieces"
+- **Steps:** Change strawberry to Strawberry, then look for the reason.
+- **Expected:** The next text gives it.
+- **Actual:** The demo goes from 2 tokens to 6. The only mention of capitals is the question.
+- **Cause:** "Try" steps have no answer, and the next step doesn't pick it up.
+- **Proposed fix:** Begin "Where do the pieces come from?" with: "To a tokenizer, `S` and `s` are different characters. Our list has `straw` but no `Straw`, so that part falls apart."
+
+#### PO-4: The token demo contradicts the table above it (also AR-8, QA-16)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** lib/demos.ts, PIECES; content/lessons/00/2-tokens.yaml
+- **Steps:** Type "the order", then "the unbelievable order".
+- **Expected:** "the" and " order", 2 tokens, as in the table.
+- **Actual:** t, h, e and " order", 4 tokens.
+- **Cause:** PIECES has " the" but not "the".
+- **Proposed fix:** Add "the". Show PIECES.length in the note instead of 34. Test the three table rows in tests/demos.test.ts.
+
+#### PO-5: Small tables are cut off on phones, and one also at 1280 pixels
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** app/globals.css, table min-width; components/Demos.tsx, Attention; p-surprise
+- **Steps:** Open the attention demo and p-surprise at 360 and 390 pixels, and p-surprise at 1280.
+- **Expected:** All columns of a small table are visible.
+- **Actual:** On phones only the first column shows. At 1280 the box ends at x=666 and "Surprise" runs from 658 to 719.
+- **Cause:** Every table is at least 30rem wide.
+- **Proposed fix:** Set min-width: 0 for tables in .demo and .brief.
+
+#### PO-7: Usual terms are missing: probability, training data, test data, prompt
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/00/1-learning.yaml, 3-next-word.yaml, 6-assistant.yaml
+- **Steps:** Search the lesson for these words.
+- **Expected:** Each is given once beside the plain word, as with overfitting and softmax.
+- **Actual:** "Probability" and "prompt" never occur. "Training data" and "test data" appear only in passing, and Lesson 1's reviews use "training data" as known.
+- **Cause:** Plain words replaced the terms without a link.
+- **Proposed fix:** Add them at first use: share (probability), practice data (training data), held-back data (test data), and prompt in Section 6.
+
+#### PO-8: The Project A reflection asks for a baseline that nobody has taught
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/00/projects.yaml, projects-1; debug.yaml, debug-6
+- **Steps:** Search the sections and the practice set for "baseline".
+- **Expected:** The idea is taught before it is marked.
+- **Actual:** No hits. The first explanation is in Project B, which comes later.
+- **Cause:** Section 1 doesn't say what to compare a score with.
+- **Proposed fix:** Add two sentences to "Learning or remembering?", such as always saying the average time.
+
+#### PO-9: The name model in the evaluation can't make "Minara"
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/00/evaluation.yaml, version A, first explanation
+- **Steps:** Train the solution on Mira, Mina, Nora and Rina, and read what follows "a".
+- **Expected:** A name that the model can make.
+- **Actual:** "a" is followed only by the end, so "Minara" is impossible.
+- **Cause:** The example wasn't checked against the names.
+- **Proposed fix:** Use "Minora".
+
+#### PO-10: With big steps, the guess line leaves the chart
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** components/Demos.tsx, Learning
+- **Steps:** Choose Big steps and take six.
+- **Expected:** The line is visible, or a note says where it is.
+- **Actual:** At -7.82 no line shows, and the dashed lines stop at 0. The caption still says "The line is the guess".
+- **Cause:** The chart is cut at 0 minutes.
+- **Proposed fix:** Say in a note that the line is now below the chart, or extend the axis.
+
+#### PO-R3-3: Practice, debug lab, projects and evaluation don't say which lesson they belong to
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** app/lessons/[lesson]/[part]/page.tsx; components/LessonNav.tsx
+- **Steps:** Open these four pages in both lessons.
+- **Expected:** The title or the page names the lesson.
+- **Actual:** Titles and headings are the same in both, and the page never names the lesson.
+- **Cause:** The names were unique while there was one lesson.
+- **Proposed fix:** Add the lesson's name to the page title and above the heading or menu.
+
+#### PO-R3-4: "Everything from this lesson will come back there" isn't true of Lesson 1
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/00/6-assistant.yaml, "What comes next"
+- **Steps:** Search Lesson 1 for embedding, attention, softmax, sampling and temperature.
+- **Expected:** A promise that holds.
+- **Actual:** One hit, in a wrong option of a review question.
+- **Cause:** The sentence is about the whole course and names Lesson 1.
+- **Proposed fix:** Say that tokens, invented answers and the script come back in Lesson 1, and the rest in later lessons.
+
+#### PO-R3-6: The next-word demo stops at 40 words without saying why
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** components/Demos.tsx, NextWord
+- **Steps:** Keep choosing the first word, as the task asks.
+- **Expected:** A message at the limit.
+- **Actual:** After 39 choices the buttons switch off, and the caption still says "Choose a word to add it."
+- **Cause:** A limit without a message.
+- **Proposed fix:** Say at the limit: "That is enough: 40 words. The model itself would never stop."
+
+#### AR-2: Today ignores a Lesson 1 that has only an evaluation or saved code
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** lib/status.ts, currentLesson
+- **Steps:** Open Today with only a failed Lesson 1 evaluation, or with only typed code in s1-build.
+- **Expected:** Lesson 1 counts as started.
+- **Actual:** Both get "Start 'Learning from examples'", Foundation.
+- **Cause:** Only step records count.
+- **Proposed fix:** Count evaluations and drafts too, and share one helper with lessonStatus.
+
+#### AR-3: The s6-break solution crashes when the instructions alone don't fit
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/00/exercises/s6-break/solution.py
+- **Steps:** Call prepare with instructions of five words and a limit of 3.
+- **Expected:** A ValueError, as the task says.
+- **Actual:** IndexError: pop from empty list.
+- **Cause:** The room is negative, so it keeps removing from an empty list.
+- **Proposed fix:** Use `while kept and ...`, and raise ValueError when there is no room. Add a test and correct the second hint.
+
+#### AR-4: The d-chop solution does what Section 6 forbids
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/00/exercises/d-chop/solution.py; debug.yaml, ticket 3
+- **Steps:** Print the roles for the third question of its own example. Then send one question that is too long.
+- **Expected:** No answer without its question, and an error when the question doesn't fit.
+- **Actual:** system, assistant, user, assistant, user. The long question is dropped without an error.
+- **Cause:** The task covers only the room for the reply, and doesn't say so.
+- **Proposed fix:** Say in the ticket that these two rules are left out here, or add them to starter, solution and tests.
+
+#### AR-5: Project A's solution crashes just above temperature 0
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/00/exercises/project-a/solution.py, guided.py and starter.py
+- **Steps:** Call write with a temperature of 0.001.
+- **Expected:** It picks a best word, as s4-break teaches.
+- **Actual:** ValueError: Total of weights must be greater than zero. 0.002 works.
+- **Cause:** Every share to the power 1,000 becomes 0.
+- **Proposed fix:** Use (share / best) ** (1 / temperature) in all three files and explain it. Add a test at 0.001.
+
+#### AR-R3-1: Section 6 says the reply needs room, then leaves none
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/00/6-assistant.yaml, demo, 30-token example, s6-build and s6-break; components/Demos.tsx, Window
+- **Steps:** Read "Room in the script is limited", then use the demo at 80.
+- **Expected:** Room is kept, or the text says that it is left out.
+- **Actual:** 80 of 80 tokens: "Everything fits, so the model sees the whole conversation." Later, s6-q2 and ticket 3 treat a full window as the fault.
+- **Cause:** The reply was left out without a word.
+- **Proposed fix:** Say before the demo and in both tasks that this is the room for what you send, with the reply's space already taken off. Rename the slider to match.
+
+#### AR-R3-2: A review asks about top-p, which only an optional part explains
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/00/reviews.yaml, sampling-6; 4-choosing.yaml, s4-check
+- **Steps:** Skip "Go deeper" in Section 4 and read sampling-6.
+- **Expected:** Recall reviews ask only what was required.
+- **Actual:** The term is only in the optional part. s4-check teaches the method without the name.
+- **Cause:** The name was left out of the required task.
+- **Proposed fix:** Add to s4-check: "Many services call this setting **top-p**."
+
+#### QA-8: s5-attend passes when the word is ignored
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/00/exercises/s5-attend/tests.py
+- **Steps:** Use `sum(n)` as the score.
+- **Expected:** It fails.
+- **Actual:** 5 of 5 pass.
+- **Cause:** Every test asks about "bank", which is [1, 1].
+- **Proposed fix:** Test another word, such as "river". Add the mistake to mutants.json.
+
+#### QA-9: Six more wrong versions pass
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/00/exercises: s4-build, p-faq, project-a, x-learning
+- **Steps:** Try s4-build with `r <= reached`; p-faq with repeated words counted once, or the plain dot product; project-a with three options only, or stopping only at a full stop; x-learning returning `step`.
+- **Expected:** Each breaks a stated rule and fails.
+- **Actual:** All pass every test.
+- **Cause:** The tests avoid the exact edges, and the data lacks these cases.
+- **Proposed fix:** Add: r equal to a border and a share of 0; a repeated word; a longer list with a larger dot product; a word with four followers; a reply that ends in "?"; exactly 22 steps. Add the mistakes.
+
+#### QA-13: No test protects Today's choice of lesson
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** tests/; lib/status.ts, currentLesson
+- **Steps:** In a copy, change currentLesson to return open[0] and run npm test.
+- **Expected:** A test fails.
+- **Actual:** 103 of 103 pass.
+- **Cause:** The function was added without a test.
+- **Proposed fix:** Add unit tests for a new learner, Lesson 1 started, both started, each finished, and only an evaluation or saved code.
+
+#### QA-14: check:engines never runs a foundation exercise
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** scripts/check-engines.mjs, dir
+- **Steps:** Run it and read the first lines.
+- **Expected:** The exercises of both lessons.
+- **Actual:** "43 solutions pass", which are Lesson 1's.
+- **Cause:** The folder is fixed.
+- **Proposed fix:** Go through both folders.
+
+#### QA-15: The temperature demo says that answers change when they don't
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** components/Demos.tsx, Temperature
+- **Steps:** Set 0.1 and ask 20 times, three times over.
+- **Expected:** A message that fits.
+- **Actual:** Each time: "good 20, salty 0, strange 0. Press again and they change."
+- **Cause:** Fixed text.
+- **Proposed fix:** Write "Press again. Do they change?"
+
+#### QA-18: The s5-break solution doesn't always put an empty page last
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/00/exercises/s5-break/solution.py; third hint in 5-meaning.yaml
+- **Steps:** Search [1, 0] in {"empty": [0, 0], "other": [0, 1]}.
+- **Expected:** The empty page is last, as the task says.
+- **Actual:** ['empty', 'other']. A page with a negative similarity also comes after it.
+- **Cause:** An empty page gets 0, which ties with an unrelated page.
+- **Proposed fix:** Return a value below -1 for an empty page in the solution and the hint. Or soften the task.
+
+#### QA-R3-3: Today sends someone who passed Lesson 1 to the beginners' lesson
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** lib/status.ts, currentLesson; components/Today.tsx
+- **Steps:** Open Today with all of Lesson 1 done and passed, and nothing from the foundation.
+- **Expected:** The learner is told that they have finished. The foundation is at most an offer.
+- **Actual:** "Start 'Learning from examples'", Foundation, with no word that it is optional.
+- **Cause:** It falls back to the first unfinished lesson.
+- **Proposed fix:** Leave out an untouched foundation lesson once a later lesson was started or passed, or mark it as optional.
+
+#### QA-R3-4: The code book question has two right answers
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/00/extra.yaml, again-tokens-1
+- **Steps:** Read the three options.
+- **Expected:** One right option.
+- **Actual:** The number 5 shows neither how often "o" occurs nor the page. Only the first is accepted.
+- **Cause:** The filler is also true.
+- **Proposed fix:** Replace it with something the number does show, such as "Whether it is the same phrase as the last 5".
+
+### Notes for fixing
+
+- BA-1, AR-2, QA-R3-3 and QA-13 concern one function. Fix them together.
+- Step ids are permanent. Keep the id when you change a question.
+- The four trips are in lib/demos.ts, deliveries.py, the lesson's table and the tests. A note is the smaller fix for BA-2.
+
+## Findings rejected or changed
+
+No finding was rejected completely.
+
+| Finding | Decision |
+|---|---|
+| QA-1 | Raised from major to critical. It deletes a learner's work without a warning |
+| QA-10 | Raised from minor to major. A right answer is refused, and the message is false. The order is unusual, but the learner has no way to find the reason |
+| BA-2 | Lowered from major to minor. PO-3, QA-11 and the architect rated it minor too. Training is right, 4.13 is right, and the gap is 0.07 minutes |
+| BA-R3-1 | Lowered from major to minor. Both formats exist, Lesson 1 shows its own format in its first request, and the error names the rule |
+| QA-12 | Merged into BA-1 as major. An active learner is sent to the wrong lesson |
+| QA-2 | Stays major, although the learner can still pass. A right repair is marked wrong in the evaluation |
+| PO-5, wide screens | Rejected in part. At 1440 and 1920 pixels the text of p-surprise is fully visible. The defect stands for phones and 1280 |
+| BA-R3-3, s5-q2 | Accepted in part. The answer key is right, because "trophy" comes before "it". Only the reason leans on a later word |
+| PO-1 | Offering help after two failed checks is a known limit in README and not a defect. The text that contradicts it is one |
+
+## Coverage
+
+The evidence comes from the reviewer named, unless it says "Lead". A FAIL points to defects.
+
+| Area | Reviewer | Status | Evidence |
+|---|---|---|---|
+| Facts and answer keys | Business analyst | FAIL | Read every file and solved the questions. BA-2, BA-6, BA-8, BA-9, BA-10, BA-R3-3, QA-R3-4. Claims about providers were not looked up |
+| Requirements traced to evidence | Business analyst | FAIL | All planned parts exist. Lead: changed from PASS because of QA-7, BA-4 and AR-R3-2 |
+| Business logic | Business analyst | FAIL | The pass rules hold: 79% fails, and a part at 0% fails. BA-1, BA-3 |
+| End-to-end | Business analyst | FAIL | Both lessons completed in Chromium. BA-4 |
+| Requirement drift | Business analyst | FAIL | BA-5 |
+| Mock data leakage | Business analyst | PASS | New learners see "Not started". No placeholders found |
+| Data simulation is admitted | Business analyst | FAIL | The toy tokenizer, the word numbers and the prices are admitted. BA-7 |
+| Incomplete implementation | Business analyst | PASS | Content check: 87 exercises, 290 mistakes, 0 problems. Lead: same result |
+| Depth and practical value | Product owner | FAIL | Six sections, 13 practice steps, 3 tickets, 3 projects. PO-4, PO-7, PO-8, PO-9, PO-R3-1 |
+| Wording and clarity | Product owner | FAIL | Most new words are explained at first use. PO-1, BA-5, BA-R3-5, PO-R3-4 |
+| UI | Product owner | FAIL | 14 pages at 3 widths, all six demos. PO-5, PO-10, PO-R3-6 |
+| UX | Product owner | FAIL | BA-1, PO-1 |
+| Navigation | Product owner | FAIL | Back, forward, deep links and 404 work. Lead: changed from PASS because of BA-R3-4 and PO-R3-3 |
+| Responsive | Product owner | FAIL | No page scrolls sideways at 360, 820 or 1280. PO-5 |
+| Accessibility | Product owner | PASS | axe on 14 pages: only a scroller that Tab does reach, and one skipped heading level. Keyboard works. Not tested with a screen reader or in dark mode |
+| Compatibility | Product owner | PASS | Firefox and WebKit: all checks passed. Lead: Firefox, 42 of 42. QA ran the foundation exercises in Firefox: 44 of 44. Not run in WebKit. Safari not tested |
+| API | Architect | PASS | Bad, large and repeated input got 400, 413 or no change |
+| Database | Architect | PASS | Built-in database only. PostgreSQL not tested |
+| Integration | Architect | PASS | 144 browser checks passed on a full rerun |
+| State management | Architect | FAIL | QA-1, BA-1, AR-2, QA-R3-3 |
+| Concurrency | Architect | PASS | 20 parallel syncs from two devices, all kept |
+| Security | Architect | PASS | Other learners' data, foreign origins and password guessing are refused. npm audit found 0 |
+| Performance | Architect | PASS | Foundation pages load 552 to 581 KB. First paint under 0.3 s locally |
+| Load | Architect | PASS | 250 of 250 syncs, p95 0.6 s |
+| Stress | Architect | PASS | 500 of 500 syncs from 100 learners, p95 2.2 s |
+| Reliability | Architect | FAIL | The site held up. Two solutions crash: AR-3, AR-5 |
+| Recovery | Architect | PASS | Killed during saves: 61 of 61 confirmed saves kept |
+| Deployment | Architect | PASS | The built site ran from a separate copy. No new build and no test of the public site |
+| Data lifecycle | Architect | FAIL | Export, accounts and deletion work. Lead: changed from PASS because of QA-1 |
+| Silent failures | Architect | FAIL | QA-1, AR-4 |
+| Duplicate implementation | Architect | FAIL | The token table and the demo differ: PO-4 |
+| Dead code | Architect | PASS | Type check for unused names printed nothing. Unused exports were not searched for |
+| Hardcoded values | Architect | FAIL | BA-5. The number 34 in the token note is typed by hand |
+| Architecture | Architect | PASS | Same formats, keys and sync as Lesson 1. No key occurs twice |
+| Dependencies exist | Architect | PASS | No package was added |
+| Technical debt | Architect | PASS | 103 of 103 unit tests. Lead: same result. The gap is QA-13 |
+| Functional | QA | PASS | All 14 browser journeys passed, 8 of them on a rerun because the machine was overloaded |
+| Negative | QA | PASS | Empty code, syntax errors, huge output and endless loops get clear messages |
+| Boundary | QA | FAIL | The demos hold at their limits. QA-18, AR-3 |
+| Exploratory | QA | FAIL | QA-1, BA-2 |
+| Regression | QA | FAIL | Lesson 1 and older saved work are unharmed. Lead: no change in content/lessons/01 since its PASS. QA-1, BA-1 |
+| Exercise tests accept right answers | QA | FAIL | QA-2, QA-3, QA-10. Lead: rerun, same results |
+| Exercise tests refuse wrong answers | QA | FAIL | QA-4 to QA-9. Lead: rerun, all of these versions passed |
+| Fake functionality | QA | PASS | All six demos calculate their values |
+| False success messages | QA | FAIL | QA-15. Saving messages are true |
+| Broken integrations | QA | PASS | Python, database and accounts work together, also after the browser's copy is erased |
+| Test bias | QA | FAIL | QA-2, QA-3, QA-6, QA-8 |
+| False test coverage | QA | FAIL | QA-4, QA-13, QA-14 |
+| Mutation testing | QA | FAIL | 6 of 14 changes to the site were caught by unit tests. Lead: QA-13 repeated, and it survives |
+
+## Requirement traceability
+
+From the business analyst's evidence, with the open defects.
+
+| Requirement in docs/PLAN.md | Evidence | Result |
+|---|---|---|
+| Six sections, each with the planned build | All found | Met |
+| Each idea: everyday example, something to try, calculation, code to complete, code alone, Go deeper, own words | Step kinds listed by script, and read | Partly met: PO-1, code to complete appears only after two failed checks |
+| For developers who know no AI, with no maths beyond averages and square roots | Read | Partly met: BA-5, PO-7 |
+| Who knows the basics may start at Lesson 1 | The home page says so | Partly met: BA-1, AR-2, QA-R3-3 |
+| 10 to 15 mixed practice items | 13 found | Met |
+| Three debug tickets | Three found, and the numbers match when run | Met. AR-4 in one solution |
+| Projects A, B and C | All found | Partly met: PO-R3-1, QA-3, QA-7 |
+| Evaluation: 60 minutes, two versions, unseen | Both versions taken | Partly met: QA-1, QA-2, BA-4, PO-9 |
+| Pass at 80% overall and 60% in each part | 79% failed, 80% with an empty part failed, 100% passed | Met |
+| Anything missed creates targeted practice | Failed attempts taken | Partly met: BA-3 |
+| Reviews after 1, 3, 7, 14 and 30 days | Unit tests, and reviews due the next day in the browser | Met. AR-R3-2 in one question |
+| Skills become Demonstrated | All 6 in the browser run | Met |
+| About 10 hours | The page says about 12. The planned share of practice was not measured | Met |
+| Lesson 1 keeps its number and its saved work | No change to its content. Older progress is carried over | Met, except QA-1 |

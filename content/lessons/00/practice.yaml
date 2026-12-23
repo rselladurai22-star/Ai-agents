@@ -65,7 +65,7 @@ steps:
     body: |
       How do you measure how good a language model is? Give it a text that it hasn't seen, and measure how **surprised** it is by each word.
 
-      Write `surprise(guesses, text)`. For each word after the first, take the share that the model gave it, and calculate `-math.log2(share)`:
+      Write `surprise(guesses, text)`. For each word after the first, take the share that the model gave it, and calculate `-math.log2(share)`. That is how many times you have to halve 1 to reach the share. For 0.25 it is 2, because half of 1 is 0.5 and half of that is 0.25.
 
       | Share | Surprise |
       |---|---|

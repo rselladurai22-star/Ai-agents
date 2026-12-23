@@ -3,8 +3,9 @@ import { notFound } from "next/navigation";
 import { Evaluation } from "@/components/Evaluation";
 import { LessonAdvice } from "@/components/AdviceList";
 import { PartView } from "@/components/PartView";
-import { getLesson, getLessons } from "@/lib/course";
+import { getLesson, getLessons, lessonAfter } from "@/lib/course";
 import { lessonOutline } from "@/lib/outline";
+import { lessonName } from "@/lib/status";
 
 type Props = { params: Promise<{ lesson: string; part: string }> };
 export const generateStaticParams = () =>
@@ -12,7 +13,8 @@ export const generateStaticParams = () =>
 export async function generateMetadata({ params }: Props) {
   const { lesson, part } = await params;
   const found = getLesson(Number(lesson));
-  return { title: part === "evaluation" ? "Evaluation" : found?.parts.find((p) => p.slug === part)?.title ?? found?.extra.find((x) => x.slug === part)?.name };
+  const title = part === "evaluation" ? "Evaluation" : found?.parts.find((p) => p.slug === part)?.title ?? found?.extra.find((x) => x.slug === part)?.name;
+  return { title: title && `${title}, ${lessonName(found!.number)}` };
 }
 
 export default async function PartPage({ params }: Props) {
@@ -20,10 +22,12 @@ export default async function PartPage({ params }: Props) {
   const lesson = getLesson(Number(number));
   if (!lesson) notFound();
   const base = `/lessons/${number}`;
-  if (slug === "evaluation") return <><h1>Lesson evaluation</h1><Evaluation lesson={lesson.number} outline={lessonOutline(lesson)} evaluation={lesson.evaluation} base={base} /></>;
+  const which = <p className="which">{lessonName(lesson.number)}: {lesson.title}</p>;
+  if (slug === "evaluation") return <>{which}<h1>Lesson evaluation</h1><Evaluation lesson={lesson.number} outline={lessonOutline(lesson)} evaluation={lesson.evaluation} base={base} nextLesson={lessonAfter(lesson.number)} /></>;
   const extra = lesson.extra.find((x) => x.slug === slug);
   if (extra) return (
     <>
+      {which}
       <h1>{extra.name}: extra practice</h1>
       <p className="lead">The same idea from another direction, then a chance to read and change working code. Take what you need: it isn’t required to finish the lesson.</p>
       <h2>Explained another way</h2>
@@ -38,6 +42,7 @@ export default async function PartPage({ params }: Props) {
   const part = lesson.parts[i], next = lesson.parts[i + 1];
   return (
     <>
+      {which}
       <h1>{part.title}</h1>
       <p className="lead">{part.summary}</p>
       <PartView steps={part.steps} />

@@ -54,15 +54,15 @@ def test_nothing():
 
 def test_write_zero():
     """At temperature 0 the text is always the same"""
-    got = {m.write(_model(), "Your", 0, random.Random(n)) for n in range(5)}
-    assert got == {"your order is on its way ."}, f"Got: {got}"
+    got = {str(m.write(_model(), "Your", 0, random.Random(n))).lower() for n in range(5)}
+    assert got == {"your order is on its way ."}, f"Expected 'your order is on its way .' each time. Capitals don't matter. Got: {got}"
 
 
 def test_write_warm():
     """At temperature 1 it varies, and unlikely words appear too"""
     rng = random.Random(3)
     got = [m.write(_model(), "Thank you for your", 1, rng) for _ in range(60)]
-    ends = {text.split()[4] for text in got if text}
+    ends = {text.split()[4].lower() for text in got if text}
     assert ends == {"message", "order", "patience"}, f"In 60 tries, the next words were {ends}."
 
 
@@ -73,6 +73,27 @@ def test_write_temperature():
         return sum(m.write(_model(), "We", temperature, rng).split()[1] == "are" for _ in range(400)) / 400
     low, one, high = share(0.2), share(1), share(5)
     assert low > 0.8 and abs(one - 0.6) < 0.08 and 0.45 < high < 0.58, f"'are' was chosen {low:.0%} of the time at 0.2 (expected about 88%), {one:.0%} at 1 (60%) and {high:.0%} at 5 (52%)."
+
+
+def test_write_near_zero():
+    """A temperature just above 0 works too"""
+    got = str(m.write(_model(), "Your", 0.001, random.Random(1))).lower()
+    assert got == "your order is on its way .", f"Got: {got!r}"
+    got = m.write(m.train(["go a", "go b", "go c", "go d"]), "go", 0.001, random.Random(1))
+    assert got in ("go a", "go b", "go c", "go d"), f"Got: {got!r}"
+
+
+def test_write_every_word():
+    """Every word that was seen has a chance, not only the best three"""
+    model, rng = m.train(["go a", "go b", "go c", "go d"]), random.Random(2)
+    got = {m.write(model, "go", 1, rng) for _ in range(100)}
+    assert got == {"go a", "go b", "go c", "go d"}, f"Four words can follow 'go'. In 100 tries, got: {sorted(got)}"
+
+
+def test_write_question():
+    """A question mark ends a reply as well"""
+    got = m.write(m.train(["is it here ? yes"]), "is", 0, random.Random(1))
+    assert got == "is it here ?", f"Got: {got!r}"
 
 
 def test_write_stops():
@@ -88,4 +109,4 @@ def test_score():
     got = m.score(model, ["a b c.", "a x"])
     assert abs(got - 0.75) < 0.01, f"b, c and the full stop are found, and x is not. That is 3 of 4. Got: {got!r}"
     assert m.score(model, []) == 0
-    assert m.score(_model(), NEWER) > 0.7, f"On the newer replies, got: {m.score(_model(), NEWER)!r}"
+    assert m.score(_model(), NEWER) > 0.6, f"On the newer replies, got: {m.score(_model(), NEWER)!r}"

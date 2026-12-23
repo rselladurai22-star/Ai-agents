@@ -18,5 +18,15 @@
   "name": "unknown questions crash",
   "find": "    stored = {q: numbers for q, numbers in stored.items() if numbers}\n",
   "replace": ""
+ },
+ {
+  "name": "repeated words count once",
+  "find": "    if not known:",
+  "replace": "    known = [list(k) for k in dict.fromkeys(map(tuple, known))]\n    if not known:"
+ },
+ {
+  "name": "only the dot product",
+  "find": "similarity(asked, stored[q])",
+  "replace": "sum(x * y for x, y in zip(asked, stored[q]))"
  }
 ]

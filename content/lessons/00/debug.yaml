@@ -86,6 +86,8 @@ steps:
       The window holds 40 tokens, and the app wants 12 for each reply. `prepare` never sends more than the window can hold. So why is there no room?
 
       Fix `prepare`. Don't leave out more than necessary.
+
+      To keep this ticket short, two rules from Section 6 aren't part of it: the chat may begin with an answer, and a question that is too long gives no error.
     hints:
       - "What does the window have to hold besides the messages you send?"
       - "`prepare` is given `reply_tokens`. Where is it used?"

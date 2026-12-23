@@ -6,7 +6,7 @@
  * No browser or server code here. See tests/adapt.test.ts.
  */
 import { type Learning, type SkillOutline, type SkillStep, addDays, builtAlone, daysBetween, passedEvaluation } from "./learning.ts";
-import type { LessonOutline } from "./status.ts";
+import { type LessonOutline, practiseAfter } from "./status.ts";
 import type { EvalScore } from "./types.ts";
 
 export type Advice = {
@@ -144,7 +144,7 @@ export function missedIn(score: EvalScore, practise: LessonOutline["practise"]):
 function forEvaluation(l: Learning, lesson: LessonOutline, skills: SkillOutline[]): Advice | null {
   const last = l.evals.findLast((e) => e.lesson === lesson.number);
   if (!last || passedEvaluation(l, lesson.number)) return null;
-  const missed = missedIn(last, lesson.practise).flatMap((m) => { const k = skills.find((s) => s.id === m.skill); return k ? [{ k, reason: m.reason }] : []; });
+  const missed = missedIn(last, practiseAfter(lesson, last.version)).flatMap((m) => { const k = skills.find((s) => s.id === m.skill); return k ? [{ k, reason: m.reason }] : []; });
   const next = missed.find((m) => !finished(l, m.k.extra.again)) ?? missed[0];
   if (!next) return null;
   const done = finished(l, next.k.extra.again);

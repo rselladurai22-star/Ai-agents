@@ -566,6 +566,22 @@ async function accounts({ page, shot, type, press }) {
   await other.page.getByRole("heading", { name: "Create an account" }).waitFor();
 }
 
+/** An evaluation of one lesson must never erase one of another. */
+async function twoEvaluations({ page, open, type, saved, shot }) {
+  await open("evaluation", 1);
+  await page.getByRole("button", { name: "Start the evaluation" }).click();
+  await type("eval-a-build", "kept = 1");
+  await page.locator("textarea").first().fill("My first answer");
+  await page.waitForTimeout(300);
+  await open("evaluation", 0);
+  const start = page.getByRole("button", { name: "Start the evaluation" });
+  check("a second evaluation can't start while one is open", await seen(page.getByText("The Lesson 1 evaluation is still open.")) && await start.isDisabled());
+  await shot("second-evaluation");
+  await page.getByRole("link", { name: "Go to that evaluation" }).click();
+  await page.waitForURL("**/lessons/1/evaluation");
+  check("the open evaluation keeps its answers and code", await page.locator("textarea").first().inputValue() === "My first answer" && (await saved()).drafts["exam:1:eval-a-build"]?.text === "kept = 1");
+}
+
 const foundation = (tools) => wholeLesson(tools, 0);
 const lessonOne = (tools) => wholeLesson(tools, 1);
 async function wholeLesson({ page, open, type, press, shot }, lesson) {
@@ -620,6 +636,13 @@ async function wholeLesson({ page, open, type, press, shot }, lesson) {
   for (const b of await page.locator(".why input").all()) await b.check();
   await page.getByRole("button", { name: "See my result" }).click();
   check(`${name}: the evaluation is passed`, await seen(page.getByText("Passed: 100%")));
+  check(`${name}: the page title names the lesson`, (await page.title()).includes(lesson ? `Lesson ${lesson}` : "Foundation"), await page.title());
+  if (!lesson) {
+    const onward = page.locator("#main").getByRole("link", { name: "Go on to Lesson 1" });
+    check(`${name}: the result leads on to Lesson 1`, await onward.getAttribute("href") === "/lessons/1");
+    await page.goto(`${site}/lessons/0`);
+    check(`${name}: the overview leads on to Lesson 1`, await seen(onward));
+  }
   await page.goto(`${site}/progress`);
   await page.locator(".state").first().waitFor();
   check(`${name}: all ${skills} skills are Demonstrated`, await page.locator(".state.demonstrated").count() === skills);
@@ -660,6 +683,7 @@ async function demos({ page, open, shot }) {
   await press("Start again");
   for (let i = 0; i < 6; i++) await press("Take one training step");
   check("demo: big steps make it worse", Number((await demo.locator("p[aria-live] b").innerText()).split(" ")[0]) > 8);
+  check("demo: the page says when the line leaves the chart", await says(/below the chart/));
   await shot("demo-learning");
   await open("2-tokens", 0);
   await demo.getByRole("textbox").fill("strawberry");
@@ -669,6 +693,8 @@ async function demos({ page, open, shot }) {
   for (const word of ["dog", "ate", "the", "fish"]) await press(word);
   check("demo: words are added", await says(/the dog ate the fish/));
   await shot("demo-next-word");
+  while (await demo.locator(".bars button:enabled").count()) await demo.locator(".bars button:enabled").first().click();
+  check("demo: it says why it stops at 40 words", await says(/That is enough: 40 words/));
   await open("4-choosing", 0);
   await slide(0.1);
   await press("Ask 20 times");
@@ -815,7 +841,7 @@ async function stuckProjectThenSetup({ page, open, type, press, shot, saved }) {
 }
 
 // The journeys do not depend on each other, so they run at the same time.
-await Promise.all([exercises, sectionOne, projectsAndEvaluation, layout, reviews, oldProgress, accounts, foundation, lessonOne, demos, wrongAnswerThenCode, weakExplanationThenTwoMisses, stuckProjectThenSetup, faults].map(async (journey) => {
+await Promise.all([exercises, sectionOne, projectsAndEvaluation, layout, reviews, oldProgress, accounts, twoEvaluations, foundation, lessonOne, demos, wrongAnswerThenCode, weakExplanationThenTwoMisses, stuckProjectThenSetup, faults].map(async (journey) => {
   try { await journey(await learner(journey === faults ? ["status of 400", "could not be read"] : [])); } catch (e) { check(`${journey.name} finished`, false, String(e)); }
 }));
 check("no errors in the browser console", errors.length === 0, errors.join("\n"));

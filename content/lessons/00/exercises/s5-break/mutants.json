@@ -1,8 +1,18 @@
 [
  {
   "name": "an empty page crashes",
-  "find": " if lengths else 0",
+  "find": " if lengths else -2",
   "replace": ""
+ },
+ {
+  "name": "an empty page isn't always last",
+  "find": " if lengths else -2",
+  "replace": " if lengths else 0"
+ },
+ {
+  "name": "the sum in place of the length",
+  "find": "math.sqrt(dot(a, a)) * math.sqrt(dot(b, b))",
+  "replace": "sum(a) * sum(b)"
  },
  {
   "name": "divided by the question's length only",

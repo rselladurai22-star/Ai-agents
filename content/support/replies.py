@@ -17,8 +17,9 @@ SENT = [
 ]
 
 NEWER = [
-    "Thank you for your order.",
-    "We are sorry for the delay.",
+    "Thank you for your photo.",
+    "We are sorry for the trouble with your order.",
     "Your refund is delayed.",
     "Please send us your address.",
+    "We will send your refund today.",
 ]

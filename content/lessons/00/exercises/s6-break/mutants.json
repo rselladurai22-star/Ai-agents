@@ -11,8 +11,18 @@
  },
  {
   "name": "silent when nothing fits",
-  "find": "    if messages and not kept:\n        raise ValueError(\"The newest message is too long for this window.\")\n",
+  "find": "    if room < 0 or (messages and not kept):\n        raise ValueError(\"The instructions and the newest message don't fit.\")\n",
   "replace": ""
+ },
+ {
+  "name": "goes on with an empty list",
+  "find": "while kept and sum(",
+  "replace": "while sum("
+ },
+ {
+  "name": "empties the caller's chat, and hides it",
+  "find": "kept = list(messages)",
+  "replace": "messages, kept = tuple(messages), messages"
  },
  {
   "name": "changes the chat it was given",

@@ -94,10 +94,12 @@ export type SkillReview = {
   retained: boolean;
   longest: number;
 };
-export type Learning = { steps: Record<string, StepRecord>; evals: EvalScore[]; reviews: Record<string, SkillReview>; helpAsked: Record<string, boolean>; skipped: Record<string, string> };
+export type Learning = { steps: Record<string, StepRecord>; evals: EvalScore[]; reviews: Record<string, SkillReview>; helpAsked: Record<string, boolean>; skipped: Record<string, string>;
+  /** The place in the list of events of the latest evaluation of each lesson. */
+  evalOrder: Record<number, number> };
 
 export function replay(events: LearningEvent[], skills: SkillOutline[]): Learning {
-  const s: Learning = { steps: {}, evals: [], reviews: {}, helpAsked: {}, skipped: {} };
+  const s: Learning = { steps: {}, evals: [], reviews: {}, helpAsked: {}, skipped: {}, evalOrder: {} };
   const bySkill = new Map(skills.map((k) => [k.id, k]));
   const begin = (id: string, day: string, due = addDays(day, STAGES[0].days)) => {
     s.reviews[id] ??= { stage: 0, since: day, due, round: [], seen: {}, results: [], retained: false, longest: 0 };
@@ -124,6 +126,7 @@ export function replay(events: LearningEvent[], skills: SkillOutline[]): Learnin
       case "skip": s.skipped[e.key] = e.day; break;
       case "eval":
         s.evals.push(e.score);
+        s.evalOrder[e.score.lesson] = order;
         // Passing the evaluation shows the skills, even if sections were skipped.
         if (e.score.passed) for (const k of skills) if (k.lesson === e.score.lesson) begin(k.id, e.day);
         break;

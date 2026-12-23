@@ -9,7 +9,8 @@ def dot(a, b):
 
 def similarity(a, b):
     lengths = math.sqrt(dot(a, a)) * math.sqrt(dot(b, b))
-    return dot(a, b) / lengths if lengths else 0
+    # -2 is below every possible similarity, so an empty page comes last.
+    return dot(a, b) / lengths if lengths else -2
 
 
 def search(question, pages):

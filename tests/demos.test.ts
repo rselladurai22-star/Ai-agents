@@ -17,12 +17,17 @@ test("learning: the first step, the settled value, and steps that are too big", 
   let small = 1, big = 1;
   for (let i = 0; i < 30; i++) small = d.trainingStep(small, 0.05);
   near(small, 4.13);
+  // The text explains why training ends beside the smallest average miss.
+  near(d.averageMiss(4), 0.5); near(d.averageMiss(small), 0.6, 0.05);
   for (let i = 0; i < 6; i++) { const next = d.trainingStep(big, 0.3); assert.ok(d.averageMiss(next) > d.averageMiss(big)); big = next; }
 });
 
 test("tokens: nothing is lost, and a capital letter changes the pieces", () => {
   for (const text of ["How many letters in strawberry?", "Zoë 🙂 ORD-7781", ""]) assert.equal(d.pieces(text).join(""), text);
   assert.deepEqual(d.pieces("strawberry"), ["straw", "berry"]);
+  // The table in Section 2
+  assert.deepEqual(d.pieces("the order"), ["the", " order"]);
+  assert.deepEqual(d.pieces("ORD-77"), ["O", "R", "D", "-", "7", "7"]);
   assert.ok(d.pieces("Strawberry").length > 2);
 });
 

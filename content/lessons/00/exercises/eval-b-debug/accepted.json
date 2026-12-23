@@ -1,0 +1,7 @@
+[
+ {
+  "name": "the random number is scaled down in place of the shares",
+  "find": "    total = sum(options[word] for word in kept)\n    return {word: options[word] / total for word in kept}\n\n\ndef pick(options, r):\n    \"\"\"r is a random number from 0 up to 1.\"\"\"\n",
+  "replace": "    return {word: options[word] for word in kept}\n\n\ndef pick(options, r):\n    r = r * sum(options.values())\n"
+ }
+]

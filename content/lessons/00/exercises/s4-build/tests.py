@@ -8,8 +8,9 @@ SOUP = {"good": 2, "salty": 1, "strange": 0}
 
 
 def _is(got, *expected):
-    assert isinstance(got, dict) and list(got) == list(SOUP), f"Return a dictionary with the same words. Got: {got!r}"
-    assert all(near(a, b) for a, b in zip(got.values(), expected)), f"Expected about {expected}. Got: {got}"
+    assert isinstance(got, dict) and set(got) == set(SOUP), f"Return a dictionary with the same words. Got: {got!r}"
+    want = dict(zip(SOUP, expected))
+    assert all(near(got[word], share) for word, share in want.items()), f"Expected about {want}. Got: {got}"
 
 
 def test_shares():
@@ -32,6 +33,12 @@ def test_pick():
     options = {"a": 0.5, "b": 0.3, "c": 0.2}
     got = [m.pick(options, r) for r in (0, 0.49, 0.51, 0.79, 0.81)]
     assert got == ["a", "a", "b", "b", "c"], f"For 0, 0.49, 0.51, 0.79 and 0.81, got: {got}"
+
+
+def test_border():
+    """A random number exactly on a border belongs to the next word"""
+    got = [m.pick({"a": 0.5, "b": 0.5}, 0.5), m.pick({"a": 0, "b": 1}, 0)]
+    assert got == ["b", "b"], f"Stop when the total is more than r, not equal to it. A word with a share of 0 must never be chosen. Got: {got}"
 
 
 def test_edge():

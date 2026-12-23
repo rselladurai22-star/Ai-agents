@@ -56,6 +56,8 @@ steps:
     phase: Under the hood
     title: Where do the pieces come from?
     body: |
+      First, the capital letter. To a tokenizer, `S` and `s` are different characters. Our list has `straw` but no `Straw`, so that part falls apart.
+
       Nobody writes the list by hand. The tokenizer **learns** it from text, with a method that you can do on paper:
 
       1. Start with single characters.

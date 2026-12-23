@@ -38,6 +38,8 @@ steps:
       }
       ```
 
+      `system` holds the instructions. Some other APIs take them as the first message instead.
+
       A real request also names the `model` to use and sets `max_tokens`, the longest reply you will accept. Our simulator needs neither, so the lesson leaves them out.
 
       And a response:

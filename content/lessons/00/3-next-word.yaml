@@ -37,7 +37,7 @@ steps:
 
       > share = how often this word came next ÷ how often anything came next
 
-      A share is a number from 0 to 1. A share of 0.25 means 25%, or one time in four. The shares of all the possible next words add up to 1.
+      A share is a number from 0 to 1. The usual word for it is **probability**. A share of 0.25 means 25%, or one time in four. The shares of all the possible next words add up to 1.
 
       In our small texts a full stop counts as a word of its own, so that the model can also learn where sentences end.
   - kind: try

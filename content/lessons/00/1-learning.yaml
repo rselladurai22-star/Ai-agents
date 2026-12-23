@@ -59,8 +59,8 @@ steps:
     title: Find the number yourself, then let the program do it
     body: |
       1. Move the slider. Try to make the average miss as small as you can.
-      2. Press **Start again**, then press **Take one training step** several times. Watch how the steps get smaller as the guesses get better.
-      3. Press **Start again**, choose **Big steps**, and take six steps. What happens?
+      2. Press **Start again**, then press **Take one training step** several times. Watch how the steps get smaller as the guesses get better. It settles a little beside your own best number. The next part says why.
+      3. Press **Start again**, choose **Big steps**, and take six steps. What happens to the number and to the line?
     demo: learning
   - kind: read
     phase: By hand
@@ -85,10 +85,13 @@ steps:
 
       The next step starts at 1.55, finds smaller misses, and moves by less. After about 20 steps it settles near **4.13**.
 
+      With the slider you could do slightly better: at 4.0 the average miss is 0.5, and at 4.13 it is 0.6. Training isn't aiming at exactly that number. In the nudge, a large miss counts for more than several small ones, and so does a miss on a long trip. The best number by that measure is 4.13. Both are good guesses for these trips.
+
       In the last panel, big steps made things worse: each step jumped past the best number and landed further away on the other side.
   - kind: code
     phase: Build it
     id: s1-build
+    fillFirst: true
     title: A program that learns
     support: [deliveries]
     body: |
@@ -98,7 +101,7 @@ steps:
       - `average_miss(w, data)` says how wrong it is. A guess that is 2 too high and one that is 2 too low are both misses of 2, so use `abs`.
       - `train(data, steps, rate)` starts at `w = 0`, takes the training steps and returns `w`.
 
-      The data is a list of `(km, minutes)` pairs. Press **Run** to see the learning happen, and **Check** to test it. If you'd rather fill in gaps first, open the partly written version.
+      The data is a list of `(km, minutes)` pairs. Press **Run** to see the learning happen, and **Check** to test it. Would you rather fill in gaps first? Start from the partly written version. The task then counts as completed with help, and from tomorrow you can do it alone.
     hints:
       - "`guess` is one multiplication. `average_miss` adds up `abs(minutes - guess(w, km))` for every pair and divides by `len(data)`."
       - "The nudge is `sum((minutes - guess(w, km)) * km for km, minutes in data) / len(data)`."
@@ -119,10 +122,14 @@ steps:
 
       | Part of the data | What it is for |
       |---|---|
-      | Practice data | The model learns from it |
-      | Held-back data | Only for the test. The model never sees it before |
+      | Practice data, usually called **training data** | The model learns from it |
+      | Held-back data, usually called **test data** | Only for the test. The model never sees it before |
 
-      You will use this rule all through the course. An AI feature that was only tried on the examples it was built with hasn't been tested yet.
+      ### Good compared with what?
+
+      A score says little on its own. Compare it with something very simple, called a **baseline**. For the courier, that could be to say the average time for every trip. A model that isn't better than its baseline has learned nothing useful.
+
+      You will use both rules all through the course. An AI feature that was only tried on the examples it was built with hasn't been tested yet.
   - kind: code
     phase: Break it
     id: s1-break

@@ -6,8 +6,8 @@ import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 
 const site = process.env.SITE ?? "http://localhost:3000", shots = process.env.SHOTS, engine = process.env.ENGINE ?? "firefox";
-const port = Number(process.env.DRIVER_PORT ?? 4460), dir = "content/lessons/01/exercises";
-const file = (id, name) => readFileSync(`${dir}/${id}/${name}.py`, "utf8");
+const port = Number(process.env.DRIVER_PORT ?? 4460), folder = (lesson) => `content/lessons/0${lesson}/exercises`;
+const file = (id, name, lesson = 1) => readFileSync(`${folder(lesson)}/${id}/${name}.py`, "utf8");
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 let failures = 0;
 const check = (name, ok, extra = "") => { if (!ok) failures++; console.log(`${ok ? "ok  " : "FAIL"} ${name} ${ok ? "" : extra}`); };
@@ -69,17 +69,19 @@ try {
   await a.size(1300, 900);
 
   await a.open("/");
-  const ids = readdirSync(dir);
-  const outcome = {};
-  for (const id of ids) for (const n of ["solution", "starter"]) {
-    outcome[`${id}/${n}`] = await a.run(`
-      const w = (window.checker ??= new Worker("/py-worker.mjs", { type: "module" }));
-      return await new Promise((r) => { w.onmessage = ({ data }) => data.id === a[0].id && r(data.result.results.map((t) => t.ok)); w.onerror = (e) => r({ failed: e.message ?? "worker" }); w.postMessage(a[0]); });`,
-    { id: `${id}/${n}`, code: file(id, n), tests: file(id, "tests") });
+  for (const lesson of [0, 1]) {
+    const ids = readdirSync(folder(lesson));
+    const outcome = {};
+    for (const id of ids) for (const n of ["solution", "starter"]) {
+      outcome[`${id}/${n}`] = await a.run(`
+        const w = (window.checker ??= new Worker("/py-worker.mjs", { type: "module" }));
+        return await new Promise((r) => { w.onmessage = ({ data }) => data.id === a[0].id && r(data.result.results.map((t) => t.ok)); w.onerror = (e) => r({ failed: e.message ?? "worker" }); w.postMessage(a[0]); });`,
+      { id: `${id}/${n}`, code: file(id, n, lesson), tests: file(id, "tests", lesson) });
+    }
+    const passes = (k) => Array.isArray(outcome[k]) && outcome[k].length > 0 && outcome[k].every(Boolean);
+    check(`lesson ${lesson}: ${ids.length} solutions pass`, ids.every((id) => passes(`${id}/solution`)), ids.filter((id) => !passes(`${id}/solution`)).join(" "));
+    check(`lesson ${lesson}: ${ids.length} starters fail`, ids.every((id) => Array.isArray(outcome[`${id}/starter`]) && !passes(`${id}/starter`)));
   }
-  const passes = (k) => Array.isArray(outcome[k]) && outcome[k].length > 0 && outcome[k].every(Boolean);
-  check(`${ids.length} solutions pass`, ids.every((id) => passes(`${id}/solution`)), ids.filter((id) => !passes(`${id}/solution`)).join(" "));
-  check(`${ids.length} starters fail`, ids.every((id) => Array.isArray(outcome[`${id}/starter`]) && !passes(`${id}/starter`)));
 
   await a.open("/lessons/1/1-cannot-know");
   await a.click(".option");

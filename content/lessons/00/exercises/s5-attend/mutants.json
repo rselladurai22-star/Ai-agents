@@ -10,6 +10,11 @@
   "replace": "scores"
  },
  {
+  "name": "the word itself is ignored",
+  "find": "dot(meaning.get(word, [0, 0]), n)",
+  "replace": "sum(n)"
+ },
+ {
   "name": "each word scored against itself",
   "find": "dot(meaning.get(word, [0, 0]), n)",
   "replace": "dot(n, n)"

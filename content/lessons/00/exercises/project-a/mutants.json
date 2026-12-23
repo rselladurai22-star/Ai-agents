@@ -16,13 +16,28 @@
  },
  {
   "name": "temperature ignored",
-  "find": "share ** (1 / temperature)",
+  "find": "(share / options[0][1]) ** (1 / temperature)",
   "replace": "share"
  },
  {
   "name": "temperature the wrong way round",
-  "find": "share ** (1 / temperature)",
-  "replace": "share ** temperature"
+  "find": "** (1 / temperature)",
+  "replace": "** temperature"
+ },
+ {
+  "name": "crashes just above 0",
+  "find": "(share / options[0][1]) ** (1 / temperature)",
+  "replace": "share ** (1 / temperature)"
+ },
+ {
+  "name": "only three words can be written",
+  "find": "how_many=1000",
+  "replace": "how_many=3"
+ },
+ {
+  "name": "stops only at a full stop",
+  "find": "if word in \".?!\":",
+  "replace": "if word == \".\":"
  },
  {
   "name": "replies run together",

@@ -1,0 +1,7 @@
+[
+ {
+  "name": "keeps the capitals that were typed",
+  "find": "    words = words_of(typed)\n    for _",
+  "replace": "    words = typed.split()\n    for _"
+ }
+]

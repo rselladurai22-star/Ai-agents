@@ -159,3 +159,5 @@ textarea { width: 100%; font: inherit; color: inherit; padding: .75rem; border: 
   .lesson-nav ul { display: flex; padding: 0 .6rem; position: static; width: max-content; } .lesson-nav a { white-space: nowrap; }
 }
 @media (max-width: 600px) { .demo svg text { font-size: 17px; } }
+.which { color: var(--muted); font-size: .92rem; margin: 0 0 .4rem; }
+.demo table, .brief table { min-width: 0; }

@@ -28,6 +28,12 @@ def test_spaces_count():
     assert got == "aa bb", f"Count the joined text, not each word alone: 'aa bb cc' needs 8. Got: {got!r}"
 
 
+def test_from_the_start():
+    """It stops at the first word that doesn't fit, and leaves no gap"""
+    got = m.cut_to_fit("I am extraordinarily tired", 10, by_letter)
+    assert got == "I am", f"'extraordinarily' doesn't fit, so the text ends before it. Without it, 'I am tired' says something else. Got: {got!r}"
+
+
 def test_none():
     """If not even one word fits, the result is empty"""
     got = m.cut_to_fit("extraordinary", 5, by_letter)

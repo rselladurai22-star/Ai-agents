@@ -28,7 +28,7 @@ This merges your 25-module syllabus into a foundation lesson, six stages and 48 
 ### Start here: AI foundations (1 lesson)
 0. How AI models work
 
-For developers without any knowledge of AI. It assumes some Python and no mathematics beyond averages and square roots. Who can already explain tokens, temperature and context windows may go straight to Lesson 1.
+For developers without any knowledge of AI. It assumes some Python, averages and square roots. Any other mathematics is explained when it is needed. Who can already explain tokens, temperature and context windows may go straight to Lesson 1.
 
 | Section | The learner builds | And can then explain |
 |---|---|---|

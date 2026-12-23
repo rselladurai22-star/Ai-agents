@@ -54,6 +54,15 @@ def test_unsure():
     assert got["label"] is None and _near(got["confidence"], 0.667), f"0.67 is below the minimum of 0.7. Got: {got}"
 
 
+def test_minimum():
+    """Without a minimum of your own, 0.6 is used, and exactly 0.6 is enough"""
+    def mixed(a, b):
+        return [("maybe", "a")] * a + [("maybe", "b")] * b + [("other", "c")]
+    low, enough = _predict(mixed(5, 4), "maybe"), _predict(mixed(3, 2), "maybe")
+    assert low["label"] is None and _near(low["confidence"], 0.556), f"5 of 9 is 0.56, which is below 0.6. Got: {low}"
+    assert enough["label"] == "a", f"3 of 5 is 0.6, which is not below 0.6. Got: {enough}"
+
+
 def test_common():
     """A word that every label uses has no vote"""
     got = _predict([("the pear", "fruit"), ("the car", "traffic")], "the pear")
@@ -67,6 +76,8 @@ def test_reasons():
     got = m.reasons(model, "a red pear, or an apple", "fruit")
     assert list(got) == ["apple", "pear", "red"], f"apple and pear are always fruit, and red is in 2 of 3. For equal words use alphabetical order. Got: {got!r}"
     assert list(m.reasons(model, "blue car", "fruit")) == []
+    got = list(m.reasons(m.train([("the pear", "fruit"), ("the car", "traffic")]), "the pear", "fruit"))
+    assert got == ["pear"], f"Both labels use 'the', so it has no vote and is no reason. Got: {got}"
 
 
 def test_evaluate():

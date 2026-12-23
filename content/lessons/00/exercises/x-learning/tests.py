@@ -18,7 +18,7 @@ def test_result():
 def test_stops():
     """It stops long before 1,000 steps"""
     _, steps = _train(DATA)
-    assert 15 <= steps <= 30, f"It took {steps} steps. Stop after the first step that moves w by less than 0.0001."
+    assert steps == 22, f"Step 22 is the first that moves w by less than 0.0001, and it counts as a step taken. You returned {steps}."
 
 
 def test_most():

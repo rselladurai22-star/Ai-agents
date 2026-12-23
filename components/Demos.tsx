@@ -48,6 +48,8 @@ function Learning() {
         </svg>
         <figcaption>Dots are real deliveries. The line is the guess. Dashed lines show how far off each guess is.</figcaption>
       </figure>
+      {w < 0 && <p>The numbers have jumped below zero, so the line is now below the chart.</p>}
+      {w > 25 && <p>The line is now so steep that it leaves the chart almost at once.</p>}
       <p aria-live="polite">The guesses miss by <b>{miss > 1000 ? "more than 1,000" : miss.toFixed(1)} minutes</b> on average{steps > 0 && `, after ${steps} training ${steps === 1 ? "step" : "steps"}`}.</p>
       <div className="actions">
         <button className="primary" disabled={Math.abs(w) > 1e9} onClick={() => { setW(d.trainingStep(w, rate)); setSteps(steps + 1); }}>Take one training step</button>
@@ -67,7 +69,7 @@ function Tokens() {
       <label htmlFor={id}>Type something</label>
       <textarea id={id} rows={2} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} />
       <p className="tokens" aria-label="The pieces">{list.map((p, i) => <span key={i}>{p.replaceAll(" ", "␣").replaceAll("\n", "↵")}</span>)}</p>
-      <p aria-live="polite"><b>{list.length}</b> tokens for <b>{[...text].length}</b> characters. <span className="note">␣ is a space. This toy tokenizer knows 34 pieces. A real one knows tens of thousands or more, so it cuts words less often.</span></p>
+      <p aria-live="polite"><b>{list.length}</b> tokens for <b>{[...text].length}</b> characters. <span className="note">␣ is a space. This toy tokenizer knows {d.PIECES.length} pieces. A real one knows tens of thousands or more, so it cuts words less often.</span></p>
     </>
   );
 }
@@ -79,7 +81,7 @@ function NextWord() {
     <>
       <p className="note">The model has read only this: “{d.TEXT}”</p>
       <p className="sofar" aria-live="polite">{words.join(" ")} <span aria-hidden="true">▁</span></p>
-      {next.length ? <Bars caption={`What came after “${words.at(-1)}”? Choose a word to add it.`} rows={next.map((n) => ({
+      {next.length ? <Bars caption={words.length >= 40 ? "That is enough: 40 words. The model itself would never stop." : `What came after “${words.at(-1)}”? Choose a word to add it.`} rows={next.map((n) => ({
         key: n.word, share: n.share, note: `(${n.count} of ${next.reduce((s, x) => s + x.count, 0)})`, name: <button className="quiet" disabled={words.length >= 40} onClick={() => setWords([...words, n.word])}>{n.word}</button>,
       }))} /> : <p>Nothing came after this word.</p>}
       <div className="actions"><button className="quiet" onClick={() => setWords(["the"])}>Start again</button></div>
@@ -95,7 +97,7 @@ function Temperature() {
       <Slider label="Temperature" value={t} shown={t.toFixed(1)} min={0.1} max={3} step={0.1} onChange={(n) => { setT(n); setDrawn([]); }} />
       <Bars caption="“The soup tastes …”" rows={d.SCORES.map(([word, score], i) => ({ key: word, name: word, share: shares[i], note: `score ${score}` }))} />
       <div className="actions"><button className="primary" onClick={() => setDrawn(Array.from({ length: 20 }, () => d.pick(shares, Math.random())))}>Ask 20 times</button></div>
-      <p aria-live="polite">{drawn.length > 0 && <>The 20 answers: {d.SCORES.map(([word], i) => `${word} ${drawn.filter((x) => x === i).length}`).join(", ")}. Press again and they change.</>}</p>
+      <p aria-live="polite">{drawn.length > 0 && <>The 20 answers: {d.SCORES.map(([word], i) => `${word} ${drawn.filter((x) => x === i).length}`).join(", ")}. Press again. Do they change?</>}</p>
     </>
   );
 }
@@ -124,7 +126,7 @@ function Window() {
   const problems = [!kept[0] && "It no longer knows that it must answer in French.", !kept[1] && "It no longer knows about the nut allergy.", !kept[5] && "It can't even see the question."].filter(Boolean);
   return (
     <>
-      <Slider label="Room in the window" value={limit} shown={`${limit} tokens`} min={10} max={80} step={5} onChange={setLimit} />
+      <Slider label="Room for what you send" value={limit} shown={`${limit} tokens`} min={10} max={80} step={5} onChange={setLimit} />
       <p><label><input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} /> Always keep the instructions</label></p>
       <ol className="window">{d.CHAT.map((m, i) => (
         <li key={i} className={kept[i] ? "" : "out"}><small>{m.role === "system" ? "instructions" : m.role}, {m.tokens} tokens{!kept[i] && ". Left out"}</small><span>{m.text}</span></li>
