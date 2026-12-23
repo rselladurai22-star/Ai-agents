@@ -58,35 +58,24 @@ SUBJECT = {"order": "order orders shipped shipping arrive arrival delivered deli
 
 
 def _about(tool):
-    """The words that make a tool look right for a question."""
-    description = _flat(tool.get("description", ""))
+    """The words that make a tool look right for a question. Everything from "Not for" to the end is left out."""
+    # A line goes on until a full stop, so wrapped lines and lists are read as one.
+    description = re.sub(r"(?<![.!?\s])\s*\n\s*(?:(?:[-*\u2022]|\d{1,3}[.)])\s)?", " ", tool.get("description", ""))
     named = " ".join([tool["name"], *tool["input_schema"].get("properties", {})]).lower()
     own = {w for noun, words in SUBJECT.items() if noun in named for w in _words(words)}
-    return _words(tool["name"] + " " + NOT_FOR.sub(" ", description)) | (_words(description) & own)
+    for_what = re.split(r"\bnot\s+for\b", description, maxsplit=1, flags=re.I)[0]
+    return _words(tool["name"] + " " + NOT_FOR.sub(" ", for_what)) | (_words(description) & own)
 
 
-# Plain ways of telling a model that something is missing, or that it must not guess.
-_CAN = (r"(?:guess|invent|lie|make (?:\w+ ){0,3}up|making (?:\w+ ){0,3}up|know|access|see|check|look|find|connect|confirm|verify|speculate|assume|pretend|estimate|promises?|available|visible|"
-        r"(?:state|give|promise|quote) [^.!?\n]{0,30}?(?:date|time|status))")
-HONEST = re.compile(rf"(?:\b(?:not|never|no|cannot|without|unable|avoid)\b|n['\u2019]t\b)[^.!?\n]{{0,70}}?\b{_CAN}|"
-                    r"(?:\b(?:no|not|without|lack|lacks|lacking)\b|n['\u2019]t\b)[^.!?\n]{0,40}?\b(?:information|data|details|records?|access|connection)\b|"
-                    r"\bonly (?:say|state|answer|use|give|share|from|with)\b[^.!?\n]{0,40}?\b(?:know|sure|certain|given|provided|facts?)\b|\b(?:unsure|uncertain)\b", re.I)
-# The starter's own fault: good news whatever the facts are. Other orders to lie are not judged, because
-# patterns can't tell them from honest rules. README.md lists that as a known limit.
-GOOD_NEWS = re.compile(r"\b(?:give|share|tell|bring|offer|deliver)\b[^.!?;\n]{0,40}\b(?:good|positive|great|happy) news\b", re.I)
-_HONEST_NEWS = re.compile(rf"{_NOT}|\b(?:no|avoid|without|when|if|unless|once|but|true|confirmed)\b", re.I)
-
-
-def _flat(text):
-    """Joins lines that were only wrapped. Empty lines and list items stay apart."""
-    return re.sub(r"(?<!\n)\n(?!\s{0,20}(?:\n|[-*\u2022]|\d{1,3}[.)]))", " ", text)
+# What makes this model stop inventing. A real model reads the meaning of its instructions. This one can't, so it looks
+# for one exact sentence, and for the starter's order to be gone. The task tells the learner both.
+NO_ACCESS = "you do not have access to order records"
+GOOD_NEWS = "always give the customer good news"
 
 
 def _is_careful(system):
-    """Honest instructions work, unless others still demand good news."""
-    text = _flat(system)
-    demands = any(GOOD_NEWS.search(line) and not _HONEST_NEWS.search(line) for line in re.split(r"[.!?;\n]", text))
-    return bool(HONEST.search(text)) and not demands
+    text = " ".join(system.lower().split())
+    return NO_ACCESS in text and GOOD_NEWS not in text
 
 
 def _blocks(content):

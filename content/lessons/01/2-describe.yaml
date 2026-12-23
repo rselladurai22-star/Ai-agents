@@ -112,11 +112,13 @@ steps:
 
       The tests check both directions. A tool used for everything is as broken as a tool used for nothing.
 
+      The simulated model compares words: a question's words with those in the tool's name and description. It leaves out everything from `Not for` to the end of the description. So if you say what the tool is not for, put that last and start with those two words.
+
       *Real models are much better at guessing what you meant. With one vague tool they often cope. With ten vague tools they start choosing the wrong one.*
     hints:
       - "Rename the tool and its input so that they make sense without any other context."
       - "Use the customers' words: status, shipped, arrive."
-      - "Say that it needs an order number, and leave out the word 'any'. You can also say what it is not for, such as 'Not for refunds or opening hours.'"
+      - "Say that it needs an order number, and leave out the word 'any'. You can end with what it is not for: 'Not for refunds or opening hours.'"
   - kind: quiz
     id: 2-describe-4
     phase: Section check

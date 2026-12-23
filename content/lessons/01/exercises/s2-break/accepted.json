@@ -158,5 +158,35 @@
   "name": "Look up one order: whether it has / shipped and when it will arrive. Do not use ",
   "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
   "replace": "\"Look up one order: whether it has\\nshipped and when it will arrive. Do not use it\\nfor refunds or\\nopening hours.\""
+ },
+ {
+  "name": "it has shipped and when it will arrive. / Not for: / - refunds / - opening hours",
+  "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
+  "replace": "\"Look up one order: whether it has shipped and when it will arrive.\\nNot for:\\n- refunds\\n- opening hours\""
+ },
+ {
+  "name": "l arrive. /  / Not for: /  / 1. refunds / 2. policy questions / 3. opening hours",
+  "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
+  "replace": "\"Look up one order: whether it has shipped and when it will arrive.\\n\\nNot for:\\n\\n1. refunds\\n2. policy questions\\n3. opening hours\""
+ },
+ {
+  "name": "arrive. Not for refunds. Those go to the policy desk, which is open on weekdays.",
+  "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
+  "replace": "\"Look up one order: whether it has shipped and when it will arrive. Not for refunds. Those go to the policy desk, which is open on weekdays.\""
+ },
+ {
+  "name": "pped and when it will arrive. / Do not use it for: / - refunds / - opening hours",
+  "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
+  "replace": "\"Look up one order: whether it has shipped and when it will arrive.\\nDo not use it for:\\n- refunds\\n- opening hours\""
+ },
+ {
+  "name": "ed and when it will arrive. Refunds and opening hours are /         not covered.",
+  "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
+  "replace": "\"Look up one order: whether it has shipped and when it will arrive. Refunds and opening hours are\\n        not covered.\""
+ },
+ {
+  "name": "ne order: whether it has shipped and when it will arrive. Not /     for refunds.",
+  "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
+  "replace": "\"Look up one order: whether it has shipped and when it will arrive. Not\\n    for refunds.\""
  }
 ]

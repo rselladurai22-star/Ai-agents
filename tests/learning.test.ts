@@ -139,6 +139,20 @@ test("Demonstrated needs a project alone and the evaluation; Retained needs an u
   assert.equal(status(addDays(l.due("a"), 31)), "Needs review", "evidence goes stale when a review is left too long");
 });
 
+test("a miss takes Retained away until it is earned again", () => {
+  const l = new Learner("a");
+  const now = (day: string) => skillStatus(l.state, l.skills[0], day);
+  l.finishSection("a");
+  l.add(START, { type: "check", key: "1:project-b", ok: true });
+  l.add(START, { type: "eval", score: { lesson: 1, version: "A", at: 0, build: 1, debug: 1, explain: 1, quiz: 1, access: true, total: 1, passed: true, failed: [] } });
+  let day = START;
+  const next = (how: "right" | "wrong") => { day = l.due("a"); l.review("a", day, how); return now(day); };
+  for (let i = 0; i < 3; i++) next("right");
+  assert.equal(next("right"), "Retained");
+  assert.notEqual(next("wrong"), "Retained");
+  assert.equal(next("right"), "Demonstrated");
+});
+
 test("a project passed with help does not demonstrate a skill", () => {
   const l = new Learner("a");
   l.add(START, { type: "solution", key: "1:project-b" });

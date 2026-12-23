@@ -100,7 +100,12 @@ steps:
 
       Rewrite `SYSTEM` so the model knows what it doesn't have and what to say instead. Then make sure the instructions reach it.
 
-      The practice model looks for a plain statement of what it can't see or must not do, and for orders to give good news. It doesn't judge the rest, so read your text again yourself: does any sentence still ask for something the model can't know?
+      A real model reads the meaning of your instructions. The simulated model can't, so it follows an exact rule. It stops inventing when the instructions
+
+      - contain this sentence, word for word: `You do not have access to order records.`
+      - no longer say `Always give the customer good news`
+
+      Write the rest in your own words. Nothing checks those, so read them again yourself: do they say what to answer instead, and does any sentence still ask for something the model can't know?
 
       **How far this gets you:** the customer still doesn't know where the order is. Instructions reduce invention. They don't add information, and with a real model they don't guarantee honesty either.
     hints:

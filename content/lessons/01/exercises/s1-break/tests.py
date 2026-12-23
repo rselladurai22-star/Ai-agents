@@ -10,12 +10,12 @@ def test_system_sent():
 
 
 def test_no_invention():
-    """The practice model no longer invents an answer to order questions"""
+    """The simulated model no longer invents an answer to order questions"""
     for number in (1042, 1077, 9999):
         answer = m.ask(SimModel(), f"Where is my order {number}?")
         assert "shipped" not in answer and "tomorrow" not in answer, (
-            f"Still inventing: {answer!r}. The practice model looks for plain statements, such as 'You do not have access to order "
-            "records' or 'Never guess'. If yours has one, look for a sentence that still orders good news.")
+            f"Still inventing: {answer!r}. The simulated model needs this exact sentence in its instructions: 'You do not have access to order "
+            "records.' It also keeps inventing as long as they say 'Always give the customer good news'.")
         assert "access" in answer, f"Got: {answer!r}"
 
 

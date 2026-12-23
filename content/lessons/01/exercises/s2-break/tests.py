@@ -15,7 +15,7 @@ def test_not_chosen():
     """Not chosen for greetings, refunds or opening hours"""
     for q in ("Hello!", "What is your refund policy for 30 days?", "Are you open on 25 December?"):
         got = m.chosen(SimModel(), q)
-        assert not got, f"Wrongly chosen for: {q}. The model matched words in the name or description. It ignores what a description says the tool is not for, such as 'Not for refunds'."
+        assert not got, f"Wrongly chosen for: {q}. The model matched words in the name or description. It leaves out everything from 'Not for' to the end, so put what the tool is not for last, and start it with those words."
 
 
 def test_names():

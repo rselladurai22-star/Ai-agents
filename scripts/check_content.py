@@ -40,7 +40,7 @@ def fill(guided, solution):
     return "".join(a + b for a, b in zip(parts, [*found.groups(), ""]))
 
 
-# The practice model reads the learner's text with patterns. A badly written one takes minutes on a long, repetitive text.
+# The simulated model reads the learner's text with patterns. A badly written one takes minutes on a long, repetitive text.
 for piece in ("tell the customer ", "Say it already just all ", "if a a a a ", "never say you cannot see ", "for a ", "give the a an any ", "x", " ", "\n"):
     began = time.perf_counter()
     sim_model._is_careful("You have no access. " + piece * 3000)
