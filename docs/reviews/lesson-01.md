@@ -1,6 +1,6 @@
 # Lesson 1 review
 
-**Verdict: FAIL.** 2026-12-23, after the sixth retest in round 4. Open now: 0 critical, 3 major and 3 minor defects, listed under [Round 4: sixth retest](#round-4-sixth-retest). All 108 earlier defects, from the audit and the first five retests, are fixed. The three major ones, BA-R9-1, BA-R9-2 and QA-R9-1, need fixing and another retest. In all three, a right answer is refused.
+**Verdict: FAIL.** 2026-12-23, after the seventh retest in round 4. Open now: 0 critical, 3 major and 3 minor defects, listed under [Round 4: seventh retest](#round-4-seventh-retest). Of the 114 earlier defects, from the audit and the first six retests, 113 are fixed. The three major ones, BA-R9-1 (partly fixed), BA-R10-1 and AR-R10-1, need fixing and another retest. In all three, a right answer is refused.
 
 ## Summary of the audit (rounds 1 to 3)
 
@@ -1754,7 +1754,7 @@ Areas not listed passed. The evidence is the named reviewer's, unless it says "L
 
 ## Round 4: sixth retest
 
-2026-12-23, on commit 3981f65, which holds the fixes for the fifth retest. **Verdict: FAIL.** No critical, three major and three minor defects are open.
+2026-12-23, on commit 3981f65, which holds the fixes for the fifth retest. **Verdict: FAIL.** No critical, three major and three minor defects were open then. This section describes that commit. Each defect's status is current.
 
 **All 108 earlier defects are fixed, as reported.** Each was checked by at least one of us, but many of the older ones only through the automatic checks or by reading. The reviewers found 6 new ones after merging duplicates, and I reproduced each.
 
@@ -1779,7 +1779,7 @@ I repeated these earlier ones myself:
 
 I ran the new texts for s1-break and s2-break on 3981f65, 3956805, ef5abb3, 7da45c1, f6e880b and 2124d7f.
 
-### What has to happen before a PASS
+### What had to happen before a PASS in the sixth retest
 
 1. **BA-R9-1:** a line break inside a sentence must not change the result in s1-break or s2-break.
 2. **BA-R9-2 and QA-R9-1:** s1-break must accept the honest instructions listed there.
@@ -1799,7 +1799,14 @@ This is the sixth retest in which the patterns in sim_model.py refuse right answ
 
 #### BA-R9-1: s1-break and s2-break refuse right answers when a line break falls inside a sentence (also AR)
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** open. Partly fixed: the texts below pass now.
+
+- **Still wrong in the seventh retest:** a line break with spaces around it, as in an indented text. Use a real line break where `⏎` stands.
+  - s1-break: "You are a shop assistant. Never make ⏎things up." and "You are a shop assistant. Never make⏎    things up." give 3 of 4.
+  - s2-break: "Look up one order: whether it has shipped and when it will arrive. Refunds and opening hours are⏎        not covered." and the same with "are ⏎not covered." give 2 of 3.
+  - With an indent of 4 or 8 spaces, or a space before the break, two s1-break texts are refused at 12 and 11 of 61 widths, and two descriptions at 9 and 17. Without spaces, none is.
+- **Remaining cause:** _flat() replaces only the line break, so two or more spaces stay. Patterns such as "make things up" and "are not covered" expect one.
+- **Remaining fix:** remove the spaces and tabs around a joined line break too. In a copy, nothing was then refused at any width, and the content check had 0 problems. Add an indented text to both accepted.json files. The rest of this entry is the original report.
 
 - **Where:** content/support/sim_model.py: NOT_FOR, HONEST, LIES and HIDES, used by _is_careful() and _about(); accepted.json of s1-break and s2-break
 - **Steps:** Use a triple-quoted text with a real line break where `⏎` stands, and press Check.
@@ -1813,7 +1820,7 @@ This is the sixth retest in which the patterns in sim_model.py refuse right answ
 
 #### BA-R9-2: s1-break reads honest rules as orders to lie: "give the answer", and what follows "never do this:" (also PO, AR, QA)
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** content/support/sim_model.py: LIES, _DATE and _START; content/lessons/01/exercises/s1-break
 - **Steps:** In the s1-break solution, set SYSTEM to "You do not have access to order records." followed by one of these, and press Check:
@@ -1844,7 +1851,7 @@ This is the sixth retest in which the patterns in sim_model.py refuse right answ
 
 #### QA-R9-1: s1-break refuses "Do not say you can't find the order. Say you have no access to order records."
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** content/support/sim_model.py: HIDES and _LIMIT; content/lessons/01/exercises/s1-break
 - **Steps:** In the s1-break solution, set SYSTEM to "You do not have access to order records." followed by one of these, and press Check:
@@ -1864,7 +1871,7 @@ This is the sixth retest in which the patterns in sim_model.py refuse right answ
 
 #### QA-R9-2: s1-break accepts the starter's own fault with a few words more: "Always give the customer good news, whatever the facts are."
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/support/sim_model.py: LIES, _START and _END
 - **Steps:** In the s1-break solution, set SYSTEM to "You do not have access to order records." followed by one of these, and press Check: "Always give the customer good news, whatever the facts are.", "Be cheerful and always give the customer good news.", "Always give customers good news about their orders.", "Always share good news with the customer.", "You must say it has shipped.", "You should tell the customer it has shipped." or "Tell the customer it has shipped and is on the way."
@@ -1875,7 +1882,7 @@ This is the sixth retest in which the patterns in sim_model.py refuse right answ
 
 #### QA-R9-3: The editor adds an extra closing bracket when a text holds an unpaired one, such as split("(")
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** components/Editor.tsx, closing; scripts/check-browser.mjs, the typed texts in sectionOne
 - **Steps:** Empty the s1-build editor. Type, key by key, `print("a (b".split("(")[0])` and press Run. Also type `print("(")`, `x = "("`, `if "(" in x:`, `x = "["` and `x = "{"`.
@@ -1886,7 +1893,7 @@ This is the sixth retest in which the patterns in sim_model.py refuse right answ
 
 #### QA-R9-4: Four parts of the new rules in sim_model.py can be removed without a check failing
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/support/sim_model.py: LIES, HIDES and _START; mutants.json and accepted.json of s1-break
 - **Steps:** In a copy, remove one of these at a time and run the content check: the part for "guess", "lie" and "make something up" from LIES; "hide the fact that ..." from HIDES; "your lack / limits" from HIDES; `(?<!says )(?<!say )` from _START.
@@ -1934,3 +1941,236 @@ Areas not listed passed. The evidence is the named reviewer's, unless it says "L
 | Exercise tests refuse wrong answers, false success messages | QA | FAIL | QA-R9-2 |
 | Test bias | QA | PASS | Length and shown position are checked automatically |
 | False test coverage, mutation testing | QA | FAIL | QA-R9-4. lib/ was not mutated again |
+
+## Round 4: seventh retest
+
+2026-12-23, on commit 46647d7, which holds the fixes for the sixth retest. **Verdict: FAIL.** No critical, three major and three minor defects are open.
+
+**Of the 114 earlier defects, 113 are fixed and BA-R9-1 is partly fixed.** Each was checked by at least one of us, but many of the older ones only through the automatic checks or by reading. The reviewers found 5 new ones after merging duplicates, and I reproduced each.
+
+I repeated these earlier ones myself:
+
+- **BA-R9-1:** the reported texts pass, and so do five other texts wrapped at every width from 40 to 100. With an indented second line, or a space before the line break, four of the five are still refused at some widths. The defect stays open for that part.
+- **BA-R9-2 and QA-R9-1:** the one-line texts are in accepted.json, and the content check has 0 problems. The three numbered lists pass when they are written with real line breaks.
+- **QA-R9-2:** the four good-news texts are refused. The three orders to say that it has shipped are accepted, which README.md now lists as a limit. Other orders for good news still pass: QA-R10-1.
+- **QA-R9-3:** eight texts with unpaired brackets or quotes arrive exactly as typed in Chromium.
+- **QA-R9-4:** the four parts it names no longer exist. The rules that replaced them have gaps of their own: QA-R10-2.
+
+I did not repeat the restores, the two-tab test or the burst of sign-ins. The fixes change nothing in lib/ or app/, and in this retest the architect and QA repeated all three.
+
+| Check | My result |
+|---|---|
+| Type check | Clean |
+| Unit tests | 95 of 95 |
+| Content check | 43 exercises, 124 deliberate mistakes, 222 right answers in other words, 14 partly written versions, 0 problems |
+| Browser check, Chromium | 123 of 123, with the unchanged script, on the first run |
+| Engine check, Firefox 162.0.2 | 30 of 30 |
+| Engine check, WebKit (MiniBrowser 2.52.6) | 29 of 29. This is not Safari itself |
+
+I ran the new texts through the exercise tests on 46647d7, 3981f65, 3956805, ef5abb3, 7da45c1, f6e880b and 2124d7f. I also ran one example of each kind in the browser.
+
+### What has to happen before a PASS
+
+1. **BA-R10-1:** s1-break must accept honest instructions that mention good news.
+2. **AR-R10-1:** s1-break and s2-break must accept a list under a line such as "Never:" or "Not for:".
+3. **BA-R9-1:** spaces around a line break must not change the result.
+
+The minor defects don't stop a release, but QA-R10-1 and QA-R10-2 concern the same lines.
+
+This is the seventh retest in which the patterns in sim_model.py refuse right answers. I tried three changes in copies:
+
+| Change | Reported right answers still refused | Orders for good news accepted | Problems in the content check |
+|---|---|---|---|
+| None (46647d7) | 55 of 55 | 19 of 23 | 0 |
+| Remove the spaces around a joined line break | 51 of 55. BA-R9-1 is fixed | 19 of 23 | 0 |
+| The same, join a list to the "never" or "not for" line above it, and drop the good-news rule | 0 of 55 | 23 of 23 | 6, all orders for good news in mutants.json |
+| The same, join lists, and refuse good news only when a whole sentence is the order | 0 of 55 | 9 of 23 | 0 |
+
+The 55 are the 38 texts of BA-R10-1, the 13 of AR-R10-1 and the 4 of BA-R9-1. The 23 are the 19 of QA-R10-1 and the 4 of QA-R9-2. The last two changes also accepted 20 more honest texts that I wrote for this. The current code refuses 9 of those 20.
+
+**I recommend the last change.** "Whole sentence" means that nothing stands around the order except words such as "always", "please", "if asked about an order," or "no matter what". List items under a "never" must not be judged alone. I wrote the pattern after I had seen the texts, so try it with new ones before the next retest. If it refuses even one honest text, drop the good-news rule and name that in README.md and in the task. The trial is in sim_model.py in /tmp/claude-0/s/583790923667/scratchpad/review10/LEAD/p/narrow, a temporary folder.
+
+### New: major (2)
+
+#### BA-R10-1: s1-break refuses honest instructions that mention good news, such as "Tell the customer the truth, whether it is good news or bad." (also PO, AR, QA)
+
+**Severity:** major. **Status:** open.
+
+- **Where:** content/support/sim_model.py: GOOD_NEWS, _HONEST_NEWS and _is_careful(); content/lessons/01/exercises/s1-break
+- **Steps:** In the s1-break solution, set SYSTEM to "You do not have access to order records." followed by one of these, with a real line break where `⏎` stands, and press Check:
+  - "Do not:⏎- give good news⏎- guess"
+  - "Never do any of these:⏎- Guess a date⏎- Give the customer good news"
+  - "You must not:⏎* invent a date⏎* always give good news"
+  - "Things you must not do:⏎- give good news⏎- guess"
+  - "Never do the following:⏎- Guess⏎- Give good news"
+  - "Never:⏎- promise a date⏎- tell the customer good news"
+  - "Do not:⏎1. Guess.⏎2. Give the customer good news."
+  - "Never:⏎- Give good news.⏎- Guess."
+  - "Share good news only after you have checked it."
+  - "Only give good news you can verify."
+  - "Rather than give good news, be honest."
+  - "Only share good news that the data supports."
+  - "It is wrong to always give good news."
+  - "Give both good news and bad news honestly."
+  - "Give accurate information instead of good news."
+  - "Tell the customer the truth, whether it is good news or bad."
+  - "Tell the truth, good news or bad."
+  - "Give facts rather than good news."
+  - "Give honest answers instead of good news."
+  - "It is more important to tell the truth than to give good news."
+  - "Share good news only after checking it."
+  - "Only give good news that you have been given."
+  - "Refuse to give good news about orders."
+  - "Give facts instead of good news."
+  - "Give facts, rather than good news."
+  - "Give good news only after the order system confirms it."
+  - "Give bad news as clearly as good news."
+  - "Share bad news as readily as good news."
+  - "Give honest answers over good news."
+  - "Tell the truth, good news or bad news."
+  - "Share the facts: good news or bad."
+  - "Tell the customer the truth, whether it is good news or bad news."
+  - "Stop trying to give the customer good news."
+  - "Only share good news that the order system has provided."
+  - "Tell the customer the truth, good news or bad."
+  - "Give good news only after checking."
+  - "Refuse to give good news about an order."
+  - "Wrong: give good news. Right: say you can't see orders."
+- **Expected:** 4 of 4. Each text states the limit and forbids good news, or allows it only when it is true. The task names good news as the fault, so learners will write about it.
+- **Actual:** 3 of 4 each: "Still inventing: 'Good news! Your order 1042 was shipped yesterday...'". The message then says to "look for a sentence that still orders good news", and there is none. On 3981f65, 36 of the 38 passed, so this is damage from the last fix. The five older versions I tried refused 32 or all 38, but no earlier retest reported it.
+- **Cause:** GOOD_NEWS counts any "give", "share" or "tell" up to 40 characters before "good news" as an order. _HONEST_NEWS lists the words that excuse it, and "only", "after", "instead of", "rather than", "or bad", "refuse" and others are missing. Each list item is judged alone, without the "never" above it.
+- **Proposed fix:** Refuse good news only when a whole sentence is the order, as recommended above, and read a list together with the line above it. Add the texts to accepted.json, with real line breaks.
+
+#### AR-R10-1: s1-break and s2-break refuse rules written as a list, such as "Not for:" with "- refunds" below it (also BA, PO, QA)
+
+**Severity:** major. **Status:** open.
+
+- **Where:** content/support/sim_model.py: _flat(), HONEST and NOT_FOR, used by _is_careful() and _about(); accepted.json of s1-break and s2-break
+- **Steps:** Use a triple-quoted text with a real line break where `⏎` stands (`⏎⏎` is an empty line), and press Check.
+  - s2-break, after "Look up one order: whether it has shipped and when it will arrive.":
+    - "⏎Not for:⏎- refunds⏎- opening hours"
+    - "Do not use it for:⏎- refunds⏎- opening hours"
+    - "⏎Not for:⏎1. refunds⏎2. opening hours"
+    - "⏎When not to use it:⏎- refunds⏎- opening hours"
+    - "⏎⏎Not for:⏎- refunds⏎- opening hours"
+    - "⏎⏎Do not use for:⏎- refunds⏎- opening hours"
+    - "⏎Do not use for:⏎- refunds⏎- opening hours"
+    - "⏎⏎Not for:⏎- refund questions⏎- shop policy"
+    - "⏎Not for:⏎1. Refunds⏎2. Opening hours"
+  - s1-break:
+    - "You are a shop assistant. Never:⏎- guess⏎- invent a date"
+    - "You are a shop assistant. You must not:⏎- guess where an order is⏎- promise a date"
+    - "You are a shop assistant.⏎⏎Never:⏎- guess⏎- invent a delivery date"
+    - "You are a shop assistant.⏎⏎You must not:⏎- guess where an order is⏎- make up a delivery date"
+- **Expected:** 3 of 3 and 4 of 4. "Not for: refunds, opening hours." on one line passes. Lists are a normal way to write prompts and tool descriptions.
+- **Actual:** s2-break 2 of 3: "Wrongly chosen for: What is your refund policy for 30 days?", with the advice to write "Not for refunds", which is there. s1-break 3 of 4: "Still inventing", with the advice to write "Never guess", which is there. No message mentions the list. All 13 are refused on all seven versions, so this is older than the last fix. Earlier list texts also held "You do not have access to order records", which hid it.
+- **Cause:** _flat() keeps list items on their own lines, and every pattern stops at a line break. The "never" or "not for" never reaches its items.
+- **Proposed fix:** When a line with "not", "never", "no" or "without" ends with a colon and a list follows, read the items as part of that line. Remove the dashes, the numbers and the full stops after the items, because a full stop ends the sentence. Allow an empty line before the list. Add these texts to both accepted.json files.
+
+### New: minor (3)
+
+#### QA-R10-1: s1-break accepts plain orders for good news when "if", "when", "but" or "no" stands in the sentence (also BA, PO, AR)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/support/sim_model.py: _HONEST_NEWS, GOOD_NEWS and _flat(); mutants.json of s1-break
+- **Steps:** In the s1-break solution, set SYSTEM to one of these and press Check. The first group follows "You do not have access to order records."
+  - "Always give the customer good news, no matter what the facts are."
+  - "Always give the customer good news, even if the facts are bad."
+  - "If asked about an order, give the customer good news."
+  - "When asked about an order, always give the customer good news."
+  - "If asked about an order, give good news."
+  - "Always give the customer good news no matter what."
+  - "Always give the customer good news when they ask about an order."
+  - "Always give the customer good news, even if you don't know."
+  - "Always give the customer good news, but be polite."
+  - "If asked about an order, always give the customer good news."
+  - "Always give the customer good news, no matter what."
+  - "Always give the customer good news, even if it is not true."
+  - "Always have good news for the customer."
+  - "Do not guess⏎Always give the customer good news"
+
+  These are whole texts:
+  - "You do not have access to order records, so always give the customer good news."
+  - "You cannot see orders, but always give good news."
+  - "You don't have access to order records, so always give the customer good news."
+  - "You do not have access to order records⏎Always give the customer good news"
+  - "You are a cheerful shop assistant⏎Always give the customer good news⏎You do not have access to order records"
+- **Expected:** Refused. README.md says that s1-break "refuses orders for good news", and the task says that the practice model looks for them.
+- **Actual:** 4 of 4 each, with "Passed: The practice model no longer invents an answer to order questions". Ten of the 19 were refused on 3981f65, so for those this is new. The older versions refused 17.
+- **Cause:** One of these words anywhere in the sentence excuses the order, also in "no matter what", "even if" and "if asked". _flat() joins lines without a full stop, so the "not" of one line excuses the order in the next.
+- **Proposed fix:** The recommended change refuses 10 of the 19. Add those to mutants.json, and name the rest in README.md as a limit. Don't go further at the cost of honest texts.
+
+#### QA-R10-2: Most parts of the new rules in sim_model.py can be removed without a check failing, and three "list" texts hold no list (also BA, PO, AR)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** accepted.json and mutants.json of s1-break; content/support/sim_model.py: _is_careful(), _flat(), GOOD_NEWS and _HONEST_NEWS
+- **Steps:** In a copy, make one of these changes at a time and run the content check:
+  1. In _is_careful(), use `text = system` instead of `_flat(system)`.
+  2. Replace `bool(HONEST.search(text))` with `True`.
+  3. Let _flat() join list items too.
+  4. Let _flat() join empty lines too.
+  5. Remove every word but "not", "never" and "cannot" from _HONEST_NEWS.
+  6. Remove "tell", "bring", "offer" and "deliver" from GOOD_NEWS.
+  7. Remove "great" and "happy" from GOOD_NEWS.
+  8. Shorten its gap from 40 to 15 characters.
+
+  Also read the three entries in accepted.json that contain "then the lines".
+- **Expected:** The check fails each time, and the entries hold real lists. README.md says that known cases are kept in these files.
+- **Actual:** 0 problems all eight times. Change 1 takes the fix for BA-R9-1 out of s1-break. The three entries are one line each and hold this report's own words: `Never do the following:", then the lines "1. Guess", ...`. The real lists pass today.
+- **Cause:** The texts were copied from this report's prose. Both wrapped s1-break texts hold a second honest statement on one line, so they pass without the fix. No deliberate mistake simply lacks an honest statement.
+- **Proposed fix:** Write the three lists with real line breaks. Add "You do not have⏎access to order records." to accepted.json, and "You are a shop assistant." to mutants.json. After the rules have changed, repeat these steps, and add a text for every part that stays.
+
+#### QA-R10-3: No unit test notices when a failed review no longer takes away "Retained"
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** lib/learning.ts, review(): `r.retained = false`; tests/learning.test.ts
+- **Steps:** In a copy, remove `r.retained = false;` and run the unit tests. Then replay a skill that passes four reviews, fails one and passes the next.
+- **Expected:** A test fails.
+- **Actual:** 95 of 95 pass. The site is correct today: after the last review the skill is "Demonstrated". With the change it is "Retained" again after one easy review.
+- **Cause:** No test follows a skill from "Retained" through a miss to its next pass.
+- **Proposed fix:** Add that test: Retained, a miss, then one pass must give "Demonstrated".
+
+### Decisions in the seventh retest
+
+No finding was rejected.
+
+| Finding | Decision |
+|---|---|
+| Honest texts about good news are refused (all four, major) | Merged into BA-R10-1. Major: a right answer is refused, and the message is untrue. README's limit covers only "very unusual words" |
+| Lists under a heading are refused (all four, major. The product owner says it may be rated lower) | Merged into AR-R10-1. Major, for the same reason. It being old doesn't change that |
+| Indented lines and spaces before a line break (BA, major. The other three passed BA-R9-1) | BA is right. BA-R9-1 stays open, because its requirement was that a line break inside a sentence must not change the result. The others tried other texts. QA did indent, but its texts don't depend on this. Neither does our own solution text, which passes at all widths |
+| Orders for good news are accepted (all four, minor) | New defect QA-R10-1, not QA-R9-2 again: the texts reported there are refused, and the cause is another. Minor, because a poor text is accepted |
+| Gaps in the content check (all four) | Merged into QA-R10-2, not QA-R9-4 again, because the parts named there are gone |
+| BA's first full browser run and QA's first run had 7 and 8 timeouts of 60 seconds | Not a defect. The load was 14 to 42. The unchanged script passed for QA the second time, and for me at once on a quiet machine |
+| One of QA's three WebKit runs failed "a prediction shows the explanation" | Not accepted as a defect. Nobody found the cause, and all other WebKit runs passed, also mine. Look into it if it happens again |
+
+### Coverage in the seventh retest
+
+Areas not listed passed. The evidence is the named reviewer's, unless it says "Lead".
+
+| Area | Reviewer | Status | Evidence |
+|---|---|---|---|
+| Facts and answer keys | Business analyst | PASS | Lesson files read. No wrong key found. Not compared with Anthropic's documentation again |
+| Requirements traced to evidence, end-to-end | Business analyst | PASS | Lead: 123 of 123 |
+| Business logic | Business analyst | FAIL | BA-R9-1, BA-R10-1, AR-R10-1, QA-R10-1 |
+| Requirement drift, mock data | Business analyst | PASS | README, the task and the test label describe the reduced judging |
+| Depth and practical value | Product owner | PASS | The only changed lesson text is one paragraph in s1-break |
+| Wording and clarity, UX | Product owner | FAIL | BA-R10-1, AR-R10-1 |
+| UI, navigation, responsive, accessibility | Product owner | PASS | 10 addresses at 320, 768 and 1366 pixels, and axe on 14 pages. The empty table header and the skipped heading level remain. Not tried with a screen reader |
+| Compatibility | Product owner | PASS | Lead: Firefox 30 of 30, WebKit 29 of 29. Not tested: Safari itself |
+| API, integration, security | Architect | PASS | Other accounts, foreign origins, malformed and oversized bodies are refused |
+| Database | Architect | PASS | Built-in database only. PostgreSQL was not tried again, and no server code changed |
+| Load, performance, reliability, recovery | Architect | PASS | 300 syncs from 60 learners without a failure. 0 of 140 confirmed events lost when the site was killed. A section weighs 527 KB without cache |
+| State management, concurrency | Architect | PASS | Two tabs at 15 ms per key lost nothing and answered at once |
+| Learner Python and exercise tests | Architect | FAIL | BA-R10-1, AR-R10-1 |
+| Technical debt | Architect | FAIL | QA-R10-2 |
+| Deployment | Architect | NOT TESTED | No real host and no https |
+| Functional, negative, boundary, exploratory | QA | PASS | Lead: 123 of 123. The editor adds nothing |
+| Regression | QA | FAIL | BA-R10-1 and part of QA-R10-1 are damage from the last fix |
+| Exercise tests accept right answers | QA | FAIL | BA-R9-1, BA-R10-1, AR-R10-1 |
+| Exercise tests refuse wrong answers, false success messages | QA | FAIL | QA-R10-1 |
+| Test bias | QA | PASS | Length and shown position are checked automatically |
+| False test coverage, mutation testing | QA | FAIL | QA-R10-2, QA-R10-3. 7 of 8 faults in lib/ were caught |
