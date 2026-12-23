@@ -1,10 +1,10 @@
 # F1 review: Understanding AI
 
-**Verdict: FAIL.** 2026-12-23, after the fourth retest, on commit 4d2a3c4. Open now: 0 critical, 4 major and 2 minor defects. All 5 defects that were open before are fixed. One major defect lets a wrong program pass: Project A accepts a front desk that never checks the writer's text (BA-R7-1). The other three refuse right solutions: in s1-break (AR-R7-1), in Project A (PO-R7-1), and in Projects B and C (BA-R7-2). See [Fourth retest](#round-4-fourth-retest). Fixing and another retest follow. F1 is lesson 101 in the code.
+**Verdict: FAIL.** 2026-12-23, after the fifth retest, on commit ca22920. Open now: 0 critical, 1 major and 2 minor defects. All 6 defects that were open before are fixed. The major one lets a wrong program pass: Project A accepts draft checks that let a wrong price through (QA-R8-1). The minor ones are missing tests in Project A (BA-R8-1) and in Projects B and C (AR-R8-1). No right solution that was tried is refused. See [Fifth retest](#round-4-fifth-retest). Fixing and another retest follow. F1 is lesson 101 in the code.
 
 ## Summary of the audit (rounds 1 to 3)
 
-This describes commit 3a85081. The status of each defect below is that of the fourth retest.
+This describes commit 3a85081. The status of each defect below is that of the fifth retest.
 
 - **What fails:** a learner who asks for small steps in Project B or C gets stuck at step 2 (QA-R3-1). The tests of the evaluation and of all three projects accept wrong programs (QA-1, QA-4). One answer key in the extra practice isn't generally true (BA-1). One task refuses a right solution (QA-11).
 - **What works:** all 66 steps of F1 can be completed, the evaluation can be passed, and reviews are due the next day. The content adds up to 625 minutes, about the 10 hours that were agreed. Nobody has timed a beginner.
@@ -54,7 +54,7 @@ For QA-15 and the part of QA-16 that needs changed code, I searched the checks a
 
 #### QA-4: Projects A, B and C pass without some of what they ask for
 
-**Severity:** major. **Status:** fixed. All the versions below now fail. Similar gaps were found later: QA-R4-1, QA-R5-1, BA-R5-1, BA-R5-2, QA-R5-3, QA-R6-1, QA-R6-2, BA-R6-1 and AR-R6-1 (fixed), and BA-R7-1, BA-R7-3 and QA-R7-1 (open).
+**Severity:** major. **Status:** fixed. All the versions below now fail. Similar gaps were found later: QA-R4-1, QA-R5-1, BA-R5-1, BA-R5-2, QA-R5-3, QA-R6-1, QA-R6-2, BA-R6-1, AR-R6-1, BA-R7-1, BA-R7-3 and QA-R7-1 (fixed), and QA-R8-1, BA-R8-1 and AR-R8-1 (open).
 
 - **Where:** content/lessons/101/exercises/project-a, project-b and project-c (tests.py, mutants.json)
 - **Steps:** B and C: let the last of equally good lines win (`<=`), and always add the repair when a person is asked. A, one at a time: `score` ignores which topic it was, `draft` ignores `tries`, `handle` ignores `rules`.
@@ -986,7 +986,7 @@ R7 in a number means that the defect was found in this retest.
 
 #### BA-R7-1: Project A passes although the front desk never checks the writer's text
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** content/lessons/101/exercises/project-a: tests.py (the tests of TODO 4), mutants.json and starter.py (comment of `handle`); content/lessons/101/projects.yaml, fourth hint of project-a
 - **Steps:** In `handle`, replace `draft(message, facts[topic], write)` with `write(message, facts[topic])`. Press Check, then Run. Separately, use `draft(message, facts[topic], write, 1)`, so that there is only one try.
@@ -997,7 +997,7 @@ R7 in a number means that the defect was found in this retest.
 
 #### AR-R7-1: s1-break refuses a right solution, because a new test checks a rule that the task doesn't state (also found by QA)
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** content/lessons/101/exercises/s1-break/tests.py (test_no_common_word); content/lessons/101/1-rules.yaml, body of s1-break
 - **Steps:** In the solution, replace the last line of `reply` with a loop: `for rule in fitting:`, `if not any(rule[0] < other[0] for other in fitting):`, `return rule[1]`. A rule then gives way only to a fitting rule that has all its words and more. Press Run, then Check.
@@ -1008,7 +1008,7 @@ R7 in a number means that the defect was found in this retest.
 
 #### PO-R7-1: Project A refuses a call of the writer with named arguments (also found by QA)
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** content/lessons/101/exercises/project-a/tests.py, test_mixed_messages, `lambda text, fact: ...`
 - **Steps:** In `draft` of the solution, write `write(message=message, fact=fact)`. Press Check.
@@ -1019,7 +1019,7 @@ R7 in a number means that the defect was found in this retest.
 
 #### BA-R7-2: Projects B and C refuse a reason that starts with a capital letter (also found by QA)
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** content/lessons/101/exercises/project-b/tests.py and project-c/tests.py: test_why and test_mixed_reasons
 - **Steps:** In `decide` of the solution, write `{name.capitalize()}` in each reason. Press Check.
@@ -1030,7 +1030,7 @@ R7 in a number means that the defect was found in this retest.
 
 #### BA-R7-3: Projects B and C don't test the default prices of `best_margin`
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/101/exercises/project-b and project-c: tests.py (test_cost_defaults) and mutants.json
 - **Steps:** In the first line of `best_margin`, change `prices=PRICES` to `prices={"breakdown": 0, "repair": 1, "person": 0}`. Press Check.
@@ -1042,7 +1042,7 @@ R7 in a number means that the defect was found in this retest.
 
 #### QA-R7-1: Projects B and C pass with another default margin in `report` and `cost`
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/101/exercises/project-b and project-c: tests.py (test_real, test_cost_defaults) and mutants.json
 - **Steps:** Change the default margin of `report` and `cost` to 1 in B and to 2 in C. Press Check.
@@ -1100,3 +1100,106 @@ The 53 defects that were closed earlier weren't repeated one by one. The checks 
 ### Before the fifth retest
 
 Fix the four major defects first. Two of them were made by new tests, so check each new test in both directions before it is committed: a wrong solution must fail, and a right solution that is written differently must pass. Projects A, B and C have no accepted.json. Give each one, with the refused versions above. s1-break has one already. For each new test, find the sentence in the task that states what it checks. If there is none outside the hints, add the sentence or drop the test.
+
+## Round 4, fifth retest
+
+2026-12-23, on commit ca22920, which fixes the 6 defects that the fourth retest found. **Verdict: FAIL**, because one major defect is open.
+
+- **Fixed:** all 6. I repeated the steps of each one, in the test harness and in Chromium.
+- **New:** 3 defects, 1 major and 2 minor. All three are older gaps in the tests. This commit didn't cause them.
+- **No right solution is refused** among those that were tried. The reviewers wrote A, B and C from the written task in other styles, and changed the solutions in many ways.
+- **Why QA-R8-1 is major:** the reviewers disagreed. QA called it major, and the business analyst and the product owner minor. The reasons for minor are fair: the starter has `numbers_in`, and the third hint gives the right comparison. But throwing away invented numbers is point 3 of the task, guests read a wrong price, and the page says "Passed without help". BA-R7-1 had the same effect and was major. The mistake isn't far-fetched either: s4-check in Section 4 has a test for looking up a number as text inside other text.
+- **Merged:** the business analyst (counting), the product owner (text inside text, numbers from the message) and QA (all three) found the same gap.
+- **Rejected:** nothing. The reviewers also saw a few contrived programs pass, such as a margin of 0.45 for 0.5, and didn't report them as defects.
+
+R8 in a number means that the defect was found in this retest.
+
+### New defects
+
+#### QA-R8-1: Project A passes although `draft` lets invented numbers through (also found by BA, PO)
+
+**Severity:** major. **Status:** open.
+
+- **Where:** content/lessons/101/exercises/project-a: tests.py (the tests of TODO 3, and test_checked_answer) and mutants.json
+- **Steps:** In `draft` of the solution, replace `if numbers_in(text) <= numbers_in(fact):` with one of these, and press Check:
+  - (a) `if all(n in fact for n in re.findall(r'\d+(?:\.\d+)?', text)):` finds the 2 in "12"
+  - (b) `if len(numbers_in(text)) <= len(numbers_in(fact)):` only counts the numbers
+  - (c) `if numbers_in(text) <= numbers_in(fact) | numbers_in(message):` also allows the numbers of the guest
+- **Expected:** Each one fails. The task says "throw away each draft with an invented number", and the starter says "Return the first text whose numbers are all in the fact."
+- **Actual:** "21 of 21 tests passed" and "Passed without help" each time. With (a) and (b), `handle` passes on "Parking costs 2 euros a night.", although the fact says 12. With (b) and (c), it passes on "Yes! Breakfast is from 7 to 11.", although the fact says 7 to 10. Even `if 5.0 not in numbers_in(text):` passes.
+- **Cause:** Every bad draft in the tests is the whole fact plus "5 euros". So it always has one number too many, and the 5 is never part of a number in the fact or in the message. No draft has a wrong number in place of the right one.
+- **Proposed fix:** A test for TODO 3 with two cases. For "How much is parking?", the first draft is "Parking costs 2 euros a night." For "Is breakfast until 11?", it is "Breakfast is from 7 to 11." The second draft is the fact plus " Enjoy!", and `draft` must return it. The writer in the test must call its parameters `message` and `fact`. I ran it: (a), (b), (c) and the check for 5 fail. The solution and five other right versions pass. Add (a), (b) and (c) to mutants.json.
+
+#### BA-R8-1: Project A passes although `handle` leaves out `topic` for rules and people
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/101/exercises/project-a: tests.py (the tests of TODO 4) and mutants.json
+- **Steps:** In `handle` of the solution, leave `"topic"` out of the results by a rule and by a person. Press Check.
+- **Expected:** It fails. The starter gives the result as `{"by": ..., "topic": the topic or None, "answer": the text or None}`.
+- **Actual:** "21 of 21 tests passed" and "Passed without help".
+- **Cause:** The tests read `topic` only when the model answers.
+- **Why minor:** the project itself reads `topic` only then, so nothing goes wrong in it.
+- **Proposed fix:** For one question each for a rule, the model and a person, check that `{"by", "topic", "answer"} <= set(got)`. Allow more keys, and don't check the value of `topic` for a rule or a person, because the task leaves both open. I ran it: the solution passes, and the version without `topic` fails. Add that version to mutants.json.
+
+#### AR-R8-1: Projects B and C pass when `why` lists all the measurements and not the one that decided
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/101/exercises/project-b and project-c: tests.py (test_why, test_mixed_reasons) and mutants.json; content/lessons/101/projects.yaml, step "Give a reason"
+- **Steps:** In `decide` of the solution, set `names = " or ".join(limits)`. Give the reason `f"{names} is above its limit"` for each stop, and `f"{names} is missing"` for each missing value. Press Check.
+- **Expected:** It fails. Requirement 3: "`why` is a short text that names the measurement behind the decision."
+- **Actual:** 27 of 27 tests pass in both. In B, the reason is "shaking or heat is above its limit" for `{"shaking": 12.5, "heat": 70}` and also for `{"shaking": 3.1, "heat": 94}`.
+- **Cause:** Both tests only look for the right name somewhere in the text.
+- **Why minor:** the decision itself is right. BA-R6-1 was judged in the same way.
+- **Proposed fix:** A test that another cause gives another reason: `_reading(101, 1)` against `_reading(1, 101)`, and `_reading(None, 1)` against `_reading(1, None)`. I ran it in B and C: the solutions, reasons with a capital letter and reasons that are only the name pass 28 of 28, and the wrong version fails. Add the test to the step "Give a reason", and the mistake to mutants.json.
+
+### The 6 defects that were open
+
+All checked by the lead, and by all four reviewers.
+
+| Defect | Evidence that it is fixed |
+|---|---|
+| BA-R7-1 | No check, and only one try: 20 of 21 each. test_checked_answer fails. The hint says "Call `draft` only then" |
+| AR-R7-1 | The task now states the rule: "The rule with more words is the more exact one." The version from the report still gets 6 of 7, which is now right. The solution and a version with a loop get 7 of 7 |
+| PO-R7-1 | `write(message=message, fact=fact)`, in either order: 21 of 21 |
+| BA-R7-2 | Reasons with a capital letter: 27 of 27 in B and in C |
+| BA-R7-3 | 26 of 27 in B and in C. test_cost_default_margin fails |
+| QA-R7-1 | `report` alone and `cost` alone: 26 of 27 each, in B and in C |
+
+The 58 defects that were closed earlier weren't repeated one by one. The checks below cover them in part.
+
+### What was run in the fifth retest
+
+| Check | By | Result |
+|---|---|---|
+| Unit tests and types | Lead | 136 of 136, no type errors |
+| check:content | Lead | 130 exercises, 643 deliberate mistakes, 220 right answers in other words, 0 problems |
+| The same check with the old tests of A, B and C | QA | 13 FAIL lines, so the new entries guard the fixes |
+| Browser check, Chromium, all 22 journeys | QA | 13 passed in the full run. 9 stopped after 60 seconds of waiting, on a busy machine. Repeated one at a time, all 9 passed. I read both logs |
+| Main path in Firefox and WebKit | Lead | 59 of 59 and 58 of 58 |
+| Own versions of A, B and C, from the written task | All reviewers | 21 of 21, 27 of 27 and 27 of 27. I ran those of QA and the architect again |
+| Automatic small changes to the solutions | Business analyst, architect, QA | No survivor in B or C breaks a requirement. In A, one does: BA-R8-1. The wrong checks of QA-R8-1 and the reasons of AR-R8-1 were written by hand |
+| 20 learners at once, 100 saves | Architect | 0 failures |
+| Server killed while saving | Architect | None of 235 confirmed saves was lost |
+
+### Areas in the fifth retest
+
+| Area | Status | Evidence |
+|---|---|---|
+| Facts and answer keys | PASS | Business analyst. No fact, question or key changed |
+| Requirements traced to evidence | FAIL | QA-R8-1, BA-R8-1, AR-R8-1 |
+| Requirement drift | PASS | Only the rule in s1-break, two hints and the lists of tests changed |
+| Wording and clarity | PASS | Product owner read all the changes |
+| UX, navigation, responsive | PASS | Product owner. All 11 pages at four widths, down to 320 pixels, and back and forward |
+| Accessibility | PASS | axe-core found no contrast or name problems. The product owner looked into its three older points: the editor can be left by keyboard, and the other two are advice. Screen reader: NOT TESTED |
+| Compatibility | PASS | Chromium, Firefox and WebKit. Safari and real phones: NOT TESTED |
+| API, security, load, recovery | PASS | Architect. The server's code is unchanged. PostgreSQL: NOT TESTED |
+| Exercise tests accept right answers | PASS | Lead and all reviewers |
+| Exercise tests refuse wrong answers | FAIL | QA-R8-1, BA-R8-1, AR-R8-1 |
+| False success messages | FAIL | QA-R8-1: "Passed without help" for a front desk that sends wrong prices |
+| Deployment | NOT TESTED | The build in the repository starts and works. Render was left alone |
+
+### Before the sixth retest
+
+Add the three tests and their mistakes to mutants.json. All three were tried in both directions, as described above. Then run check:content, which also checks the small steps of B and C.

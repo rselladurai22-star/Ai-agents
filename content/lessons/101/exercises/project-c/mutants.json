@@ -233,5 +233,15 @@
   "name": "other prices for the best margin if none are given",
   "find": "margins, limits=LIMITS, prices=PRICES",
   "replace": "margins, limits=LIMITS, prices={'breakdown': 0, 'repair': 1, 'person': 0}"
+ },
+ {
+  "name": "the reason for a stop lists everything",
+  "find": "\"why\": f\"{name} is {value}, and the limit is {limit}\"",
+  "replace": "\"why\": \" or \".join(limits) + \" is above its limit\""
+ },
+ {
+  "name": "the reason for a gap lists everything",
+  "find": "\"why\": f\"no value for {name}\"",
+  "replace": "\"why\": \" or \".join(limits) + \" is missing\""
  }
 ]

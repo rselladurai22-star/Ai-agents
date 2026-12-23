@@ -123,5 +123,30 @@
   "name": "the front desk tries only once",
   "find": "draft(message, facts[topic], write)",
   "replace": "draft(message, facts[topic], write, 1)"
+ },
+ {
+  "name": "a part of a number is enough",
+  "find": "if numbers_in(text) <= numbers_in(fact):",
+  "replace": "if all(n in fact for n in re.findall(r\"\\d+(?:\\.\\d+)?\", text)):"
+ },
+ {
+  "name": "only the count of numbers is compared",
+  "find": "if numbers_in(text) <= numbers_in(fact):",
+  "replace": "if len(numbers_in(text)) <= len(numbers_in(fact)):"
+ },
+ {
+  "name": "the guest's numbers count as facts",
+  "find": "if numbers_in(text) <= numbers_in(fact):",
+  "replace": "if numbers_in(text) <= numbers_in(fact) | numbers_in(message):"
+ },
+ {
+  "name": "one number of the fact is enough",
+  "find": "if numbers_in(text) <= numbers_in(fact):",
+  "replace": "if not numbers_in(text) or numbers_in(text) & numbers_in(fact):"
+ },
+ {
+  "name": "a rule's answer without a topic",
+  "find": "return {\"by\": \"rule\", \"topic\": None, \"answer\": fixed}",
+  "replace": "return {\"by\": \"rule\", \"answer\": fixed}"
  }
 ]

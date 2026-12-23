@@ -121,6 +121,21 @@ def test_fewer_numbers():
     assert calls == [("From when?", FACTS["breakfast"])], f"The writer needs the message and the fact, once. It got: {calls}"
 
 
+def test_invented():
+    """3. A number is invented if the fact doesn't hold exactly this number"""
+    for question, fact, bad in (
+        ("How much is parking?", "Parking costs 12 euros a night.", "Parking costs 2 euros a night."),
+        ("How much is parking?", "Parking costs 12 euros a night.", "Parking costs 120 euros a night."),
+        ("Is breakfast until 11?", "Breakfast is from 7 to 10.", "Yes! Breakfast is from 7 to 11."),
+        ("Is breakfast until 11?", "Breakfast is from 7 to 10.", "Yes, until 11."),
+        ("How much is tea?", "Tea costs 2.5 euros.", "Tea costs 2 euros."),
+        ("Is the spa open?", "The spa is closed.", "The spa opens at 9."),
+    ):
+        texts = iter([bad, fact + " Enjoy!", "too late"])
+        got = m.draft(question, fact, lambda message, fact: next(texts))
+        assert got == fact + " Enjoy!", f"The fact is {fact!r}. The first draft was {bad!r}, which holds another number, and the second was good. Got: {got!r}"
+
+
 def test_fallback():
     """3. If no draft is good, the plain fact is used"""
     writer = Writer(wrong=99)
@@ -147,6 +162,7 @@ def test_order():
     model, writer = m.learn(PRACTICE), Writer(wrong=0)
     got = [m.handle(text, model, writer) for text in ("What is the wifi password?", "When does breakfast start?", "I lost my passport")]
     assert [g["by"] for g in got] == ["rule", "model", "person"], f"Got: {got}"
+    assert all({"by", "topic", "answer"} <= set(g) for g in got), f"Each result has by, topic and answer. topic is None if there is none. Got: {got}"
     assert writer.calls == 1, f"Only the breakfast question needs a written answer. Calls: {writer.calls}"
     assert "7 to 10" in got[1]["answer"] and got[1]["topic"] == "breakfast" and got[2]["answer"] is None, f"Got: {got}"
     got = m.handle("Is there wifi at the pool?", model, writer)

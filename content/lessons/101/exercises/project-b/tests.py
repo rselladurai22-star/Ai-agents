@@ -173,6 +173,13 @@ def test_report_settings():
     assert (got[0]["asked"], got[0]["false_alarms"]) == (0.5, 0) and (got[1]["asked"], got[1]["false_alarms"]) == (0, 2), f"With a margin of 10, one is asked. With a margin of 0 and a limit of 20 for the second measurement, one is repaired and one is stopped. Got: {got}"
 
 
+def test_other_why():
+    """Another cause gives another reason"""
+    for one, two in ((_reading(101, 1), _reading(1, 101)), (_reading(None, 1), _reading(1, None))):
+        got = _decide(one).get("why"), _decide(two).get("why")
+        assert got[0] != got[1], f"{one} and {two} have different measurements behind the decision, so the reasons can't be the same. Got: {got}"
+
+
 def test_mixed_reasons():
     """In 150 mixed readings, the reason names a measurement that decided"""
     number = lambda value: isinstance(value, (int, float)) and value == value
