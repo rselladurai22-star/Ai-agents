@@ -57,7 +57,7 @@ steps:
         tests: [test_close, test_missing, test_mixed_decisions]
       - title: Give a reason
         body: "Put a short text into `why` that names the measurement behind the decision, for each of the four outcomes."
-        tests: [test_why, test_other_why, test_mixed_reasons]
+        tests: [test_why, test_other_why, test_other_model_why, test_mixed_reasons]
       - title: Measure it honestly
         body: "Call `decide` for each reading and compare it with what really happened. Then count what was found, the false alarms and the questions."
         tests: [test_report, test_stop_is_false_alarm, test_report_settings, test_report_defaults, test_mixed_reports, test_no_breakdown, test_real]
@@ -120,7 +120,7 @@ steps:
         tests: [test_close, test_missing, test_mixed_decisions]
       - title: Give a reason
         body: "Put a short text into `why` that names the measurement behind the decision, for each of the four outcomes."
-        tests: [test_why, test_other_why, test_mixed_reasons]
+        tests: [test_why, test_other_why, test_other_model_why, test_mixed_reasons]
       - title: Measure it honestly
         body: "Call `decide` for each reading and compare it with what really happened. Then count what was found, the false alarms and the questions."
         tests: [test_report, test_stop_is_false_alarm, test_report_settings, test_report_defaults, test_mixed_reports, test_no_breakdown, test_real]

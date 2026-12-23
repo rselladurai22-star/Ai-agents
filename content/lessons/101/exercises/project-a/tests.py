@@ -128,6 +128,7 @@ def test_invented():
         ("How much is parking?", "Parking costs 12 euros a night.", "Parking costs 120 euros a night."),
         ("Is breakfast until 11?", "Breakfast is from 7 to 10.", "Yes! Breakfast is from 7 to 11."),
         ("Is breakfast until 11?", "Breakfast is from 7 to 10.", "Yes, until 11."),
+        ("When is breakfast?", "Breakfast is from 7 to 10.", "Breakfast is from 8 to 10."),
         ("How much is tea?", "Tea costs 2.5 euros.", "Tea costs 2 euros."),
         ("Is the spa open?", "The spa is closed.", "The spa opens at 9."),
     ):

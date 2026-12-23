@@ -243,5 +243,15 @@
   "name": "the reason for a gap lists everything",
   "find": "\"why\": f\"no value for {name}\"",
   "replace": "\"why\": \" or \".join(limits) + \" is missing\""
+ },
+ {
+  "name": "the reason for a close call lists everything",
+  "find": "\"why\": f\"{name} is {value}, close to the line at {line}\"",
+  "replace": "\"why\": \" or \".join(limits) + \" is close to the line\""
+ },
+ {
+  "name": "the model's reason lists everything",
+  "find": "\"why\": f\"{name} is {value}, and the line is {line}\"",
+  "replace": "\"why\": \" or \".join(limits) + \" decided\""
  }
 ]

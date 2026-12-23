@@ -148,5 +148,10 @@
   "name": "a rule's answer without a topic",
   "find": "return {\"by\": \"rule\", \"topic\": None, \"answer\": fixed}",
   "replace": "return {\"by\": \"rule\", \"answer\": fixed}"
+ },
+ {
+  "name": "numbers of other facts count too",
+  "find": "if numbers_in(text) <= numbers_in(fact):",
+  "replace": "if numbers_in(text) <= numbers_in(fact) | numbers_in(str(FACTS)):"
  }
 ]

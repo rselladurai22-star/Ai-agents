@@ -180,6 +180,13 @@ def test_other_why():
         assert got[0] != got[1], f"{one} and {two} have different measurements behind the decision, so the reasons can't be the same. Got: {got}"
 
 
+def test_other_model_why():
+    """Another learned measurement gives another reason"""
+    for value in (30, 51, 70):
+        got = [_decide(_reading(value, value), model={"name": name, "line": 50}).get("why") for name in WIDE]
+        assert got[0] != got[1], f"Both values are {value}. One model looks at {list(WIDE)[0]}, the other at {list(WIDE)[1]}, so the reasons can't be the same. Got: {got}"
+
+
 def test_mixed_reasons():
     """In 150 mixed readings, the reason names a measurement that decided"""
     number = lambda value: isinstance(value, (int, float)) and value == value
