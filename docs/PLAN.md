@@ -41,6 +41,35 @@ For developers without any knowledge of AI. It assumes some Python, averages and
 
 Each idea follows the same steps: an example from everyday life, a picture to try, a small calculation with real numbers, code to complete, code alone, an optional "Go deeper", and an explanation in the learner's own words. If this works well, Lesson 1 gets the same steps.
 
+#### Proposed: a foundation track of 18 lessons
+
+Asked for on 2026-12-23. Not started, and the size and first lesson still have to be agreed. The lessons are called F1 to F18, so that Lesson 1 and the lessons after it keep their numbers and everybody keeps their saved work. The live foundation lesson stays as a short tour until the track covers all of it. "Reused" names its sections and tasks.
+
+| # | Lesson | Reused from the live lesson | New |
+|---|---|---|---|
+| F1 | Understanding AI | The short comparison in "Learning from examples" | Most of it: the four terms with real products, where agents fit, when plain code is better |
+| F2 | How machines learn | "Learning from examples": the program that learns, one training step | Features and labels; the same task solved with rules and with learning |
+| F3 | Types of machine learning | Nothing | All of it, with one small program for each type |
+| F4 | Data fundamentals | The leak in the debug lab; testing on unseen examples | Quality, labelling, bias, three-way splits |
+| F5 | Essential maths intuition | Shares, closeness of two meanings, where the nudge comes from | Vectors and matrices, distributions, gradients in pictures and code |
+| F6 | Training and evaluating models | "The model that knows the answers by heart" | Loss, optimisation, precision and recall |
+| F7 | Neural networks explained | Nothing | All of it: a small network built by hand, and what backpropagation does |
+| F8 | Tokens and tokenisation | "Text becomes numbers", nearly complete | Output length, more languages |
+| F9 | Representing meaning with embeddings | The search by meaning in "Meaning and attention" | How embeddings are learned, relationships, limits |
+| F10 | Attention and transformers | The attention step in the same section | Positions, several heads, the whole architecture |
+| F11 | How large language models work | "Predicting the next word"; instruction training | Pretraining and preference training in depth |
+| F12 | Training vs inference | Parts of "From predictor to assistant" | One request followed from start to end; weights and context |
+| F13 | Controlling model responses | "Choosing the word", nearly complete | Output limits and stop conditions |
+| F14 | Context and conversational memory | "From predictor to assistant", nearly complete | More ways to manage memory |
+| F15 | Capabilities and limitations | "Fluent, confident and false" | Outdated knowledge, inconsistent reasoning, bias, confidence |
+| F16 | Using a model from an application | Nothing | All of it: requests, streaming, structured answers, errors, latency |
+| F17 | Evaluating an AI feature | "Measure it honestly" in the projects | Test sets, repeated runs, a simple baseline |
+| F18 | Privacy and responsible use | Nothing | All of it |
+
+F8 and F9 are swapped compared with the request, because an embedding belongs to a token.
+
+**Overlap to settle.** F14 with Lesson 2, F16 with Lessons 1, 4 and 7, and F17 with Lesson 8. The foundation lesson explains the idea with a small example; the later lesson builds it to production standard.
+
 ### Stage 1: AI application foundations (8 lessons)
 1. Turn a language model into a tool-using application
 2. Tokens, context windows and cost (builds on the foundation lesson and goes deeper into cost)
