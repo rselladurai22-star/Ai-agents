@@ -85,11 +85,13 @@ ENGINE=webkit DRIVER=/usr/bin/WebKitWebDriver xvfb-run -a npm run check:engines
 
 `render.yaml` describes the site on Render: a free web service and a free PostgreSQL database that only the site can reach. A push doesn't change the public site; start a deploy in Render's dashboard. The free service sleeps after 15 idle minutes, and waking it takes about a minute. **The free database expires after 30 days and is deleted 14 days later, with everyone's work, unless it is moved to a paid plan.** It has no backups.
 
+`npm run reset-password` can't be used there as it stands. It must reach the database, which accepts only the site, and a free service has no shell to run it in. Allowing your own IP address in the database's settings on Render, and running the command with `DATABASE_URL` set to the external address with `?sslmode=require` at the end, should work, but **has not been tried**. Remove the address afterwards.
+
 ## Known limits
 
 - Anyone who can open the site can create an account. There is no invitation, email check or limit on new accounts.
 - Without an account, a learner is recognised by a cookie. If they clear it as well as the site's data, only the database still has their work, and they can't reach it.
 - Tests and solutions are sent to the browser, so a determined learner can read them. That is fine for self-study, but not for certificates.
-- Exercise tests can't understand every sentence. For error results they check exact fields, and that an outage has its own sentence, but not what a sentence says. The task tells the learner so. In `s1-break` and `s2-break` the learner writes instructions and a tool description. The simulated model can't read their meaning, so it follows exact rules, which the task states: one sentence word for word in `s1-break`, and in `s2-break` the words of the description count, up to `Not for`. Anything else the learner writes there is not checked, good or bad. Known cases are kept in `accepted.json` and `mutants.json`.
+- Exercise tests can't understand every sentence. For error results they check exact fields, and that an outage has its own sentence, but not what a sentence says. The task tells the learner so. In `s1-break` and `s2-break` the learner writes instructions and a tool description. The simulated model can't read their meaning, so it follows exact rules, which the task states: one sentence word for word in `s1-break`, and in `s2-build` and `s2-break` the words of the description count, up to `Not for`. Anything else the learner writes there is not checked, good or bad. Known cases are kept in `accepted.json` and `mutants.json`.
 - Learners mark their own written explanations against a rubric.
 - Suggestions follow fixed rules (`lib/adapt.ts`). Their starting values, such as offering help after two failed checks, still need tuning with real learners.

@@ -96,6 +96,8 @@ steps:
       Complete `ORDER_TOOL`, then write `first_move`, which reports whether the model asked for a tool or replied with text.
 
       One test asks *"When will 1042 arrive?"*, which never says "order". Think about how customers phrase things.
+
+      If you also say what the tool is not for, put that last. The simulated model leaves out everything from the words `Not for` to the end of the description.
     hints:
       - "Start with the property: `\"order_id\": {\"type\": \"integer\", \"description\": \"The order number, for example 1042\"}`. Then add it to `required`."
       - "Pass the definition as `tools=[ORDER_TOOL]`."

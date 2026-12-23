@@ -28,7 +28,7 @@ def test_called():
 def test_customer_words():
     """It is also chosen when the customer never says 'order'"""
     move = m.first_move(SimModel(), "When will 1042 arrive?")
-    assert move and move.get("tool") == "get_order", "Put the words customers use, such as 'arrive', in the description."
+    assert move and move.get("tool") == "get_order", "Put the words customers use, such as 'arrive', in the description. Everything from 'Not for' to the end is left out, so put that last."
 
 
 def test_greeting():

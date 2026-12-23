@@ -1,0 +1,17 @@
+[
+ {
+  "name": "Not for, last",
+  "find": "(\n        \"Look up one shop order by its number. Returns its status and expected delivery date. \"\n        \"Use it when a customer asks where an order is, when it will arrive, or whether it shipped.\"\n    )",
+  "replace": "\"Look up one order: where it is, whether it has shipped and when it will arrive. Not for refunds.\""
+ },
+ {
+  "name": "Not for, on its own line",
+  "find": "(\n        \"Look up one shop order by its number. Returns its status and expected delivery date. \"\n        \"Use it when a customer asks where an order is, when it will arrive, or whether it shipped.\"\n    )",
+  "replace": "\"Use it when a customer asks where an order is or when it will arrive.\\nNot for:\\n- refunds\""
+ },
+ {
+  "name": "do not use it for",
+  "find": "(\n        \"Look up one shop order by its number. Returns its status and expected delivery date. \"\n        \"Use it when a customer asks where an order is, when it will arrive, or whether it shipped.\"\n    )",
+  "replace": "\"Gets one order. Do not use it for refunds. Tells you when it will arrive.\""
+ }
+]

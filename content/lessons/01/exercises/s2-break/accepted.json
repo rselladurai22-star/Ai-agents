@@ -98,5 +98,15 @@
   "name": "other names: For an order that has not come. / Shows if it shipped / Show",
   "find": "TOOL = {\n    \"name\": \"get_order_status\",\n    \"description\": (\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    ),\n    \"input_schema\": {\n        \"type\": \"object\",\n        \"properties\": {\"order_id\": {\"type\": \"integer\", \"description\": \"The order number, for example 1042\"}},\n        \"required\": [\"order_id\"],\n    },\n}\n\n\n",
   "replace": "TOOL = {\n    \"name\": \"track_delivery\",\n    \"description\": \"For an order that has not come.\\nShows if it shipped\\nShows when it will arrive\",\n    \"input_schema\": {\n        \"type\": \"object\",\n        \"properties\": {\"number\": {\"type\": \"integer\", \"description\": \"The order number, for example 1042\"}},\n        \"required\": [\"number\"],\n    },\n}\n\n\n"
+ },
+ {
+  "name": "Whether it has shipped and when it will arrive.",
+  "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
+  "replace": "\"Whether it has shipped and when it will arrive.\""
+ },
+ {
+  "name": "Finds one order. Do not forget the number. Tells you if it h",
+  "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
+  "replace": "\"Finds one order. Do not forget the number. Tells you if it has shipped and when it will arrive.\""
  }
 ]

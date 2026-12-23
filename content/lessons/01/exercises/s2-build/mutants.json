@@ -1,0 +1,12 @@
+[
+ {
+  "name": "no customer words",
+  "find": "(\n        \"Look up one shop order by its number. Returns its status and expected delivery date. \"\n        \"Use it when a customer asks where an order is, when it will arrive, or whether it shipped.\"\n    )",
+  "replace": "\"Returns the status of one order.\""
+ },
+ {
+  "name": "customers' words after Not for",
+  "find": "(\n        \"Look up one shop order by its number. Returns its status and expected delivery date. \"\n        \"Use it when a customer asks where an order is, when it will arrive, or whether it shipped.\"\n    )",
+  "replace": "\"Look up one order. Not for refunds. Use it when a customer asks when it will arrive.\""
+ }
+]
