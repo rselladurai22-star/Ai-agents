@@ -1,6 +1,6 @@
 # Lesson 1 review
 
-**Verdict: FAIL.** 2026-12-23, after the eighth retest in round 4. Open now: 0 critical, 1 major and 2 minor defects, listed under [Round 4: eighth retest](#round-4-eighth-retest). All 119 earlier defects, from the audit and the first seven retests, are fixed. The major one, AR-R11-1, needs fixing and another retest: s2-break refuses clear descriptions written in lines or bullets, and the last fix caused it.
+**Verdict: FAIL.** 2026-12-23, after the ninth retest in round 4. Open now: 0 critical, 1 major and 3 minor defects, listed under [Round 4: ninth retest](#round-4-ninth-retest). All 122 earlier defects, from the audit and the first eight retests, are fixed. The major one, QA-R12-1, needs fixing and another retest: s2-build refuses clear descriptions that say "Not for refunds." before the end, with an untrue message, and the last fix caused it.
 
 ## Summary of the audit (rounds 1 to 3)
 
@@ -79,7 +79,7 @@ I reproduced every critical and major defect and every new or disputed finding. 
 
 #### QA-7: s2-break punishes the "when not to use it" advice that Section 2 teaches
 
-**Severity:** major. **Status:** fixed.
+**Severity:** major. **Status:** fixed. In another way than proposed. Since commit acbe84a the task states an exact rule: only what follows "Not for" is left out. So this text is refused again, and the task and the failure message say why.
 
 - **Where:** content/lessons/01/exercises/s2-break/tests.py; content/support/sim_model.py _choose
 - **Steps:** End a good description with "Do not use it for refund or policy questions."
@@ -1167,7 +1167,7 @@ This is the second time that new word lists refused right answers which passed b
 
 #### BA-R5-2: s2-break refuses clear "not for" advice, and its message is untrue (also PO, AR, QA)
 
-**Severity:** major. **Status:** fixed.
+**Severity:** major. **Status:** fixed. In another way than proposed. Since commit acbe84a the task states an exact rule: only what follows "Not for" is left out. Other wordings are refused again, and the message now gives the true reason.
 
 - **Where:** content/support/sim_model.py NOT_FOR and _choose; content/lessons/01/exercises/s2-break/tests.py test_not_chosen
 - **Steps:** Use the description "Look up one order: whether it has shipped and when it will arrive." followed by "Orders only, not refunds or policy.", "Not to be used for refunds.", "It does not process refunds.", "Never for refunds or shop policy." or "This is not a refund or policy tool."
@@ -1343,7 +1343,7 @@ This is the third time that a change to the word lists refused right answers whi
 
 #### QA-R6-3: s2-break refuses limits such as "not about refunds", and its message is untrue
 
-**Severity:** major. **Status:** fixed.
+**Severity:** major. **Status:** fixed. In another way than proposed. Since commit acbe84a the task states an exact rule: only what follows "Not for" is left out. Wordings without "not for" are refused again, and the message now gives the true reason.
 
 - **Where:** content/support/sim_model.py _FACT and NOT_FOR
 - **Steps:** Use the description "Look up one order: whether it has shipped and when it will arrive." followed by "This is about orders and not about refunds or policy.", "The customer should not use this for refunds.", "For one order not for refunds." or "Use for orders not refund policy."
@@ -2043,7 +2043,7 @@ The 55 are the 38 texts of BA-R10-1, the 13 of AR-R10-1 and the 4 of BA-R9-1. Th
 
 #### AR-R10-1: s1-break and s2-break refuse rules written as a list, such as "Not for:" with "- refunds" below it (also BA, PO, QA)
 
-**Severity:** major. **Status:** fixed. The nine s2-break lists give 3 of 3. s1-break now needs one exact sentence, which the task and the failure message state. The four s1-break lists lack it, so they are still refused as written, and pass with it. The new way of joining lines caused AR-R11-1.
+**Severity:** major. **Status:** fixed. The five s2-break lists under "Not for:" give 3 of 3. The four under "Do not use it for:", "Do not use for:" or "When not to use it:" passed in the eighth retest. Since then they give 2 of 3 by the rule that the task states: only "Not for" leaves words out. The four s1-break lists are refused as written and pass with the exact sentence that their task asks for.
 
 - **Where:** content/support/sim_model.py: _flat(), HONEST and NOT_FOR, used by _is_careful() and _about(); accepted.json of s1-break and s2-break
 - **Steps:** Use a triple-quoted text with a real line break where `⏎` stands (`⏎⏎` is an empty line), and press Check.
@@ -2177,9 +2177,9 @@ Areas not listed passed. The evidence is the named reviewer's, unless it says "L
 
 ## Round 4: eighth retest
 
-2026-12-23, on commit 2a44d5e, which holds the fixes for the seventh retest. **Verdict: FAIL.** No critical, one major and two minor defects are open.
+2026-12-23, on commit 2a44d5e, which holds the fixes for the seventh retest. **Verdict: FAIL.** No critical, one major and two minor defects were open then. This section describes that commit. Each defect's status is current.
 
-**All 119 earlier defects are fixed.** Each was checked by at least one of us, but many of the older ones only through the automatic checks or by reading. Some s1-break defects are fixed in another way than proposed: the task now names the exact sentence that the simulated model needs, instead of judging the learner's words. The reviewers found 3 new ones after merging duplicates, and I reproduced each.
+**All 119 earlier defects were fixed.** Each was checked by at least one of us, but many of the older ones only through the automatic checks or by reading. Some s1-break defects are fixed in another way than proposed: the task now names the exact sentence that the simulated model needs, instead of judging the learner's words. The reviewers found 3 new ones after merging duplicates, and I reproduced each.
 
 I repeated these earlier ones myself:
 
@@ -2201,7 +2201,7 @@ I did not repeat the restores, the two-tab test or the burst of sign-ins. The fi
 | Engine check, Firefox | 30 of 30 |
 | Engine check, WebKit | 29 of 29. This is not Safari itself |
 
-### What has to happen before a PASS
+### What had to happen before a PASS in the eighth retest
 
 **AR-R11-1:** in s2-break, a "not" in one line or bullet must not remove the lines after it.
 
@@ -2217,7 +2217,7 @@ The copy is in /tmp/claude-0/s/583790923667/scratchpad/review11/LEAD/both, a tem
 
 #### AR-R11-1: s2-break refuses clear descriptions in lines or bullets, because a "not" in one line removes the lines after it
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed. A "not" no longer removes the lines after it. Texts 3 to 6 give 3 of 3. Texts 1 and 2 still give 2 of 3, for another reason: the task now says that `Do not use it for refunds` counts as being about refunds, and the message says so too.
 
 - **Where:** content/support/sim_model.py: _about(), the re.sub that joins lines, together with NOT_FOR; content/lessons/01/exercises/s2-break/accepted.json
 - **Steps:** In the s2-break solution, rename the tool to "track_delivery" and its input to "number". Set the description to one of these, with a real line break where `⏎` stands (`⏎⏎` is an empty line), and press Check:
@@ -2236,7 +2236,7 @@ The copy is in /tmp/claude-0/s/583790923667/scratchpad/review11/LEAD/both, a tem
 
 #### QA-R11-1: s2-break doesn't leave out everything after "Not for", as the task says: "shipped" and "arrive" still count (also BA)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed. All five texts give 2 of 3. The same change caused QA-R12-1 and BA-R12-1.
 
 - **Where:** content/support/sim_model.py: _about(), last line; content/lessons/01/2-describe.yaml, s2-break; the message of test_not_chosen; README.md, Known limits
 - **Steps:** In the s2-break solution, set the description to one of these and press Check:
@@ -2252,7 +2252,7 @@ The copy is in /tmp/claude-0/s/583790923667/scratchpad/review11/LEAD/both, a tem
 
 #### QA-R11-2: Six changes to the new rules in sim_model.py pass the content check (also BA, PO, AR)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed. The content check fails for changes 1 to 3. The code of changes 4 to 6 is gone. The new rule has two gaps of its own: AR-R12-1.
 
 - **Where:** content/support/sim_model.py: NO_ACCESS, GOOD_NEWS and _about(); accepted.json and mutants.json of s1-break and s2-break
 - **Steps:** In a copy, make one change at a time and run the content check:
@@ -2309,3 +2309,143 @@ Areas not listed passed. The evidence is the named reviewer's, unless it says "L
 | Exercise tests refuse wrong answers, false success messages | QA | FAIL | QA-R11-1 |
 | Test bias | QA | PASS | Length and shown position are checked automatically |
 | False test coverage, mutation testing | QA | FAIL | QA-R11-2. All 6 faults in lib/learning.ts were caught |
+
+## Round 4: ninth retest
+
+2026-12-23, on commit acbe84a, which holds the fixes for the eighth retest and describes the public site. **Verdict: FAIL.** No critical, one major and three minor defects are open.
+
+**All 122 earlier defects are fixed.** Each was checked by at least one of us, but many of the older ones only through the automatic checks or by reading. s2-break now follows one exact rule, which its task states: everything from "Not for" to the end is left out, and every other word counts. So some texts that older reports wanted accepted are refused again, with a true reason. Their status lines say so. The reviewers found 4 new defects after merging duplicates. I reproduced three by running them, and checked AR-R12-2 by reading.
+
+I repeated these earlier ones myself:
+
+- **AR-R11-1:** the six texts with three pairs of names. Texts 3 to 6 pass. Texts 1 and 2 are refused by the stated rule.
+- **QA-R11-1:** all five are refused.
+- **QA-R11-2:** changes 1 to 3 make the content check fail.
+- **BA-R9-1:** 225 wrapped texts, none refused.
+- **BA-R10-1, BA-R9-2, QA-R9-1, QA-R8-1 and QA-R7-1:** 38 of 38, 20 of 20, 7 of 7, 20 of 20 and 7 of 7 pass.
+- **AR-R10-1 and QA-R10-1:** as their status lines say.
+- **QA-R10-2:** the content check fails without the joining of lines or the good-news rule.
+
+I did not repeat QA-R10-3, the restores, the two-tab test or the burst of sign-ins. The fixes change nothing in lib/, app/, components/, scripts/ or tests/. QA repeated QA-R10-3, and the architect repeated the other three.
+
+| Check | My result |
+|---|---|
+| Type check | Clean |
+| Unit tests | 96 of 96 |
+| Content check | 43 exercises, 130 deliberate mistakes, 191 right answers in other words, 14 partly written versions, 0 problems |
+| Browser check, Chromium | 123 of 123, on the first run |
+| Engine check, Firefox | 30 of 30 |
+| Engine check, WebKit | 29 of 29. This is not Safari itself |
+
+### What has to happen before a PASS
+
+**QA-R12-1:** s2-build must tell the learner where "Not for" has to stand, in the task and in the failure message, or accept these descriptions.
+
+The minor defects don't stop a release, but BA-R12-1 and AR-R12-1 concern the same rule. In a copy I made the proposed fixes for all three:
+
+- The content check had 0 problems, with one more deliberate mistake and two more right answers.
+- Both changes of AR-R12-1 then made it fail.
+- The messages in s2-build and s2-break named "Not for" as the cause.
+- The earlier texts listed above gave the same results as now.
+
+The copy is in /tmp/claude-0/s/583790923667/scratchpad/review12/LEAD/fix, a temporary folder. I didn't build the site from it.
+
+To look for the same damage elsewhere, I put "Not for complaints." in front of the tool descriptions in the 22 exercises whose solutions define a tool. Only s2-build and s2-break gave another result than on 2a44d5e.
+
+### New: major (1)
+
+#### QA-R12-1: s2-build refuses a clear description when "Not for refunds." stands before the customers' words, and its message is untrue
+
+**Severity:** major. **Status:** open.
+
+- **Where:** content/lessons/01/2-describe.yaml, s2-build; content/lessons/01/exercises/s2-build/tests.py, test_customer_words; content/support/sim_model.py, _about()
+- **Steps:** In the s2-build solution, set the description to one of these, with a real line break where `⏎` stands, and press Check:
+  - "Look up one order. Not for refunds. Use it when a customer asks where an order is, whether it has shipped or when it will arrive."
+  - "Returns the status and delivery date of one order.⏎Not for refunds or opening hours.⏎Use it when a customer asks where an order is or when it will arrive."
+  - "Not for product questions. Gets one order: status and when it will arrive."
+- **Expected:** 5 of 5. Each says what the tool does, when to use it and when not to, as the reading just above advises. This task states no rule about where "Not for" must stand. The rule first appears in the next task, s2-break.
+- **Actual:** 4 of 5 each: "Put the words customers use, such as 'arrive', in the description." The word "arrive" is in the description, so the message is untrue, and nothing mentions "Not for". All three give 5 of 5 on 2a44d5e and 46647d7, so this is damage from the last fix. The first text passes when "Not for refunds." is moved to the end.
+- **Cause:** _about() now leaves out everything after the first "Not for". Before, it brought back words such as "arrive" from the whole description. The new rule was explained only in s2-break, but s2-build uses the same simulated model.
+- **Proposed fix:** Say in the s2-build task: "If you also say what the tool is not for, put that last: the simulated model leaves out everything from the words `Not for` to the end of the description." Say the same in the message of test_customer_words. Name s2-build in README.md, Known limits.
+
+### New: minor (3)
+
+#### BA-R12-1: The s2-break message for a tool that isn't chosen doesn't say that the words after "Not for" were left out (also PO, AR)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/01/exercises/s2-break/tests.py, message of test_chosen
+- **Steps:** In the s2-break solution, set the description to one of these and press Check:
+  - "Look up one order. Not for refunds. Use it when a customer asks if it has shipped or when it will arrive."
+  - "Look up one order.⏎⏎Not for:⏎- refunds⏎- opening hours⏎⏎Use it when a customer asks if it has shipped or when it will arrive."
+  - "Tracks one order, not for refunds: whether it has shipped and when it will arrive."
+  - "Look up one order by its number. Not for refunds or opening hours. Use it when a customer asks whether it has shipped or when it will arrive."
+  - With the names "track_delivery" and "number": "Not for refunds. Look up one order: whether it has shipped and when it will arrive."
+- **Expected:** 2 of 3, because the task says to put "Not for" last. The message gives this reason, as the message of test_not_chosen does.
+- **Actual:** 2 of 3: "Not chosen for: Has 1042 shipped yet?. The model looks for the question's words in the name and description." The word "shipped" is in the description. The fifth text gets the same message for "Where is order 1042?", although it contains "order". Only the task explains the cause. The first four gave 3 of 3 on 2a44d5e.
+- **Cause:** The last fix explained the rule in the task and in the other message, but not here.
+- **Proposed fix:** Add to the message: "Everything from 'Not for' to the end is left out, so put that last."
+
+#### AR-R12-1: Two parts of the new rule in _about() can be broken without the content check failing (also BA, PO, QA)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/support/sim_model.py, _about(); accepted.json and mutants.json of s2-break
+- **Steps:** In a copy, make one change at a time and run the content check:
+  1. Return `_words(for_what)`, so that the tool's name no longer counts.
+  2. Remove the `\b` after "for" in `\bnot\s+for\b`.
+- **Expected:** The check fails each time. The task says that the words of the name count, and that only the words "Not for" leave something out.
+- **Actual:** 0 problems both times. The site gives the right results today, but with the change:
+  - 1: s2-break refuses "Whether it has shipped and when it will arrive." under the name get_order_status. It also accepts the name get_order_or_refund_policy with "Look up one order: whether it has shipped and when it will arrive."
+  - 2: s2-break refuses "Finds one order. Do not forget the number. Tells you if it has shipped and when it will arrive.", because "not forget" begins with "not for".
+- **Cause:** No known text depends on a word that only the name holds, and none has "not" before a word that begins with "for".
+- **Proposed fix:** Add the two refused texts to accepted.json, and the misleading name to mutants.json.
+
+#### AR-R12-2: README.md gives no way to reset a password that works on the public site
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** README.md, "Accounts and data" and "The public site"; render.yaml, `plan: free` and `ipAllowList: []`
+- **Steps:** Read how to reset a password in README.md, and apply it to the site that render.yaml describes.
+- **Expected:** README.md says how to do it on the public site, or that it isn't possible there.
+- **Actual:** The only way is `npm run reset-password`, which has to reach the database. Render's page on free plans lists shell access and one-off jobs as not supported for a free web service, and `ipAllowList: []` blocks connections from outside. A learner who forgets the password can't sign in on another device, and the owner finds no instruction that works. Established by reading. Nobody tried it on Render.
+- **Cause:** The section on the public site was added without checking the older instructions against it.
+- **Proposed fix:** Describe a way in "The public site". The architect suggests allowing your own IP address on the database for a moment, running the command on your computer with DATABASE_URL set to the database's external address, and then removing the address. Nobody has tried this, and the external address may need an SSL setting, so try it before writing it down.
+
+### Decisions in the ninth retest
+
+No finding was rejected.
+
+| Finding | Decision |
+|---|---|
+| s2-build refuses "Not for" before the end (QA only, major) | Accepted as QA-R12-1, and it stays major. A right answer is refused, the message is untrue, and the task doesn't state the rule. The other three tried other closing sentences in s2-build or didn't report it, and I reproduced it in the browser |
+| The same in s2-break (BA, PO and AR, minor) | Merged into BA-R12-1. Minor, because here the task states the rule, just above the editor. Only the message is incomplete |
+| Gaps in the content check (all four, minor) | Merged into AR-R12-1. Not QA-R11-2 again, because the parts named there are covered or gone |
+| Two of QA's other changes to _about() pass the content check | Not a defect. QA calls them contrived and didn't report them |
+| Resetting a password on the public site (AR only, minor) | Accepted as AR-R12-2 |
+| Texts such as "Do not use it for refunds" are refused again (all four) | Not a defect any more. The task, the message and README.md state the rule |
+
+### Coverage in the ninth retest
+
+Areas not listed passed or were not reported separately in this retest. The evidence is the named reviewer's, unless it says "Lead".
+
+| Area | Reviewer | Status | Evidence |
+|---|---|---|---|
+| Facts and answer keys | Business analyst | PASS | Read every question, reason, rubric and hint. Not compared with Anthropic's documentation again |
+| Requirements traced to evidence, end-to-end | Business analyst | PASS | Lead: 123 of 123 |
+| Business logic | Business analyst | FAIL | BA-R12-1 and AR-R12-1. Reviews, skill status and scoring are covered by the unit tests |
+| Requirement drift, mock data | Business analyst | PASS | render.yaml and README.md agree, and render.yaml holds no secret |
+| Depth and practical value | Product owner | PASS | The s2-break task says how a real model differs |
+| Wording and clarity | Product owner | FAIL | BA-R12-1, and QA-R12-1 found by QA |
+| UI, UX, navigation, responsive, accessibility | Product owner | PASS | 16 addresses at 320, 768 and 1366 pixels, and axe on 16 pages. The empty table header, the skipped heading level and the editor's scroller remain, as before. Not tried with a screen reader |
+| Compatibility | Product owner | PASS | Lead: Firefox 30 of 30, WebKit 29 of 29. Not tested: Safari itself |
+| API, integration, security | Architect | PASS | Run on both databases. Other accounts, foreign origins and malformed requests are refused |
+| Database | Architect | PASS | PostgreSQL 16 on this machine: 20 of 20 sync tests, and the same API answers as the built-in database |
+| Load, performance, reliability, recovery, concurrency | Architect | PASS | 300 syncs from 60 learners without a failure. 0 of 451 confirmed events lost when the site was killed |
+| Deployment | Architect | FAIL | AR-R12-2. render.yaml was checked by reading, and its commands were tried on this machine. NOT TESTED: the public site itself, which we were told to leave alone |
+| Technical debt | Architect | FAIL | AR-R12-1 |
+| Functional, negative, boundary | QA | PASS | Lead: 123 of 123 |
+| Exploratory, regression, exercise tests accept right answers | QA | FAIL | QA-R12-1 |
+| Exercise tests refuse wrong answers, false success messages | QA | PASS | All 130 deliberate mistakes are caught |
+| Test bias | QA | PASS | Length and shown position are checked automatically |
+| False test coverage, mutation testing | QA | FAIL | AR-R12-1 |
