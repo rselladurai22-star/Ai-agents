@@ -1,6 +1,6 @@
 # Agentic AI Engineer: course website plan
 
-Status: steps 1 to 3 of section 8 (Lesson 1, accounts and spaced reviews, adaptation) are built for Lesson 1 and automatically tested. They still need a trial by a real learner.
+Status: steps 1 to 3 of section 8 (Lesson 1, accounts and spaced reviews, adaptation) are built for the foundation lesson and Lesson 1, and automatically tested. They still need a trial by a real learner.
 
 ## 1. What we are building
 
@@ -23,11 +23,27 @@ A website that takes a working software developer from no AI experience to being
 
 ## 3. Curriculum
 
-This merges your 25-module syllabus into six stages and 48 lessons. The skill list and prerequisites are fixed and human-reviewed; AI personalises within them.
+This merges your 25-module syllabus into a foundation lesson, six stages and 48 lessons. The skill list and prerequisites are fixed and human-reviewed; AI personalises within them.
+
+### Start here: AI foundations (1 lesson)
+0. How AI models work
+
+For developers without any knowledge of AI. It assumes some Python and no mathematics beyond averages and square roots. Who can already explain tokens, temperature and context windows may go straight to Lesson 1.
+
+| Section | The learner builds | And can then explain |
+|---|---|---|
+| Learning from examples | A program that finds a rule by itself | Training and use, and why a model is tested on examples it hasn't seen |
+| Text becomes numbers | A small tokenizer | Tokens, their cost, and why letters are hard to count |
+| Predicting the next word | A model that writes from word counts | Why an answer can be fluent and false |
+| Choosing the word | Softmax and sampling | Temperature, and why answers differ |
+| Meaning and attention | A search by meaning, and one attention step | Embeddings and what a transformer does |
+| From predictor to assistant | A chat with a limited window | Instruction training, "memory" and what gets lost |
+
+Each idea follows the same steps: an example from everyday life, a picture to try, a small calculation with real numbers, code to complete, code alone, an optional "Go deeper", and an explanation in the learner's own words. If this works well, Lesson 1 gets the same steps.
 
 ### Stage 1: AI application foundations (8 lessons)
 1. Turn a language model into a tool-using application
-2. Tokens, context windows and cost
+2. Tokens, context windows and cost (builds on the foundation lesson and goes deeper into cost)
 3. Instructions, messages and why wording changes results
 4. Structured output and validation
 5. Designing tools: schemas, names, descriptions, errors

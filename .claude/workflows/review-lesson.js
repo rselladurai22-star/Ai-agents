@@ -11,9 +11,9 @@ export const meta = {
   ],
 }
 
-// args: { mode: "audit" | "retest", lesson: 1, scratch: "/abs/dir", date: "2027-01-31", base?: "commit before the fixes", note?: "anything about this machine, such as where a browser driver is" }
+// args: { mode: "audit" | "retest", lesson: 1 (0 is the foundation lesson), scratch: "/abs/dir", date: "2027-01-31", base?: "commit before the fixes", note?: "anything about this machine, such as where a browser driver is" }
 const { mode, lesson, scratch, date, base, note } = args
-if (!['audit', 'retest'].includes(mode) || !lesson || !scratch || !date) throw new Error('args needs mode (audit or retest), lesson, scratch and date')
+if (!['audit', 'retest'].includes(mode) || !Number.isInteger(lesson) || !scratch || !date) throw new Error('args needs mode (audit or retest), lesson, scratch and date')
 const nn = String(lesson).padStart(2, '0'), report = `docs/reviews/lesson-${nn}.md`
 
 // Every area has one owner. Those that nobody tested are handed out again in round 3.

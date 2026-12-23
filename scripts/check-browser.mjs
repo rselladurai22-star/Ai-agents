@@ -249,7 +249,7 @@ async function reviews({ page, shot, saved, type, press }) {
   const carryOn = () => main.getByRole("button", { name: /Next question|Finish/ }).click();
 
   await go("2027-03-01");
-  check("a new learner is sent to Section 1", await seen(main.getByText("Start “What a model cannot know”")));
+  check("a new learner is sent to the foundation lesson", await seen(main.getByText("Start “Learning from examples”")));
   await seed(page, finishedSections("2027-03-01", "1-cannot-know", "2-describe"));
   await go("2027-03-01");
   check("nothing is due on the day itself", (await dueCount()) === 0 && await main.getByText("tomorrow").count() === 2);

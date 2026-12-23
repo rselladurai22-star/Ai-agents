@@ -39,7 +39,7 @@ function Learning() {
           <defs><clipPath id="learning-plot"><rect x="40" y="10" width="350" height="180" /></clipPath></defs>
           {[0, 5, 10, 15, 20].map((m) => <g key={m}><line x1="40" x2="390" y1={y(m)} y2={y(m)} className="grid" /><text x="32" y={y(m) + 4} textAnchor="end">{m}</text></g>)}
           {[1, 2, 3, 4].map((km) => <text key={km} x={x(km)} y="207" textAnchor="middle">{km}</text>)}
-          <text x="215" y="225" textAnchor="middle">kilometres</text><text x="42" y="9">minutes</text>
+          <text x="215" y="228" textAnchor="middle">kilometres</text><text x="42" y="9">minutes</text>
           <g clipPath="url(#learning-plot)">
             {Math.abs(w) < 200 && <>{d.PAST.map(([km, m]) => <line key={km} x1={x(km)} x2={x(km)} y1={y(m)} y2={y(w * km)} className="miss" />)}
               <line x1={x(0)} y1={y(0)} x2={x(4.3)} y2={y(w * 4.3)} className="guess" /></>}
@@ -110,7 +110,7 @@ function Attention() {
       </fieldset>
       <Bars caption="How much “bank” takes from each word" rows={words.map((w, i) => ({ key: `${i}`, name: w, share: shares[i] }))} />
       <div className="scroll" tabIndex={0}><table>
-        <thead><tr><th>“bank”</th><th>about money</th><th>about water</th></tr></thead>
+        <thead><tr><th>“bank”</th><th>money</th><th>water</th></tr></thead>
         <tbody><tr><th scope="row">On its own</th><td>1.00</td><td>1.00</td></tr><tr><th scope="row">After looking around</th><td>{mix[0].toFixed(2)}</td><td>{mix[1].toFixed(2)}</td></tr></tbody>
       </table></div>
       <p aria-live="polite">{mix[0] > 2 * mix[1] ? "Here it means a place for money." : mix[1] > 2 * mix[0] ? "Here it means the side of a river." : "Nothing nearby helps, so it could still be either."}</p>

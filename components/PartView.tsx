@@ -17,7 +17,7 @@ function StepView({ step, steps }: { step: Step; steps: Step[] }) {
   const p = useProgress();
   if (step.kind === "code") return <CodeStep code={step} other={step.milestones && otherProject(steps, step)} />;
   if (step.kind === "read" && step.deeper) return (
-    <details className="deeper" id={step.anchor}><summary>Go deeper: {step.title}</summary><Html html={step.body} /></details>
+    <details className="deeper" id={step.anchor}><summary>{step.title}</summary><Html html={step.body} /></details>
   );
   const first = step.after ? p?.steps[step.after] : undefined;
   if (step.after && !first?.done && !first?.solution)

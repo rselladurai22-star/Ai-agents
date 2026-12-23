@@ -2,7 +2,7 @@
 
 A course website for software developers who want to build, debug and evaluate agentic AI systems.
 
-**Ready now:** Lesson 1, *Turn a language model into a tool-using application*, with spaced reviews that bring each skill back after 1, 3, 7, 14 and 30 days, and extra help that depends on what went wrong. The full plan is in [docs/PLAN.md](docs/PLAN.md).
+**Ready now:** the foundation lesson, *How AI models work*, in which learners build a tiny language model, and Lesson 1, *Turn a language model into a tool-using application*. Both come with spaced reviews that bring each skill back after 1, 3, 7, 14 and 30 days, and extra help that depends on what went wrong. The full plan is in [docs/PLAN.md](docs/PLAN.md).
 
 ## Run it
 
@@ -16,17 +16,19 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:3000. No API key is needed: the model in Lesson 1 is simulated, and learners' Python runs in their own browser.
+Then open http://localhost:3000. No API key is needed: the models in the lessons are small or simulated, and learners' Python runs in their own browser.
 
 ## Where things are
 
 | Path | Contents |
 |---|---|
 | `content/course.yaml` | Stage and lesson titles |
-| `content/lessons/01/*.yaml` | Explanations, questions, briefs, hints and the evaluation |
-| `content/lessons/01/reviews.yaml` | Review questions for each skill, all in situations the lesson does not use |
-| `content/lessons/01/extra.yaml` | For each skill: a second explanation, new questions, and working code to read and change. Offered only when needed |
-| `content/lessons/01/exercises/` | One folder per coding task: `starter.py`, `solution.py`, `tests.py`, sometimes `guided.py` (the solution with `___` blanks), `mutants.json` (mistakes that the tests must catch) and `accepted.json` (right answers in other words, which must pass) |
+| `content/lessons/00/`, `content/lessons/01/` | One folder for each lesson. 00 is the foundation lesson |
+| `content/lessons/*/*.yaml` | Explanations, questions, briefs, hints and the evaluation |
+| `content/lessons/*/reviews.yaml` | Review questions for each skill, all in situations the lesson does not use |
+| `content/lessons/*/extra.yaml` | For each skill: a second explanation, new questions, and working code to read and change. Offered only when needed |
+| `content/lessons/*/exercises/` | One folder per coding task: `starter.py`, `solution.py`, `tests.py`, sometimes `guided.py` (the solution with `___` blanks), `mutants.json` (mistakes that the tests must catch) and `accepted.json` (right answers in other words, which must pass) |
+| `components/Demos.tsx`, `lib/demos.ts` | The things to try in the foundation lesson, and the numbers behind them |
 | `content/support/` | The simulated model, the pretend business systems and the test harness |
 | `lib/learning.ts` | The rules for reviews and skill status |
 | `lib/adapt.ts` | The rules that choose what to suggest when something goes wrong |
@@ -69,7 +71,7 @@ Runs every exercise with Python 3: solutions must pass, starters must fail, and 
 npm run check:browser
 ```
 
-Works through the lesson in a real browser. One of the learners it plays completes all of Lesson 1, passes the evaluation, returns the next day for reviews, and gets everything back from the database after the browser's copy is erased. Another gets stuck in every way the plan describes. It needs Playwright, and the built site running (`npm run build`, then `npm start`).
+Works through both lessons in a real browser. Two of the learners it plays each complete one whole lesson, pass its evaluation, return the next day for reviews, and get everything back from the database after the browser's copy is erased. Another gets stuck in every way the plan describes. It needs Playwright, and the built site running (`npm run build`, then `npm start`).
 
 `check:browser` is the full check, in Chromium. `check:engines` runs the main path in Firefox, and in WebKit, which is the engine of Safari but not Safari itself. It found a fault that stopped Firefox from saving, so run it after every change to saving or the editor. It needs a driver: `geckodriver` for Firefox, or the package `webkit2gtk-driver` on Debian or Ubuntu.
 

@@ -131,8 +131,12 @@ try {
   await b.click("button", "See my result");
   check("an empty evaluation is marked", await b.seen("Not passed yet"));
 
+  await b.open("/lessons/0/1-learning");
+  await b.click("button", "Take one training step");
+  check("a thing to try answers to a button", await b.seen("after 1 training step"));
+
   await b.size(480, 850);
-  const parts = ["", ...readdirSync("content/lessons/01").filter((f) => /^(\d-.*|practice|debug|projects|evaluation)\.yaml$/.test(f)).map((f) => f.slice(0, -5))].map((p) => `/lessons/1${p && `/${p}`}`);
+  const parts = [0, 1].flatMap((n) => ["", ...readdirSync(`content/lessons/0${n}`).filter((f) => /^(\d-.*|practice|debug|projects|evaluation)\.yaml$/.test(f)).map((f) => f.slice(0, -5))].map((p) => `/lessons/${n}${p && `/${p}`}`));
   for (const path of ["/", "/today", "/progress", "/account", "/setup", ...parts]) {
     await b.open(path);
     await b.until(`return document.readyState === "complete" && !/^Loading/m.test(document.querySelector("#main")?.innerText ?? "Loading");`);
