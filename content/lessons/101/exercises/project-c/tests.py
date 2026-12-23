@@ -148,7 +148,7 @@ def test_why():
     """Each decision names the measurement behind it"""
     for reading, name in ((_reading(10, 101), "power"), (_reading(70), "noise"), (_reading(51), "noise"), (_reading(10, None), "power")):
         got = _decide(reading)
-        assert name in str(got.get("why")), f"For {reading}, the reason must name {name}. Got: {got}"
+        assert name in str(got.get("why")).lower(), f"For {reading}, the reason must name {name}. Got: {got}"
 
 
 def test_report():
@@ -180,7 +180,7 @@ def test_mixed_reasons():
         above = [n for n in limits if number(reading.get(n)) and reading[n] > limits[n]]
         behind = above or [n for n in limits if not number(reading.get(n))] or [model["name"]]
         got = m.decide(model, reading, margin, limits)
-        assert any(n in str(got.get("why")) for n in behind), f"decide({model}, {reading}, {margin}, {limits}) must name {' or '.join(behind)}. Got: {got}"
+        assert any(n in str(got.get("why")).lower() for n in behind), f"decide({model}, {reading}, {margin}, {limits}) must name {' or '.join(behind)}. Got: {got}"
 
 
 def test_mixed_reports():
@@ -188,6 +188,12 @@ def test_mixed_reports():
     for (model, readings, margin, limits), numbers in zip(_groups(2, 20), [(0.333, 0, 0.167, 0.5), (1.0, 0, 0.333, 0.333), (1.0, 2, 0.333, 0.333), (1.0, 1, 0.167, 0.333), (1.0, 1, 0.333, 0.333), (1.0, 3, 0.0, 0.5), (1.0, 1, 0.333, 0.333), (1.0, 2, 0.167, 0.833), (1.0, 1, 0.167, 0.167), (1.0, 1, 0.167, 0.5), (1.0, 2, 0.333, 0.667), (1.0, 2, 0.0, 0.5), (1.0, 0, 0.167, 0.167), (1.0, 0, 0.667, 0.667), (1.0, 0, 0.0, 0.0), (1.0, 1, 0.167, 0.333), (1.0, 0, 0.167, 0.167), (0.8, 1, 0.167, 0.167), (1.0, 1, 0.167, 0.833), (1.0, 1, 0.0, 0.333)]):
         got, wanted = m.report(model, readings, margin, limits), dict(zip(("found", "false_alarms", "asked", "baseline"), numbers))
         assert all(got[k] is None if v is None else near(got[k], v) for k, v in wanted.items()), f"report({model}, {readings}, {margin}, {limits}) must be about {wanted}. Got: {got}"
+
+
+def test_report_defaults():
+    """Without a margin in the call, the usual one counts"""
+    got = m.report({"name": "noise", "line": 50}, [(_reading(50.9), False), (_reading(51), False)])
+    assert got["asked"] == 0.5, f"With a line at 50 and a margin of 1, 50.9 is asked and 51 isn't. Got: {got}"
 
 
 def test_no_breakdown():
@@ -217,6 +223,14 @@ def test_cost_defaults():
     model = m.learn(PRACTICE)
     got = m.cost(model, UNSEEN), m.best_margin(model, UNSEEN, [2, 0, 1])
     assert got == (1550, 0), f"The unseen readings cost 1550 euros with a margin of 1, and 1525 with a margin of 0, which is the cheapest. Got: {got}"
+
+
+def test_cost_default_margin():
+    """The cost uses the usual margin and prices too"""
+    got = m.cost({"name": "noise", "line": 50}, [(_reading(50.9), False), (_reading(51), False)])
+    assert got == 325, f"With a line at 50 and a margin of 1, one is asked and one is repaired. Got: {got!r}"
+    got = m.best_margin(MODEL, [(_reading(49, 0), True)], [0, 2], WIDE)
+    assert got == 2, f"Asking a person costs less than a breakdown. Got: {got!r}"
 
 
 def test_cost_stop():

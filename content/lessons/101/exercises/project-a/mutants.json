@@ -113,5 +113,15 @@
   "name": "the writer never hears the question",
   "find": "draft(message, facts[topic], write)",
   "replace": "draft(\"\", facts[topic], write)"
+ },
+ {
+  "name": "the front desk doesn't check the text",
+  "find": "draft(message, facts[topic], write)",
+  "replace": "write(message, facts[topic])"
+ },
+ {
+  "name": "the front desk tries only once",
+  "find": "draft(message, facts[topic], write)",
+  "replace": "draft(message, facts[topic], write, 1)"
  }
 ]

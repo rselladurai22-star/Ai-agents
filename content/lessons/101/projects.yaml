@@ -27,7 +27,7 @@ steps:
       - "TODO 1 is your solution from \"The rule that never gets its turn\": collect the rules that fit, and take the one with the most words."
       - "TODO 2: `for word in words_of(text)` counts each word once for each message, because it is a set. A word is dropped if `len(counts)` equals the number of topics. When you vote, each word gives `count / sum(counts.values())`."
       - "TODO 3: a draft is good if `numbers_in(text) <= numbers_in(fact)`. For sets, `<=` means that everything on the left is also on the right."
-      - "TODO 4: the model may only answer if there is a fact for its topic. Call `write` only then, because each call costs money."
+      - "TODO 4: the model may only answer if there is a fact for its topic. Call `draft` only then, because each text costs money."
   - kind: explain
     id: projects-1
     skills: [choosing, examples]
@@ -60,10 +60,10 @@ steps:
         tests: [test_why, test_mixed_reasons]
       - title: Measure it honestly
         body: "Call `decide` for each reading and compare it with what really happened. Then count what was found, the false alarms and the questions."
-        tests: [test_report, test_stop_is_false_alarm, test_report_settings, test_mixed_reports, test_no_breakdown, test_real]
+        tests: [test_report, test_stop_is_false_alarm, test_report_settings, test_report_defaults, test_mixed_reports, test_no_breakdown, test_real]
       - title: Find the cheapest margin
         body: "Write `cost` with the three prices from the requirements. Then try each margin in `best_margin`, from the smallest to the largest."
-        tests: [test_cost, test_cost_defaults, test_cost_stop, test_margin, test_mixed_costs]
+        tests: [test_cost, test_cost_defaults, test_cost_default_margin, test_cost_stop, test_margin, test_mixed_costs]
     phase: "Project B: independent"
     title: Pump watch
     support: [pumps]
@@ -123,10 +123,10 @@ steps:
         tests: [test_why, test_mixed_reasons]
       - title: Measure it honestly
         body: "Call `decide` for each reading and compare it with what really happened. Then count what was found, the false alarms and the questions."
-        tests: [test_report, test_stop_is_false_alarm, test_report_settings, test_mixed_reports, test_no_breakdown, test_real]
+        tests: [test_report, test_stop_is_false_alarm, test_report_settings, test_report_defaults, test_mixed_reports, test_no_breakdown, test_real]
       - title: Find the cheapest margin
         body: "Write `cost` with the three prices from the requirements. Then try each margin in `best_margin`, from the smallest to the largest."
-        tests: [test_cost, test_cost_defaults, test_cost_stop, test_margin, test_mixed_costs]
+        tests: [test_cost, test_cost_defaults, test_cost_default_margin, test_cost_stop, test_margin, test_mixed_costs]
     phase: "Project C: reserve"
     title: Cold lorries
     optional: true

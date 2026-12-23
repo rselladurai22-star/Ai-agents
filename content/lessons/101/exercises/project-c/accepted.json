@@ -1,0 +1,7 @@
+[
+ {
+  "name": "reasons that start with a capital letter",
+  "find": "f\"{name} is",
+  "replace": "f\"{name.capitalize()} is"
+ }
+]

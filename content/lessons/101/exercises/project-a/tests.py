@@ -159,6 +159,16 @@ def test_other_rules():
     assert got["by"] == "rule" and got["answer"] == "The spa is closed.", f"This hotel has a rule for its spa. Got: {got}"
 
 
+def test_checked_answer():
+    """4. The front desk never passes on an invented number"""
+    writer = Writer(wrong=2)
+    got = m.handle("When does breakfast start?", m.learn(PRACTICE), writer)
+    assert got["by"] == "model" and "5 euros" not in got["answer"] and "lovely" in got["answer"] and writer.calls == 3, f"The first two drafts hold a 5 that isn't in the fact, and the third is good. Calls: {writer.calls}. Got: {got}"
+    writer = Writer(wrong=99)
+    got = m.handle("When does breakfast start?", m.learn(PRACTICE), writer)
+    assert got["answer"] == FACTS["breakfast"] and writer.calls == 3, f"After three bad drafts, the plain fact is the answer. Calls: {writer.calls}. Got: {got}"
+
+
 def test_other_facts():
     """4. It uses the facts that it is given"""
     writer = Writer(0)
@@ -171,7 +181,7 @@ def test_mixed_messages():
     for (old, rules, facts, message), wanted in zip(_visits(), [('rule', 'Rule 2.'), ('person', None), ('person', None), ('rule', 'Rule 0.'), ('model', 'You asked: Park late? The parking costs 1 euros.', 'parking'), ('person', None), ('person', None), ('person', None), ('person', None), None, ('rule', 'Rule 2.'), None, ('person', None), ('model', 'You asked: Check kids towel check night? The parking costs 27 euros.', 'parking'), ('person', None), ('model', 'You asked: Car check swim night pool? The pool costs 9 euros.', 'pool'), ('rule', 'Rule 1.'), ('person', None), ('person', None), ('person', None), ('person', None), ('person', None), ('model', 'You asked: Out park out check? The parking costs 24 euros.', 'parking'), ('rule', 'Rule 2.'), ('person', None), ('person', None), ('person', None), ('rule', 'Rule 0.'), ('person', None), ('rule', 'Rule 0.'), ('model', 'You asked: Pool late? The parking costs 9 euros.', 'parking'), ('person', None), None, ('person', None), ('rule', 'Rule 2.'), ('person', None), ('model', 'You asked: Night jam? The breakfast costs 63 euros.', 'breakfast'), ('person', None), ('person', None), ('person', None), ('model', 'You asked: Kids night kids check check? The parking costs 79 euros.', 'parking'), ('rule', 'Rule 1.'), ('person', None), ('rule', 'Rule 1.'), None, ('person', None), ('model', 'You asked: Jam the? The pool costs 86 euros.', 'pool'), ('person', None), ('rule', 'Rule 0.'), ('person', None), ('rule', 'Rule 2.'), ('rule', 'Rule 0.'), ('model', 'You asked: Kids park the check pool? The pool costs 25 euros.', 'pool'), ('person', None), ('person', None), ('rule', 'Rule 2.'), ('person', None), ('model', 'You asked: Wifi eat eat? The breakfast costs 35 euros.', 'breakfast'), ('person', None), ('model', 'You asked: Late eat car? The pool costs 81 euros.', 'pool')]):
         if wanted is None:
             continue  # a tie, where more than one answer is right
-        got = m.handle(message, m.learn(old), lambda text, fact: f"You asked: {text} {fact}", rules, facts)
+        got = m.handle(message, m.learn(old), lambda message, fact: f"You asked: {message} {fact}", rules, facts)
         case = f"handle({message!r}, ...) after learning {old}, with the rules {rules} and the facts {facts}"
         assert got["by"] == wanted[0], f"{case} must be answered by: {wanted[0]}. Got: {got}"
         assert got["answer"] == wanted[1], f"{case} must answer {wanted[1]!r}. Got: {got}"

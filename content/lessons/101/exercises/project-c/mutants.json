@@ -218,5 +218,20 @@
   "name": "no limits for the best margin",
   "find": "def best_margin(model, readings, margins, limits=LIMITS",
   "replace": "def best_margin(model, readings, margins, limits={}"
+ },
+ {
+  "name": "a larger margin for the report if none is given",
+  "find": "def report(model, readings, margin=1,",
+  "replace": "def report(model, readings, margin=2,"
+ },
+ {
+  "name": "a larger margin for the cost if none is given",
+  "find": "def cost(model, readings, margin=1,",
+  "replace": "def cost(model, readings, margin=2,"
+ },
+ {
+  "name": "other prices for the best margin if none are given",
+  "find": "margins, limits=LIMITS, prices=PRICES",
+  "replace": "margins, limits=LIMITS, prices={'breakdown': 0, 'repair': 1, 'person': 0}"
  }
 ]

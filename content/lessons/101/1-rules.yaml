@@ -133,10 +133,10 @@ steps:
 
       In this version, **all** the words of a rule must be in the message. Find out why the new rules are never used. Then change `reply` so that this can't happen again, **in whatever order** the rules are written.
 
-      If two rules are equally exact, the one that comes first wins.
+      The rule with more words is the more exact one. If two rules have equally many, the one that comes first wins.
     hints:
       - "Which rules fit the message \"How do I cancel my class?\"? There are two. Which one comes first?"
-      - "The rule with more words is the more exact one. Collect all the rules that fit, and then choose."
+      - "Don't return at the first rule that fits. Collect all the rules that fit, and then choose."
       - "`max(fitting, key=lambda rule: len(rule[0]))` gives the rule with the most words. For equal ones it keeps the first."
   - kind: read
     phase: The bigger picture

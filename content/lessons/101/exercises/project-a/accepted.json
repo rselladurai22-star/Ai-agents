@@ -1,0 +1,7 @@
+[
+ {
+  "name": "the writer is called with names",
+  "find": "write(message, fact)",
+  "replace": "write(message=message, fact=fact)"
+ }
+]
