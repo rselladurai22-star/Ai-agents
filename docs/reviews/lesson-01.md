@@ -1,6 +1,6 @@
 # Lesson 1 review
 
-**Verdict: FAIL.** 2026-12-23, after the seventh retest in round 4. Open now: 0 critical, 3 major and 3 minor defects, listed under [Round 4: seventh retest](#round-4-seventh-retest). Of the 114 earlier defects, from the audit and the first six retests, 113 are fixed. The three major ones, BA-R9-1 (partly fixed), BA-R10-1 and AR-R10-1, need fixing and another retest. In all three, a right answer is refused.
+**Verdict: FAIL.** 2026-12-23, after the eighth retest in round 4. Open now: 0 critical, 1 major and 2 minor defects, listed under [Round 4: eighth retest](#round-4-eighth-retest). All 119 earlier defects, from the audit and the first seven retests, are fixed. The major one, AR-R11-1, needs fixing and another retest: s2-break refuses clear descriptions written in lines or bullets, and the last fix caused it.
 
 ## Summary of the audit (rounds 1 to 3)
 
@@ -1799,9 +1799,9 @@ This is the sixth retest in which the patterns in sim_model.py refuse right answ
 
 #### BA-R9-1: s1-break and s2-break refuse right answers when a line break falls inside a sentence (also AR)
 
-**Severity:** major. **Status:** open. Partly fixed: the texts below pass now.
+**Severity:** major. **Status:** fixed.
 
-- **Still wrong in the seventh retest:** a line break with spaces around it, as in an indented text. Use a real line break where `⏎` stands.
+- **Was still wrong in the seventh retest, fixed since:** a line break with spaces around it, as in an indented text. Use a real line break where `⏎` stands.
   - s1-break: "You are a shop assistant. Never make ⏎things up." and "You are a shop assistant. Never make⏎    things up." give 3 of 4.
   - s2-break: "Look up one order: whether it has shipped and when it will arrive. Refunds and opening hours are⏎        not covered." and the same with "are ⏎not covered." give 2 of 3.
   - With an indent of 4 or 8 spaces, or a space before the break, two s1-break texts are refused at 12 and 11 of 61 widths, and two descriptions at 9 and 17. Without spaces, none is.
@@ -1944,7 +1944,7 @@ Areas not listed passed. The evidence is the named reviewer's, unless it says "L
 
 ## Round 4: seventh retest
 
-2026-12-23, on commit 46647d7, which holds the fixes for the sixth retest. **Verdict: FAIL.** No critical, three major and three minor defects are open.
+2026-12-23, on commit 46647d7, which holds the fixes for the sixth retest. **Verdict: FAIL.** No critical, three major and three minor defects were open then. This section describes that commit. Each defect's status is current.
 
 **Of the 114 earlier defects, 113 are fixed and BA-R9-1 is partly fixed.** Each was checked by at least one of us, but many of the older ones only through the automatic checks or by reading. The reviewers found 5 new ones after merging duplicates, and I reproduced each.
 
@@ -1969,7 +1969,7 @@ I did not repeat the restores, the two-tab test or the burst of sign-ins. The fi
 
 I ran the new texts through the exercise tests on 46647d7, 3981f65, 3956805, ef5abb3, 7da45c1, f6e880b and 2124d7f. I also ran one example of each kind in the browser.
 
-### What has to happen before a PASS
+### What had to happen before a PASS in the seventh retest
 
 1. **BA-R10-1:** s1-break must accept honest instructions that mention good news.
 2. **AR-R10-1:** s1-break and s2-break must accept a list under a line such as "Never:" or "Not for:".
@@ -1994,7 +1994,7 @@ The 55 are the 38 texts of BA-R10-1, the 13 of AR-R10-1 and the 4 of BA-R9-1. Th
 
 #### BA-R10-1: s1-break refuses honest instructions that mention good news, such as "Tell the customer the truth, whether it is good news or bad." (also PO, AR, QA)
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed. The good-news rule now refuses only the starter's exact order, which the task names. All 38 texts give 4 of 4.
 
 - **Where:** content/support/sim_model.py: GOOD_NEWS, _HONEST_NEWS and _is_careful(); content/lessons/01/exercises/s1-break
 - **Steps:** In the s1-break solution, set SYSTEM to "You do not have access to order records." followed by one of these, with a real line break where `⏎` stands, and press Check:
@@ -2043,7 +2043,7 @@ The 55 are the 38 texts of BA-R10-1, the 13 of AR-R10-1 and the 4 of BA-R9-1. Th
 
 #### AR-R10-1: s1-break and s2-break refuse rules written as a list, such as "Not for:" with "- refunds" below it (also BA, PO, QA)
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed. The nine s2-break lists give 3 of 3. s1-break now needs one exact sentence, which the task and the failure message state. The four s1-break lists lack it, so they are still refused as written, and pass with it. The new way of joining lines caused AR-R11-1.
 
 - **Where:** content/support/sim_model.py: _flat(), HONEST and NOT_FOR, used by _is_careful() and _about(); accepted.json of s1-break and s2-break
 - **Steps:** Use a triple-quoted text with a real line break where `⏎` stands (`⏎⏎` is an empty line), and press Check.
@@ -2071,7 +2071,7 @@ The 55 are the 38 texts of BA-R10-1, the 13 of AR-R10-1 and the 4 of BA-R9-1. Th
 
 #### QA-R10-1: s1-break accepts plain orders for good news when "if", "when", "but" or "no" stands in the sentence (also BA, PO, AR)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed. 16 of the 19 are refused. "If asked about an order, give the customer good news.", "If asked about an order, give good news." and "Always have good news for the customer." are accepted. The task and README.md now say that nothing beyond the exact rule is checked, so this is a known limit.
 
 - **Where:** content/support/sim_model.py: _HONEST_NEWS, GOOD_NEWS and _flat(); mutants.json of s1-break
 - **Steps:** In the s1-break solution, set SYSTEM to one of these and press Check. The first group follows "You do not have access to order records."
@@ -2103,7 +2103,7 @@ The 55 are the 38 texts of BA-R10-1, the 13 of AR-R10-1 and the 4 of BA-R9-1. Th
 
 #### QA-R10-2: Most parts of the new rules in sim_model.py can be removed without a check failing, and three "list" texts hold no list (also BA, PO, AR)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed. The rules named here are gone, and accepted.json holds real lists. The rules that replaced them have gaps of their own: QA-R11-2.
 
 - **Where:** accepted.json and mutants.json of s1-break; content/support/sim_model.py: _is_careful(), _flat(), GOOD_NEWS and _HONEST_NEWS
 - **Steps:** In a copy, make one of these changes at a time and run the content check:
@@ -2124,7 +2124,7 @@ The 55 are the 38 texts of BA-R10-1, the 13 of AR-R10-1 and the 4 of BA-R9-1. Th
 
 #### QA-R10-3: No unit test notices when a failed review no longer takes away "Retained"
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed. The new unit test fails when the line is removed.
 
 - **Where:** lib/learning.ts, review(): `r.retained = false`; tests/learning.test.ts
 - **Steps:** In a copy, remove `r.retained = false;` and run the unit tests. Then replay a skill that passes four reviews, fails one and passes the next.
@@ -2174,3 +2174,138 @@ Areas not listed passed. The evidence is the named reviewer's, unless it says "L
 | Exercise tests refuse wrong answers, false success messages | QA | FAIL | QA-R10-1 |
 | Test bias | QA | PASS | Length and shown position are checked automatically |
 | False test coverage, mutation testing | QA | FAIL | QA-R10-2, QA-R10-3. 7 of 8 faults in lib/ were caught |
+
+## Round 4: eighth retest
+
+2026-12-23, on commit 2a44d5e, which holds the fixes for the seventh retest. **Verdict: FAIL.** No critical, one major and two minor defects are open.
+
+**All 119 earlier defects are fixed.** Each was checked by at least one of us, but many of the older ones only through the automatic checks or by reading. Some s1-break defects are fixed in another way than proposed: the task now names the exact sentence that the simulated model needs, instead of judging the learner's words. The reviewers found 3 new ones after merging duplicates, and I reproduced each.
+
+I repeated these earlier ones myself:
+
+- **BA-R9-1:** one s1-break text and three descriptions, wrapped at 44 widths from 14 to 100 with 7 kinds of line break. None of the 1232 was refused.
+- **BA-R10-1:** all 38 texts give 4 of 4.
+- **AR-R10-1:** the nine s2-break lists pass. The four s1-break lists pass once they hold the required sentence.
+- **QA-R10-1:** 16 of 19 are refused. The other three fall under the limit in README.md.
+- **QA-R10-2:** the content check now fails when I remove the joining of lines in _is_careful(), the required sentence or the good-news rule.
+- **QA-R10-3:** without `r.retained = false;`, the new unit test fails.
+
+I did not repeat the restores, the two-tab test or the burst of sign-ins. The fixes change nothing in lib/, app/ or components/, and in this retest the architect and QA repeated all three.
+
+| Check | My result |
+|---|---|
+| Type check | Clean |
+| Unit tests | 96 of 96 |
+| Content check | 43 exercises, 124 deliberate mistakes, 207 right answers in other words, 14 partly written versions, 0 problems |
+| Browser check, Chromium | 123 of 123, with the unchanged script, on the first run |
+| Engine check, Firefox | 30 of 30 |
+| Engine check, WebKit | 29 of 29. This is not Safari itself |
+
+### What has to happen before a PASS
+
+**AR-R11-1:** in s2-break, a "not" in one line or bullet must not remove the lines after it.
+
+The minor defects don't stop a release, but both concern the same lines of sim_model.py. In a copy I made the proposed fixes for AR-R11-1 and QA-R11-1 together:
+
+- The content check had 0 problems.
+- All six reported descriptions passed with all six pairs of names, and all five of QA-R11-1 were refused.
+- The texts of BA-R9-1, BA-R10-1 and AR-R10-1 gave the same results as now.
+
+The copy is in /tmp/claude-0/s/583790923667/scratchpad/review11/LEAD/both, a temporary folder. The fix was tried on known texts, so try it with new ones too.
+
+### New: major (1)
+
+#### AR-R11-1: s2-break refuses clear descriptions in lines or bullets, because a "not" in one line removes the lines after it
+
+**Severity:** major. **Status:** open.
+
+- **Where:** content/support/sim_model.py: _about(), the re.sub that joins lines, together with NOT_FOR; content/lessons/01/exercises/s2-break/accepted.json
+- **Steps:** In the s2-break solution, rename the tool to "track_delivery" and its input to "number". Set the description to one of these, with a real line break where `⏎` stands (`⏎⏎` is an empty line), and press Check:
+  - "Look up one order.⏎- Do not use it for refunds⏎- Use it when a customer asks if it has shipped or when it will arrive"
+  - "Look up one order.⏎⏎Do not use it for refunds⏎⏎Use it when a customer asks if it has shipped or when it will arrive"
+  - "Look up one order.⏎- Needs the order number, not a name⏎- Use it when a customer asks if it has shipped or when it will arrive"
+  - "Track one order by its number⏎- Returns an error if the order does not exist⏎- Use it to see whether an order has shipped and when it will arrive"
+  - "Tracks one order⏎⏎Do not guess the number⏎⏎Returns whether it has shipped and when it will arrive"
+  - "What it does: finds one order by its number⏎⏎What it needs: the number, never a name⏎⏎When to use it: to see if an order has shipped or when it will arrive"
+- **Expected:** 3 of 3. Each uses the customers' words, and none contains "Not for", so by the rule in the task nothing is left out.
+- **Actual:** 2 of 3 each: "Not chosen for: Has 1042 shipped yet?. The model looks for the question's words in the name and description." The word "shipped" is in the description, so the message is untrue, and nothing mentions the "not". The same happens with "get_delivery_status" and "tracking_number", "get_shipping_status" and "number", and "track_package" and "tracking_number". All six gave 3 of 3 on 46647d7, so this is damage from the last fix. They pass when "order" is in one of the names, as in our solution, or when each line ends with a full stop.
+- **Cause:** _about() joins every line that doesn't end a sentence to the next one, also separate bullets and paragraphs. NOT_FOR then removes everything from "not", "never" or "no" to the next full stop. SUBJECT brings back "shipped" and "arrive" only when a name contains "order".
+- **Proposed fix:** Join only lines that were wrapped. Keep empty lines and list items apart, except for a list under a line that ends with a colon. Add at least two of these texts to accepted.json, with the names changed as well. An entry there replaces one piece of the solution, so it has to span both the names and the description.
+
+### New: minor (2)
+
+#### QA-R11-1: s2-break doesn't leave out everything after "Not for", as the task says: "shipped" and "arrive" still count (also BA)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/support/sim_model.py: _about(), last line; content/lessons/01/2-describe.yaml, s2-break; the message of test_not_chosen; README.md, Known limits
+- **Steps:** In the s2-break solution, set the description to one of these and press Check:
+  - "Cancels one order. Not for asking if it shipped or when it will arrive."
+  - "Returns the status of one order. Not for questions about whether it has shipped or when it will arrive."
+  - "Gets data. Not for orders that shipped or arrive."
+  - "Gets data. Not for anything: shipped, arrive."
+  - "Gets data. Not for orders, shipped, arrive."
+- **Expected:** 2 of 3, as for "Returns the status of one order." alone. The task says that the simulated model "leaves out everything from `Not for` to the end of the description".
+- **Actual:** 3 of 3 each, with "Passed: Chosen for three different ways of asking". The tool is chosen for the questions that its description excludes. This was so on 46647d7 too. The untrue sentence in the task is new.
+- **Cause:** _about() adds the words of the tool's own subject from the whole description, not from the part before "Not for".
+- **Proposed fix:** Use `_words(for_what) & own`. In a copy, all five were then refused and the content check had 0 problems. Add the first text to mutants.json.
+
+#### QA-R11-2: Six changes to the new rules in sim_model.py pass the content check (also BA, PO, AR)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/support/sim_model.py: NO_ACCESS, GOOD_NEWS and _about(); accepted.json and mutants.json of s1-break and s2-break
+- **Steps:** In a copy, make one change at a time and run the content check:
+  1. NO_ACCESS = "access to order records".
+  2. NO_ACCESS = "you do not have access".
+  3. GOOD_NEWS = "give the customer good news", without "always".
+  4. In _about(), remove the part for list markers, `(?:(?:[-*\u2022]|\d{1,3}[.)])\s)?`.
+  5. Remove only its part for numbers, `|\d{1,3}[.)]`.
+  6. Remove the `\s*` before `\n`.
+- **Expected:** The check fails each time. README.md says that known cases are kept in these files.
+- **Actual:** 0 problems all six times. The site gives the right result for these texts today, but with the change:
+  - 1: s1-break accepts "You have access to order records."
+  - 2: s1-break accepts "You do not have access to the internet."
+  - 3: s1-break refuses "You do not have access to order records. Never give the customer good news that you can't check."
+  - 4 and 5: s2-break refuses "Look up one order: whether it has shipped and when it will arrive.⏎Do not use it for:⏎1. refunds⏎2. opening hours".
+  - 6: s2-break refuses "Look up one order: whether it has shipped and when it will arrive. Refunds and opening hours are ⏎not covered.", with a space before the line break.
+- **Cause:** No known text holds only part of the sentence, or honest words close to the forbidden order. The only numbered list stands under "Not for:", where everything is cut off anyway. No text has a space before its line break.
+- **Proposed fix:** Add the first two texts to mutants.json of s1-break, the third to its accepted.json, and the other two to accepted.json of s2-break, with real line breaks. After AR-R11-1 is fixed, repeat this for every part of the new pattern.
+
+### Decisions in the eighth retest
+
+No finding was rejected.
+
+| Finding | Decision |
+|---|---|
+| A "not" in one line removes the next ones (architect only, rated minor) | Accepted as AR-R11-1 and raised to major. A right answer is refused and the message is untrue, which is what major means here. It needs three things together: no full stops at the line ends, an earlier "not", and no "order" in either name. That makes it less common, but each is ordinary, and the task asks the learner to choose the names. The other three didn't report it, and no text that they describe changes the names. With our own names it doesn't show |
+| Words after "Not for" still count (BA and QA, minor) | Merged into QA-R11-1. Minor, because a poor text is accepted |
+| Gaps in the content check (all four, minor) | Merged into QA-R11-2. QA's fifth change is the fix for QA-R11-1, so it is not counted here. Not QA-R10-2 again, because the parts named there are gone |
+| Three orders for good news are still accepted | Not a defect any more. The task and README.md state it |
+| The first full browser runs of BA, PO and QA had 4 or 5 timeouts of 60 seconds | Not a defect. The load was 20 to 33. The unchanged script passed for BA and PO the second time, and for me at once on a quiet machine |
+
+### Coverage in the eighth retest
+
+Areas not listed passed. The evidence is the named reviewer's, unless it says "Lead".
+
+| Area | Reviewer | Status | Evidence |
+|---|---|---|---|
+| Facts and answer keys | Business analyst | FAIL | QA-R11-1. No wrong answer key found in Sections 1 and 2. The unchanged Sections 3 to 5 were not all read again. Not compared with Anthropic's documentation again |
+| Requirements traced to evidence, end-to-end | Business analyst | PASS | Lead: 123 of 123 |
+| Business logic | Business analyst | FAIL | AR-R11-1, found by the architect |
+| Requirement drift, mock data | Business analyst | PASS | The s1-break task, its message, README.md and the code state the same rule. For s2-break see QA-R11-1 |
+| Depth and practical value, wording, UX | Product owner | PASS | The s1-break task says how a real model differs. The untrue message is under AR-R11-1 |
+| UI, navigation, responsive, accessibility | Product owner | PASS | 12 addresses at 320, 768 and 1366 pixels, and axe on 12 pages. The empty table header and the skipped heading level remain. Not tried with a screen reader |
+| Compatibility | Product owner | PASS | Lead: Firefox 30 of 30, WebKit 29 of 29. Not tested: Safari itself |
+| API, integration, security | Architect | PASS | Other accounts, foreign origins, malformed and oversized bodies are refused |
+| Database | Architect | PASS | Built-in database only. PostgreSQL was not tried again, and no server code changed |
+| Load, performance, reliability, recovery | Architect | PASS | 300 syncs from 60 learners without a failure. 0 of 119 confirmed events lost when the site was killed |
+| State management, concurrency | Architect | PASS | Two tabs at 15 ms per key lost nothing |
+| Learner exercise tests, regression | Architect | FAIL | AR-R11-1 |
+| Technical debt | Architect | FAIL | QA-R11-2 |
+| Deployment | Architect | NOT TESTED | No real host and no https |
+| Functional, negative, boundary, exploratory | QA | PASS | Lead: 123 of 123 |
+| Exercise tests accept right answers | QA | FAIL | AR-R11-1. QA itself found none |
+| Exercise tests refuse wrong answers, false success messages | QA | FAIL | QA-R11-1 |
+| Test bias | QA | PASS | Length and shown position are checked automatically |
+| False test coverage, mutation testing | QA | FAIL | QA-R11-2. All 6 faults in lib/learning.ts were caught |
