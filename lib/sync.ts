@@ -11,8 +11,10 @@ const watchers = new Set<() => void>();
 const setStatus = (s: Status) => { status = s; watchers.forEach((w) => w()); };
 export const useSyncStatus = () => useSyncExternalStore((w) => { watchers.add(w); return () => { watchers.delete(w); }; }, () => status, () => "saved" as Status);
 
-/** Is it certain that this browser has what the learner's other devices saved? A guest has no other device. */
-export const upToDate = () => status === "saved" || !getStored().owner || !!getStored().owner?.guest;
+/** Can this learner have other devices? A guest can't. */
+export const hasDevices = () => { const o = getStored().owner; return !!o && !o.guest; };
+/** Why this browser can't know what the learner's other devices saved, or null if it does. */
+export const outOfDate = () => (hasDevices() && status !== "saved" && status !== "saving" ? status : null);
 
 export class ApiError extends Error { constructor(public status: number, message: string) { super(message); } }
 /** A server that accepts a request and never answers must not look like one that is saving. */

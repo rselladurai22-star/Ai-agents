@@ -15,7 +15,7 @@ export const lessonName = (number: number) => (number === 0 ? "Foundation" : `Le
 export const nextPart = (p: Pick<Learning, "steps">, lesson: LessonOutline) => lesson.parts.find((x) => { const d = partDone(p, x); return d.done < d.of; });
 
 type Work = Pick<Learning, "steps" | "evals"> & Partial<Pick<Learning, "stepAt" | "evalAt">> & {
-  /** When each piece of unfinished code was last changed. */ draftAt?: Record<string, number>; /** Evaluations that are still open. */ exams?: { lesson: number; startedAt: number }[] };
+  /** When each piece of unfinished code was last changed. */ draftAt?: Record<string, number>; /** Evaluations that are still open. */ exams?: { lesson: number; changedAt: number }[] };
 /** When a lesson was last worked on, or -1 if it is untouched. */
 export function lastWork(p: Work, lesson: LessonOutline): number {
   const keys = lesson.parts.flatMap((x) => x.steps.map((s) => s.key));
@@ -23,7 +23,7 @@ export function lastWork(p: Work, lesson: LessonOutline): number {
     ...keys.filter((k) => p.steps[k]).map((k) => p.stepAt?.[k] ?? 0),
     ...keys.map((k) => p.draftAt?.[k] ?? -1),
     ...(p.evals.some((e) => e.lesson === lesson.number) ? [p.evalAt?.[lesson.number] ?? 0] : []),
-    ...(p.exams ?? []).filter((e) => e.lesson === lesson.number).map((e) => e.startedAt));
+    ...(p.exams ?? []).filter((e) => e.lesson === lesson.number).map((e) => e.changedAt));
 }
 /**
  * The lesson to carry on with: the unfinished one that was worked on last, or else the next one that is new.

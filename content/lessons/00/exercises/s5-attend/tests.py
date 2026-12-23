@@ -48,6 +48,14 @@ def test_unknown_word():
     except KeyError:
         assert False, "'she' isn't in the list of meanings. Use meaning.get(word, [0, 0]) for the word itself as well."
     assert near(weights[0], 0.5), f"Both scores are 0, so both get 0.5. Got: {[round(w, 3) for w in weights]}"
+    weights, _ = m.attend("she", ["she", "river"], m.MEANING)
+    assert near(weights[0], 0.5), f"'she' counts as [0, 0], so its score with 'river' is 0 as well, and both get 0.5. Got: {[round(w, 3) for w in weights]}"
+
+
+def test_other_meanings():
+    """It uses the meanings that it is given"""
+    weights, mixed = m.attend("bat", ["the", "bat"], {"bat": [2, 0]})
+    assert near(weights[1], 0.982) and near(mixed[0], 1.964), f"With {{'bat': [2, 0]}}, 'bat' scores 4 with itself. Use the argument 'meaning', not the list MEANING. Got: {(weights, mixed)}"
 
 
 def test_alone():

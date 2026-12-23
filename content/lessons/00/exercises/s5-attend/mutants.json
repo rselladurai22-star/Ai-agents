@@ -15,6 +15,16 @@
   "replace": "dot(meaning[word], n)"
  },
  {
+  "name": "an unknown word counts as something",
+  "find": "dot(meaning.get(word, [0, 0]), n)",
+  "replace": "dot(meaning.get(word, [1, 1]), n)"
+ },
+ {
+  "name": "the list in the file in place of the argument",
+  "find": "meaning.get(",
+  "replace": "MEANING.get("
+ },
+ {
   "name": "the word itself is ignored",
   "find": "dot(meaning.get(word, [0, 0]), n)",
   "replace": "sum(n)"

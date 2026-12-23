@@ -176,6 +176,8 @@ export type Answer = { lost: boolean; events: LearningEvent[]; drafts: { key: st
 export function receive(s: Stored, batch: Batch, got: Answer): Stored {
   const known = new Set(s.events.map((e) => e.id)), there = new Set(got.events.map((e) => e.id));
   const added = got.events.filter((e) => validEvent(e) && !known.has(e.id));
+  // Two devices finished the same evaluation without a connection. The database keeps the first result, and so does every device.
+  const results = new Map(got.events.filter((e) => e.type === "eval" && validEvent(e) && known.has(e.id)).map((e) => [e.id, e]));
   const drafts = { ...s.drafts };
   for (const d of got.drafts) if (validDraft(d) && d.at > (drafts[d.key]?.at ?? -1)) drafts[d.key] = { text: d.text, at: d.at };
   return sent({
@@ -183,7 +185,7 @@ export function receive(s: Stored, batch: Batch, got: Answer): Stored {
     // What came back from the database doesn't have to be sent to it.
     unsent: s.unsent.filter((id) => !there.has(id)), aside: { ...s.aside, events: s.aside.events.filter((id) => !there.has(id)) },
     // Every device replays in the same order, so they all agree on what is due.
-    events: added.length ? [...s.events, ...added].sort(order) : s.events,
+    events: added.length || results.size ? [...s.events.map((e) => results.get(e.id) ?? e), ...added].sort(order) : s.events,
   }, batch);
 }
 
@@ -205,15 +207,44 @@ export function adopt(s: Stored, account: NonNullable<Stored["owner"]>, how: { c
   return sendAll(s, account);
 }
 
-/** The first evaluations all shared one place, called $exam. Now each has its own, so that two devices can't overwrite each other's. */
-export type OpenExam = ExamState & { key: string };
-export const examKey = (e: Pick<ExamState, "lesson" | "startedAt">) => `$exam:${e.lesson}:${e.startedAt}`;
+/**
+ * An evaluation in progress. `$exam:<lesson>:<start>` says that it was started, and later that it was submitted. Each answer has a
+ * draft of its own, so what is written on one device never takes away what was written on another.
+ * Before that, the answers were inside, and the very first evaluations all shared one place called $exam. Both can still be finished.
+ */
+export type OpenExam = ExamState & { key: string; /** When anything in it was last changed. */ changedAt: number };
+type Start = Pick<ExamState, "lesson" | "startedAt">;
+export const examKey = (e: Start) => `$exam:${e.lesson}:${e.startedAt}`;
 /** Where an evaluation keeps the code for one of its tasks. */
 export const examDraft = (examKey: string, codeKey: string) => `${examKey.slice(1)}:${codeKey}`;
-/** Every evaluation that isn't finished, the oldest first. */
-export const openExams = (drafts: Record<string, string>): OpenExam[] =>
-  Object.keys(drafts).filter((k) => k === "$exam" || k.startsWith("$exam:")).flatMap((key) => { const e = readExam(drafts[key]); return e ? [{ ...e, key }] : []; })
-    .sort((a, b) => a.startedAt - b.startedAt || (a.key < b.key ? -1 : 1));
+/** Its result has this id, so that it counts once, however many devices finish it. */
+export const resultId = (e: Start) => `eval-${e.lesson}-${e.startedAt}`;
+const answers = (e: Start) => `exam:${e.lesson}:${e.startedAt}/`;
+export type AnswerPlace = "cause" | `quiz/${number}` | `explain/${number}` | `ticks/${number}`;
+export const answerDraft = (e: Start, place: AnswerPlace) => answers(e) + place;
+
+/** Every evaluation that isn't finished, the oldest first. `finished` holds the ids of the results. */
+export function openExams(drafts: Record<string, string>, draftAt: Record<string, number> = {}, finished: Set<string> = new Set()): OpenExam[] {
+  return Object.keys(drafts).filter((k) => k === "$exam" || k.startsWith("$exam:")).flatMap((key) => {
+    const start = readExam(drafts[key]);
+    if (!start || finished.has(resultId(start))) return [];
+    const e: ExamState = { ...start, quiz: { ...start.quiz }, explain: { ...start.explain }, ticks: { ...start.ticks } };
+    const places = Object.keys(drafts).filter((k) => k.startsWith(answers(start)));
+    for (const k of places) {
+      const [what, i] = k.slice(answers(start).length).split("/"), n = Number(i), text = drafts[k];
+      if (what === "explain") { e.explain[n] = text; continue; }
+      let value: unknown;
+      try { value = JSON.parse(text); } catch { continue; }
+      if (what === "ticks" && Array.isArray(value)) e.ticks![n] = value.filter(Number.isInteger);
+      if (what === "quiz" && Number.isInteger(value)) e.quiz[n] = value as number;
+      if (what === "cause" && Number.isInteger(value)) e.cause = value as number;
+    }
+    const code = Object.keys(drafts).filter((k) => k.startsWith(`${key.slice(1)}:`));
+    return [{ ...e, key, changedAt: Math.max(start.startedAt, ...[key, ...places, ...code].map((k) => draftAt[k] ?? 0)) }];
+  }).sort((a, b) => a.startedAt - b.startedAt || (a.key < b.key ? -1 : 1));
+}
+/** Everything that a finished evaluation kept. */
+export const examDrafts = (e: OpenExam, drafts: Record<string, unknown>) => Object.keys(drafts).filter((k) => k === e.key || k.startsWith(answers(e)) || k.startsWith(`${e.key.slice(1)}:`));
 
 /** An evaluation is stored as text, and may be damaged like anything else. */
 export function readExam(text: string | null | undefined): ExamState | null {

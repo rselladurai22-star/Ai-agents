@@ -23,6 +23,7 @@ export function Today({ skills, lessons }: { skills: SkillOutline[]; lessons: Le
   const left = Math.max(0, p.minutes - reviewMinutes);
 
   const advice = advise(p, skills, lessons, today);
+  const exam = p.exams.find((e) => lessons.some((l) => l.number === e.lesson)), busy = !!exam || now.length > 0 || advice.length > 0;
 
   return (
     <>
@@ -33,11 +34,19 @@ export function Today({ skills, lessons }: { skills: SkillOutline[]; lessons: Le
         ))}
       </fieldset>
 
+      {exam && (
+        <section className="panel" id="exam">
+          <h2>Your {lessonName(exam.lesson)} evaluation is {exam.submitted ? "waiting for your marks" : "still open"}</h2>
+          <p>{exam.submitted ? "Mark your two explanations to see your result." : "Its clock is running. When time runs out, what you have so far is submitted."}</p>
+          <Link className="button primary" href={`/lessons/${exam.lesson}/evaluation`}>Go to that evaluation</Link>
+        </section>
+      )}
+
       {now.length > 0 && (
         <section className="panel" id="reviews">
           <h2>Review first: about {reviewMinutes} minutes</h2>
           <ReviewList items={now} />
-          <Link className="button primary" href="/review">{now.some((r) => r.review.round.length) ? "Continue your reviews" : "Start your reviews"}</Link>
+          <Link className={`button ${exam ? "" : "primary"}`} href="/review">{now.some((r) => r.review.round.length) ? "Continue your reviews" : "Start your reviews"}</Link>
           {later.length > 0 && <p className="note">{later.length} more can wait until another day. That leaves time for new work.</p>}
         </section>
       )}
@@ -62,11 +71,11 @@ export function Today({ skills, lessons }: { skills: SkillOutline[]; lessons: Le
           <h2>{`${now.length ? "Then " : ""}${done.done ? "carry on with" : "start"} “${part.title}”`.replace(/^./, (c) => c.toUpperCase())}</h2>
           <p>{part.summary}</p>
           <p className="note">{lessonName(lesson.number)}. {done.done ? `${done.done} of ${done.of} steps done.` : `${done.of} steps, about ${part.minutes} minutes in all.`}{now.length > 0 && ` You have about ${left} minutes for it today.`}</p>
-          <Link className={`button ${now.length || advice.length ? "" : "primary"}`} href={`/lessons/${lesson.number}/${part.slug}`}>{done.done ? "Carry on" : "Start"}</Link>
+          <Link className={`button ${busy ? "" : "primary"}`} href={`/lessons/${lesson.number}/${part.slug}`}>{done.done ? "Carry on" : "Start"}</Link>
         </> : lesson ? <>
           <h2>{now.length ? "Then " : ""}{p.evals.some((e) => e.lesson === lesson.number) ? (now.length ? "retake" : "Retake") : now.length ? "take" : "Take"} the {lessonName(lesson.number)} evaluation</h2>
           <p>You have done every part of this lesson. The evaluation takes {lesson.evalMinutes} minutes in one sitting.</p>
-          <Link className={`button ${now.length || advice.length ? "" : "primary"}`} href={`/lessons/${lesson.number}/evaluation`}>Go to the evaluation</Link>
+          <Link className={`button ${busy ? "" : "primary"}`} href={`/lessons/${lesson.number}/evaluation`}>Go to the evaluation</Link>
         </> : <>
           <h2>You have finished every lesson that is ready</h2>
           <p>Reviews will keep coming back, further apart each time, to check that it lasts.</p>

@@ -1,6 +1,6 @@
 # Foundation lesson review
 
-**Verdict: FAIL.** 2026-12-23, after the first retest in round 4, on commit 1b586a9. Open now: 1 critical, 1 major and 6 minor defects, listed under [Round 4: first retest](#round-4-first-retest). 46 of the 48 defects from the audit are fixed. Not tested: Safari itself, a screen reader, a real PostgreSQL server in this review, and the public site on Render.
+**Verdict: FAIL.** 2026-12-23, after the second retest in round 4, on commit 7a84ba6. Open now: 1 critical, 1 major and 7 minor defects, listed under [Round 4: second retest](#round-4-second-retest). All 54 earlier defects are fixed. Not tested: Safari itself, a screen reader, a real PostgreSQL server in this review, and the public site on Render.
 
 ## Summary of the audit (rounds 1 to 3)
 
@@ -18,7 +18,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 ## Defects
 
-"Also" names the findings that were merged. These 48 come from the audit, and each status is current. Defects found later are under [Round 4: first retest](#round-4-first-retest).
+"Also" names the findings that were merged. These 48 come from the audit, and each status is current. Defects found later are under [Round 4: first retest](#round-4-first-retest) and [Round 4: second retest](#round-4-second-retest).
 
 ### Critical (1)
 
@@ -149,7 +149,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### BA-2: The first demo ends with a larger miss than the learner's own best number (also PO-3, QA-11)
 
-**Severity:** major, raised from minor in round 4. **Status:** open. The gap is now explained, but the reason is false: see [Open from the audit](#open-from-the-audit).
+**Severity:** major, raised from minor in round 4. **Status:** fixed. For the last part, see [Open from the audit](#open-from-the-audit).
 
 - **Where:** content/lessons/00/1-learning.yaml, first "try" step; components/Demos.tsx, Learning
 - **Steps:** Move the slider to 4.0. Then start again and take 20 small training steps.
@@ -479,7 +479,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### QA-9: Six more wrong versions pass
 
-**Severity:** minor. **Status:** open. Five of the six are caught. For the sixth, see [Open from the audit](#open-from-the-audit).
+**Severity:** minor. **Status:** fixed. For the sixth version, see [Open from the audit](#open-from-the-audit).
 
 - **Where:** content/lessons/00/exercises: s4-build, p-faq, project-a, x-learning
 - **Steps:** Try s4-build with `r <= reached`; p-faq with repeated words counted once, or the plain dot product; project-a with three options only, or stopping only at a full stop; x-learning returning `step`.
@@ -655,9 +655,9 @@ From the business analyst's evidence, with the open defects.
 
 ## Round 4: first retest
 
-2026-12-23, on commit 1b586a9. **Verdict: FAIL.** One critical, one major and six minor defects are open.
+2026-12-23, on commit 1b586a9. **Verdict: FAIL.** One critical, one major and six minor defects were open then. This section describes that commit. Each defect's status is current.
 
-All four reviewers retested the 48 defects of the audit. **46 are fixed and 2 are open** (BA-2 and QA-9). They also found 6 new ones after merging duplicates. I reproduced both open defects and all 6 new ones on my own copy. For most of the 46 I rely on the reviewers, who worked separately and agree. I reran QA-2, QA-3, QA-8, AR-5, PO-R3-1, PO-1's offer and parts of QA-7 myself, and the automatic checks below cover many others.
+All four reviewers retested the 48 defects of the audit. **46 were fixed and 2 were still open** (BA-2 and QA-9). They also found 6 new ones after merging duplicates. I reproduced both open defects and all 6 new ones on my own copy. For most of the 46 I rely on the reviewers, who worked separately and agree. I reran QA-2, QA-3, QA-8, AR-5, PO-R3-1, PO-1's offer and parts of QA-7 myself, and the automatic checks below cover many others.
 
 | Check | My result |
 |---|---|
@@ -677,7 +677,7 @@ The six minor defects don't block a PASS, but each has a small fix.
 
 ### Open from the audit
 
-**BA-2, major, raised from minor. Status: open.** The page now admits the gap between 4.0 and 4.13, but gives a false reason.
+**BA-2, major, raised from minor. Status: fixed.** At this commit the page admitted the gap between 4.0 and 4.13, but gave a false reason.
 
 - **Where:** content/lessons/00/1-learning.yaml, "One training step, with real numbers", the paragraph "With the slider you could do slightly better"
 - **Steps:** Use the table above that paragraph. Compare one trip of 1 km missed by 4 with four trips of 1 km missed by 1 each.
@@ -686,7 +686,7 @@ The six minor defects don't block a PASS, but each has a small fix.
 - **Cause:** It is the squared miss, which training makes small, that gives a large miss more weight. The text says this of the nudge.
 - **Proposed fix:** Write: "Training makes the average of the **squared** misses small. Squared, one miss of 4 counts 16, and four misses of 1 count only 4 together. The best number by that measure is 4.13." The number itself is right.
 
-**QA-9, minor. Status: open.** Five of the six wrong versions now fail. p-faq still accepts one that counts a repeated word once.
+**QA-9, minor. Status: fixed.** At this commit five of the six wrong versions failed. p-faq still accepted one that counts a repeated word once.
 
 - **Where:** content/lessons/00/exercises/p-faq/tests.py, test_repeated
 - **Steps:** In the solution, replace `text.split()` with `dict.fromkeys(text.lower().split())`. Run the tests.
@@ -699,7 +699,7 @@ The six minor defects don't block a PASS, but each has a small fix.
 
 #### QA-R4-1: Starting an evaluation on a second device deletes one that is running on the first (also AR)
 
-**Severity:** critical. **Status:** open.
+**Severity:** critical. **Status:** fixed.
 
 - **Where:** components/Evaluation.tsx, start(); the single `$exam` record
 - **Steps:**
@@ -717,7 +717,7 @@ The six minor defects don't block a PASS, but each has a small fix.
 
 #### BA-R4-1: After Reset, the partly written version is gone, but the page still asks to fill in its blanks (also AR)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** components/CodeStep.tsx, both offers, reset() and the note; lib/adapt.ts, codeHelp
 - **Steps:** In s1-build or s5-attend, press "Start from the partly written version", then Reset. Press Check three times.
@@ -728,7 +728,7 @@ The six minor defects don't block a PASS, but each has a small fix.
 
 #### PO-R4-1: Tables in the reading steps are cut off on phones, although they would fit
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** app/globals.css, lines 93 and 163
 - **Steps:** Open "What fits in 30 tokens?" in Section 6 at 360 or 390 pixels.
@@ -739,7 +739,7 @@ The six minor defects don't block a PASS, but each has a small fix.
 
 #### AR-R4-1: Today ignores newer work in a lesson if the code was only typed or run
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** lib/status.ts, lastWork and currentLesson
 - **Steps:** Answer a question in Lesson 1, then one in the foundation lesson. Go back to s1-build in Lesson 1, type code and press Run, but not Check. Open Today.
@@ -750,7 +750,7 @@ The six minor defects don't block a PASS, but each has a small fix.
 
 #### QA-R4-2: s5-attend and project-a pass code that breaks a stated rule
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/00/exercises/s5-attend/tests.py, test_other_word; project-a/tests.py, test_write_question
 - **Steps:** In the s5-attend solution, use `meaning[word]` in the scores. In the project-a solution, use `if word in ".?"`. Run the tests.
@@ -761,7 +761,7 @@ The six minor defects don't block a PASS, but each has a small fix.
 
 #### QA-R4-3: No test notices when the fixes for PO-1 and BA-3 are undone
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** tests/, scripts/check-browser.mjs, scripts/check_content.py
 - **Steps:** In a copy, set fillFirst to false in lib/course.ts, and use the lesson's own practise list in place of practiseAfter in lib/adapt.ts and Evaluation.tsx. Build it and run the tests.
@@ -828,3 +828,211 @@ Requirements that were only partly met in the audit:
 | Evaluation: 60 minutes, two versions, unseen | Partly met: QA-R4-1 |
 | Anything missed creates targeted practice | Met |
 | Lesson 1 keeps its number and its saved work | Partly met: QA-R4-1 can delete an open Lesson 1 evaluation |
+
+## Round 4: second retest
+
+2026-12-23, on commit 7a84ba6, which holds the fixes for the first retest. **Verdict: FAIL.** One critical, one major and seven minor defects are open, all of them new in this report.
+
+**All 8 defects of the first retest are fixed.** I repeated their steps on my own copy. The other 46 were fixed before, and no reviewer saw one come back. The reviewers also found 9 new ones, after merging 14 findings. I reproduced all 9.
+
+| Check | My result |
+|---|---|
+| Unit tests | 114 of 114 |
+| Content check | 87 exercises, 314 deliberate mistakes, 207 right answers in other words, 31 partly written versions, 0 problems |
+| Browser check, Chromium | 173 of 173 in one full run |
+| Main path in Firefox 162 and WebKit | All checks passed. In both, 44 foundation solutions and 43 from Lesson 1 pass |
+
+The special questions about the new storage of evaluations:
+
+| Question | Result |
+|---|---|
+| Does an evaluation from before the change survive? | Yes. For both lessons, the text, the code and the clock were there on a second device. It could be submitted and gave one result, and its old records were cleared |
+| Two tabs in one browser | Safe. Text from both tabs and an option were all kept |
+| Two devices, two evaluations | Safe. Online, the second device refuses. Offline, both are kept |
+| Two devices, the same evaluation | **Not safe:** QA-R5-1 and AR-R5-1 |
+| Lesson 1 and saved work | No file of Lesson 1 changed, and its journey passes. Its evaluation uses the same page, so QA-R5-1 loses answers there too |
+
+### What has to happen before a PASS after this retest
+
+1. **One evaluation on two devices** (QA-R5-1): an answer that was changed on only one device must survive.
+2. **A finished evaluation stays finished** (AR-R5-1), and nobody's result is dropped without a word.
+
+The seven minor defects don't block a PASS.
+
+### How the 8 earlier defects were checked
+
+| Defect | Status | My evidence |
+|---|---|---|
+| QA-R4-1 | Fixed | B says "The Lesson 1 evaluation is still open." A still has its text after a reload |
+| BA-2 | Fixed | The text now names the squared misses. 124 / 30 = 4.13, one miss of 4 counts 16, four misses of 1 count 4 |
+| QA-9 | Fixed | The version that removes repeats first now fails: 7 of 8 |
+| BA-R4-1 | Fixed | In both tasks, "Open the partly written version again" is there after Reset and works. The note shows only with blanks |
+| PO-R4-1 | Fixed | At 360 pixels, none of 31 tables on 19 pages is cut off, and no page scrolls sideways |
+| AR-R4-1 | Fixed | Typing in Lesson 1 brings Today to Lesson 1, and typing in the foundation lesson brings it back |
+| QA-R4-2 | Fixed | s5-attend 6 of 7 and project-a 14 of 15 with the reported mistakes. Two other mistakes are QA-R5-4 |
+| QA-R4-3 | Fixed | With fillFirst off, the browser check fails. With it removed from the lesson, the content check fails. Without practiseAfter in lib/adapt.ts, a unit test fails. Evaluation.tsx alone is part of QA-R5-5 |
+
+### Second retest, critical (1)
+
+#### QA-R5-1: Carrying on with one evaluation on two devices deletes answers without a warning (also BA, PO, AR)
+
+**Severity:** critical. **Status:** open.
+
+- **Where:** components/Evaluation.tsx, set() and submit(); lib/progress.ts, changeExam(); lib/stored.ts, receive() and merge()
+- **Steps:**
+  1. Sign in to one account on a laptop and a phone. On the phone, open /lessons/1/evaluation and leave it visible.
+  2. On the laptop, start the evaluation and write the first explanation. Leave the page on the screen.
+  3. On the phone, press Start. It says "This evaluation was already open on another device, so you carry on with it here." Write the second explanation, answer the five questions and wait until all is saved.
+  4. On the laptop, add a word to the first explanation. Wait a few seconds and reload the phone.
+- **Expected:** The second explanation and the five answers survive, because nobody changed them on the laptop. The page promises "so that no answers get lost".
+- **Actual:** They are gone from both devices and from /api/export. There is no warning. It is the same in both lessons.
+- **Also:** If the laptop is left alone until time runs out, it submits its own old copy. The explanation from the phone is deleted, and scores zero.
+- **Not affected:** Code, which has a record for each task. Two tabs in one browser.
+- **Cause:** All answers of an evaluation are one record, and the newest record replaces the whole older one. A page that stays visible fetches nothing until it has something to save. So it writes back its old copy with one change. This is older than 7a84ba6, but the page now sends learners into it.
+- **Proposed fix:** Keep each explanation, each question, the cause and the marks under a draft key of its own, as the code is. Or combine two copies answer by answer, with a time for each. Call syncNow() before submit() reads the answers, and fetch regularly while an evaluation is open. Keep reading both older formats. Add browser checks for step 4 and for the clock running out.
+
+### Second retest, major (1)
+
+#### AR-R5-1: A finished evaluation comes back when another device still has it open, and the second result is dropped (also PO, QA)
+
+**Severity:** major. **Status:** open.
+
+- **Where:** lib/progress.ts, changeExam(); lib/stored.ts, openExams(); components/Evaluation.tsx, finish()
+- **Steps:**
+  1. Open one evaluation on devices A and B.
+  2. On A, submit and press "See my result".
+  3. On B, whose page stayed visible, type in an explanation. Reload A.
+  4. On B, submit, mark the explanations and press "See my result".
+- **Expected:** B says that the evaluation was finished on another device. A finished evaluation stays finished.
+- **Actual:** After step 3, A shows the evaluation as open again with its clock running, and Lesson 1's Start is disabled. After step 4, B shows A's result, 4%, although B's own work scored 24%. Only the attempt keeps the 24%. A submission that isn't marked yet is undone in the same way.
+- **Cause:** Finishing stores an empty record. B's later save is newer and wins. changeExam looks only at this browser's copy. The result has a fixed id, eval-0-<start time>, so the second one is ignored.
+- **Proposed fix:** Leave out every open evaluation whose result exists. Never let a copy that isn't submitted replace one that is. On B, say what happened. Add a unit test and a browser check.
+
+### Second retest, minor (7)
+
+#### BA-R5-1: With two evaluations kept, "See my result" shows no result, and the next one opens with the causes visible (also AR, QA)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** components/Evaluation.tsx, finish() and showCause
+- **Steps:** Start the foundation evaluation on two devices, the second one offline. Connect it and reload the first. There, press "I've looked. Show the possible causes", submit, and press "See my result".
+- **Expected:** The score, and a sentence that the other evaluation follows. In that one, the causes are hidden, because "The answers could give the bug away".
+- **Actual:** The second evaluation is on the screen at once, with its clock running. No score is shown until it is finished too. Its list of causes is already open.
+- **Cause:** The next open evaluation is drawn as soon as the first is finished. showCause is reset only in start().
+- **Proposed fix:** Show the result first, with a button to the other evaluation. Remember for which evaluation the causes were opened.
+
+#### AR-R5-2: Start gives the version that was just taken on another device
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** components/Evaluation.tsx, start(), `evals.at(-1)?.version`
+- **Steps:** Open /lessons/0/evaluation on B and leave it visible. On A, take and finish the evaluation. On B, press Start.
+- **Expected:** Version B. A offers "Start the other version".
+- **Actual:** B starts version A again, although it has already fetched the result of version A.
+- **Cause:** start() waits for the sync, and then uses the results from before the wait.
+- **Proposed fix:** Read the results again with getProgress() after the wait.
+
+#### AR-R5-3: Today ignores newer work in an evaluation that is running
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** lib/status.ts, lastWork
+- **Steps:** Start the foundation evaluation. Answer the first question in Lesson 1. Go back, write an explanation in the evaluation, and open Today.
+- **Expected:** The foundation lesson, which was worked on last and whose clock is running.
+- **Actual:** "Carry on with 'What a model cannot know'", Lesson 1. Today doesn't mention the evaluation.
+- **Cause:** An open evaluation counts by its start time, not by its latest change.
+- **Proposed fix:** Use the time of its latest draft. Better still, show "Your evaluation is still open" on Today with a link.
+
+#### QA-R5-2: An evaluation starts after the learner has left the page
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** components/Evaluation.tsx, start()
+- **Steps:** Sign in, and let /api/sync answer after 5 seconds. Press Start. While it says "Checking your other devices…", click Section 1 in the menu. Wait 6 seconds.
+- **Expected:** Leaving cancels the start.
+- **Actual:** An evaluation is open and its 60 minutes are running. The Section 1 page doesn't say so.
+- **Cause:** start() goes on after the wait, although its page is gone.
+- **Proposed fix:** After the wait, stop if the page is no longer shown.
+
+#### QA-R5-3: A learner who was signed out is told that the database can't be reached
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** components/Evaluation.tsx, start(); lib/sync.ts, upToDate
+- **Steps:** Sign in, open /lessons/0/evaluation, delete the cookies and press Start.
+- **Expected:** "You have been signed out", with a way to sign in.
+- **Actual:** "The database can't be reached, so this page can't see whether an evaluation is open on another device." The server answers normally.
+- **Cause:** One sentence serves for no connection, signed out and refused.
+- **Proposed fix:** Give each state its own sentence.
+
+#### QA-R5-4: s5-attend passes two more versions that break the task
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/00/exercises/s5-attend/tests.py, test_unknown_word
+- **Steps:** In the solution, use `meaning.get(word, [1, 1])` for the word itself. Or read `MEANING` in place of the third argument `meaning`. Run the tests.
+- **Expected:** Both fail. "Other words count as [0, 0]", and the task gives the meanings as an argument.
+- **Actual:** 7 of 7 pass for both.
+- **Cause:** In "she sat" both words have only zeros, so every score is 0 whatever "she" counts as. Every test passes the same list, MEANING.
+- **Proposed fix:** Test "she" in "she river", where both weights must be 0.5. Add a test with another list of meanings. Add both mistakes to mutants.json.
+
+#### QA-R5-5: Parts of the new evaluation and Today code can break without a test noticing
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** scripts/check-browser.mjs, evaluationsOnTwoDevices; tests/status.test.ts; tests/learning.test.ts
+- **Steps:** In a copy, one at a time: make upToDate() always true, count an open evaluation as time 0, and keep the first time in stepAt and in evalAt. Run the unit tests. Then build it without the offline warning, the "already open" note and the clean-up of the code, and with outline.practise in Evaluation.tsx. Run the journeys evaluationsOnTwoDevices, twoEvaluations, projectsAndEvaluation and foundation.
+- **Expected:** Something fails each time.
+- **Actual:** All unit tests pass each time, and so do all 33 checks of the four journeys.
+- **Cause:** The journeys accept every dialog without checking that one appeared. No status test repeats a step or compares an open evaluation with other work.
+- **Proposed fix:** Check the warning, the note, the cleared code and the "Practise next" link after version B. Add the missing status tests.
+
+### Decisions in the second retest
+
+No finding was rejected.
+
+| Finding | Decision |
+|---|---|
+| One evaluation on two devices, reported by all four | Critical. Answers are lost for good and without a warning. It is older than the last fix, but the page now tells learners to do exactly this |
+| Is QA-R4-1 fixed? The architect says no | Fixed. Its steps are about starting an evaluation, and that no longer deletes one. Losing answers inside the same evaluation is QA-R5-1 |
+| A finished evaluation comes back: minor for the architect, part of the critical one for QA | Its own defect, raised to major. It needs its own fix. A learner sees a wrong result, and the better one doesn't count. By reading the code, a pass would be dropped too. It isn't critical, because the attempt is kept |
+| The product owner's case where B is offline when A finishes | Merged into AR-R5-1. I tested it with B online |
+| Hidden causes, reported alone by the architect | Merged into BA-R5-1. Both show in the same moment |
+| Browser checks that timed out for the reviewers | Not a defect. The machine was overloaded. In my run all 173 passed at once |
+
+### Coverage in the second retest
+
+The evidence is the named reviewer's, unless it says "Lead".
+
+| Area | Reviewer | Status | Evidence |
+|---|---|---|---|
+| Facts and answer keys, requirement drift, mock data leakage, data simulation is admitted, end-to-end | Business analyst | PASS | One paragraph of lesson text changed, and it is true. Both evaluation versions were read again |
+| Requirements traced to evidence, business logic | Business analyst | FAIL | QA-R5-1 |
+| Incomplete implementation | Business analyst | FAIL | BA-R5-1 |
+| Depth and practical value, wording and clarity, UI, navigation, responsive | Product owner | PASS | 23 pages at five widths. New texts are plain |
+| UX | Product owner | FAIL | QA-R5-1 |
+| Accessibility | Product owner | PASS | axe on 6 pages in light and dark mode: only the known item. No screen reader |
+| Compatibility | Product owner | PASS | Firefox and WebKit. Lead: same result. Safari not tested |
+| API, security, database, performance, load | Architect | PASS | 200 of 200 saves with 40 learners at once. PostgreSQL not tested |
+| Reliability, recovery | Architect | PASS | After the site was killed, 105 of 105 confirmed saves were kept |
+| Stress | Architect | NOT TESTED | Not repeated. It passed in the audit, and the fixes don't touch the server |
+| State management, concurrency, silent failures, data lifecycle | Architect | FAIL | QA-R5-1, AR-R5-1, AR-R5-2, AR-R5-3, BA-R5-1 |
+| Integration | Architect | FAIL | Lead: QA-R5-1, between two browsers through the database |
+| Deployment, dependencies, duplicate or dead code, hardcoded values, architecture, technical debt | Architect | PASS | The diff adds no package. The public site was not tested |
+| Functional, boundary, regression | QA | PASS | All journeys pass. Lesson 1 and older saved work are unharmed |
+| Negative | QA | FAIL | QA-R5-2, QA-R5-3 |
+| Exploratory, false success messages, broken integrations | QA | FAIL | QA-R5-1, AR-R5-1, BA-R5-1, QA-R5-3 |
+| Fake functionality | QA | PASS | Evaluations and results are in the browser and in the download |
+| Exercise tests accept right answers | QA | PASS | Seven more right versions pass |
+| Exercise tests refuse wrong answers, test bias | QA | FAIL | QA-R5-4 |
+| False test coverage, mutation testing | QA | FAIL | QA-R5-5. 5 of 12 changes to lib survived. Lead: repeated 4 of the 5, and all survive |
+
+### Requirement traceability in the second retest
+
+| Requirement in docs/PLAN.md | Result now |
+|---|---|
+| Code to complete in each idea | Met |
+| Who knows the basics may start at Lesson 1 | Met. AR-R5-3 while an evaluation is open |
+| Projects A, B and C | Met |
+| Evaluation: 60 minutes, two versions, unseen | Partly met: QA-R5-1, AR-R5-1, AR-R5-2 |
+| Lesson 1 keeps its number and its saved work | Partly met: QA-R5-1 and AR-R5-1 also apply to its evaluation |

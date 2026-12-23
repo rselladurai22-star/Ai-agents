@@ -1,7 +1,7 @@
 "use client";
 import { useSyncExternalStore } from "react";
 import { type Learning, type LearningEvent, type NewEvent, type SkillOutline, dayOf, replay } from "./learning";
-import { type Attempt, EMPTY, type ExamState, type Stored, type OpenExam, asideCount, clean, merge, openExams, sameWork } from "./stored";
+import { type Attempt, EMPTY, type ExamState, type Stored, type AnswerPlace, type OpenExam, answerDraft, asideCount, clean, examDrafts, examKey, merge, openExams, sameWork } from "./stored";
 import type { EvalScore, StepRecord } from "./types";
 import { MAX_CODE } from "./valid";
 
@@ -12,7 +12,7 @@ import { MAX_CODE } from "./valid";
  */
 /** Stored with the drafts, so that they are saved in the same way. */
 const EXAM = "$exam", MINUTES = "$minutes";
-export type Progress = Learning & Pick<Stored, "owner"> & { /** Evaluations that are not finished, the oldest first. */ exams: OpenExam[]; /** Length of a study session. */ minutes: number; drafts: Record<string, string>; /** When each draft was last changed. */ draftAt: Record<string, number>; lastReviewed?: string;
+export type Progress = Learning & Pick<Stored, "owner"> & { /** Evaluations that are not finished, the oldest first. */ exams: OpenExam[]; /** The ids of the results. */ finished: Set<string>; /** Length of a study session. */ minutes: number; drafts: Record<string, string>; /** When each draft was last changed. */ draftAt: Record<string, number>; lastReviewed?: string;
   /** How many things the database refused. */
   aside: number };
 
@@ -107,13 +107,26 @@ function withDrafts(s: Stored, changes: Record<string, string | null>): Stored {
 export const saveDrafts = (changes: Record<string, string | null>) => setStored((s) => withDrafts(s, changes));
 export const saveDraft = (key: string, text: string | null) => saveDrafts({ [key]: text });
 export const setMinutes = (minutes: number) => saveDraft(MINUTES, String(minutes));
-/** Saves an evaluation in its own place. */
-export const saveExam = ({ key, ...exam }: OpenExam) => saveDraft(key, JSON.stringify(exam));
-/** Changes an evaluation, unless it was finished somewhere else in the meantime. */
-export function changeExam(key: string, change: Partial<ExamState>) {
-  const now = getProgress().exams.find((e) => e.key === key);
-  if (now) saveExam({ ...now, ...change });
+export const startExam = (lesson: number, version: string) => {
+  const startedAt = Date.now(), key = examKey({ lesson, startedAt });
+  saveDraft(key, JSON.stringify({ lesson, version, startedAt, quiz: {}, explain: {} }));
+  return key;
+};
+/** The evaluation as it is now, or undefined if it was finished somewhere else. */
+export const examNow = (key: string) => getProgress().exams.find((e) => e.key === key);
+export function answerExam(key: string, place: AnswerPlace, value: string | number | number[]) {
+  const now = examNow(key);
+  if (now) saveDraft(answerDraft(now, place), typeof value === "string" ? value : JSON.stringify(value));
 }
+/** What was submitted first stays. */
+export function submitExam(key: string, result: ExamState["result"]) {
+  const now = examNow(key);
+  if (!now || now.submitted) return;
+  const { lesson, version, startedAt, quiz, cause, explain } = now;
+  saveDraft(key, JSON.stringify({ lesson, version, startedAt, quiz, cause, explain, submitted: true, result }));
+}
+/** Its place, its answers and its code are no longer needed. What was submitted is in the attempts. */
+export const clearExam = (e: OpenExam) => saveDrafts(Object.fromEntries(examDrafts(e, getStored().drafts).map((k) => [k, null])));
 
 // ---------- reading it ----------
 
@@ -129,7 +142,8 @@ export function getProgress(): Progress {
   const learning = view?.from.events === from.events && view.skills === skills ? view.learning : replay(from.events, skills);
   const drafts: Record<string, string> = {}, draftAt: Record<string, number> = {};
   for (const [key, d] of Object.entries(from.drafts)) if (d.text !== null) { drafts[key] = d.text; draftAt[key] = d.at; }
-  view = { from, skills, learning, value: { ...learning, owner: from.owner, exams: openExams(drafts), draftAt, aside: asideCount(from), minutes: Number(drafts[MINUTES]) || 60, drafts, lastReviewed: from.events.findLast((e) => e.type === "review")?.skill } };
+  const finished = new Set(from.events.flatMap((e) => (e.type === "eval" ? [e.id] : [])));
+  view = { from, skills, learning, value: { ...learning, owner: from.owner, exams: openExams(drafts, draftAt, finished), finished, draftAt, aside: asideCount(from), minutes: Number(drafts[MINUTES]) || 60, drafts, lastReviewed: from.events.findLast((e) => e.type === "review")?.skill } };
   return view.value;
 }
 export function subscribe(l: () => void) {

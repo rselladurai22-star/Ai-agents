@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { LearningEvent } from "../lib/learning.ts";
-import { type Stored, EMPTY, adopt, asideCount, batchSize, clean, fingerprint, have, madeAgain, examDraft, examKey, merge, nextBatch, openExams, readExam, receive, retryAside, sameWork, sendAll, sent, setAside } from "../lib/stored.ts";
+import { type Stored, EMPTY, adopt, asideCount, batchSize, clean, fingerprint, have, madeAgain, answerDraft, examDraft, examDrafts, examKey, merge, nextBatch, openExams, readExam, receive, resultId, retryAside, sameWork, sendAll, sent, setAside } from "../lib/stored.ts";
 import { isDay, validEvent, wellFormed } from "../lib/valid.ts";
 
 const event = (id: string, at = 1): LearningEvent => ({ id, at, day: "2027-03-01", type: "check", key: "1:s1-build", ok: true });
@@ -145,4 +145,33 @@ test("an evaluation from before each had its own place can still be finished", (
   const old = JSON.stringify({ lesson: 1, version: "A", startedAt: 5, quiz: {}, explain: {} });
   assert.deepEqual(openExams({ $exam: old, "$exam:1:9": "{", "exam:1:x": "code" }).map((e) => e.key), ["$exam"]);
   assert.equal(examDraft("$exam", "1:eval-a-build"), "exam:1:eval-a-build");
+});
+
+const texts = (s: Stored) => Object.fromEntries(Object.entries(s.drafts).flatMap(([k, d]) => (d.text === null ? [] : [[k, d.text]])));
+const times = (s: Stored) => Object.fromEntries(Object.entries(s.drafts).map(([k, d]) => [k, d.at]));
+
+test("two devices that answer the same evaluation keep each other's answers", () => {
+  const e = { lesson: 1, startedAt: 100 }, begun = draft({ ...EMPTY, owner }, examKey(e), JSON.stringify({ ...e, version: "A", quiz: {}, explain: {} }), 100);
+  const laptop = draft(draft(begun, answerDraft(e, "explain/0"), "laptop", 101), answerDraft(e, "explain/0"), "laptop, longer", 110);
+  const phone = [["explain/1", "phone"], ["quiz/0", "2"], ["cause", "1"], ["ticks/1", "[0,2]"]].reduce((s, [place, text], i) => draft(s, answerDraft(e, place as "cause"), text, 102 + i), begun);
+  const got = { lost: false, events: [], cursor: 1, drafts: Object.entries(phone.drafts).map(([key, d]) => ({ key, ...d })) };
+  const both = receive(laptop, { events: [], drafts: [], attempts: [] }, got), [exam] = openExams(texts(both), times(both));
+  assert.deepEqual([exam.explain, exam.quiz, exam.cause, exam.ticks, exam.changedAt], [{ 0: "laptop, longer", 1: "phone" }, { 0: 2 }, 1, { 1: [0, 2] }, 110]);
+  assert.equal(examDrafts(exam, { ...texts(both), [examDraft(exam.key, "1:x")]: "", other: "" }).length, 7);
+  assert.deepEqual(openExams(texts(both), {}, new Set([resultId(e)])), [], "a finished evaluation never comes back");
+});
+
+test("answers saved inside an evaluation, as before, are still there and can be changed", () => {
+  const e = { lesson: 1, startedAt: 5 }, old = JSON.stringify({ ...e, version: "A", quiz: { 0: 1 }, explain: { 0: "old", 1: "kept" }, cause: 2 });
+  for (const key of ["$exam", examKey(e)]) {
+    const [exam] = openExams({ [key]: old, [answerDraft(e, "explain/0")]: "new", [answerDraft(e, "quiz/1")]: "damaged" });
+    assert.deepEqual([exam.explain, exam.quiz, exam.cause], [{ 0: "new", 1: "kept" }, { 0: 1 }, 2]);
+  }
+});
+
+test("of two results for one evaluation, every device keeps the one in the database", () => {
+  const score = (total: number) => ({ lesson: 1, version: "A", at: 1, build: 1, debug: 1, explain: 1, quiz: 1, total, access: true, passed: true, failed: [] });
+  const result = (total: number): LearningEvent => ({ id: "eval-1-5", at: 1, day: "2027-03-01", type: "eval", score: score(total) });
+  const s = receive({ ...EMPTY, owner, events: [result(0.8)], unsent: ["eval-1-5"] }, { events: ["eval-1-5"], drafts: [], attempts: [] }, { lost: false, events: [result(0.9)], drafts: [], cursor: 1 });
+  assert.deepEqual(s.events, [result(0.9)]);
 });

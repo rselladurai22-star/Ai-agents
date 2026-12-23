@@ -583,67 +583,131 @@ async function twoEvaluations({ page, open, type, saved, shot }) {
   check("the open evaluation keeps its answers and code", await page.locator("textarea").first().inputValue() === "My first answer" && Object.entries((await saved()).drafts).some(([k, d]) => k.endsWith(":1:eval-a-build") && d.text === "kept = 1"));
 }
 
-/** The same on two devices, with and without a connection. */
-async function evaluationsOnTwoDevices({ page, open, shot }) {
-  const name = `exam-${Date.now().toString(36)}`, other = await learner();
-  for (const [p, title] of [[page, "Create an account"], [other.page, "Sign in"]]) {
+/** Evaluations on two devices, with and without a connection. */
+async function evaluationsOnTwoDevices({ page, open, shot, type }) {
+  const name = `exam-${Date.now().toString(36)}`, other = await learner(), phone = other.page;
+  const signIn = async (p, title) => {
     await p.goto(`${site}/account`);
     const f = p.locator("form").filter({ has: p.getByRole("heading", { name: title }) });
     await f.getByLabel("Name").fill(name);
     await f.getByLabel("Password").fill("a long password");
     await f.getByRole("button").click();
     await p.getByText("Everything is saved to your account.").waitFor({ timeout: 15000 });
-  }
-  const begin = async (p) => p.getByRole("button", { name: "Start the evaluation" }).click();
-  const write = async (p, text) => { await p.locator("textarea").first().fill(text); await p.waitForFunction(() => { const s = JSON.parse(localStorage.getItem("course-progress-v2")); return !s.unsentDrafts.length; }); };
-  // The other device's pages are already open, so they can't know what starts here.
-  const second = await other.page.context().newPage();
-  second.on("dialog", (d) => d.accept());
-  await second.goto(`${site}/lessons/1/evaluation`);
-  await other.open("evaluation", 0);
-  await other.page.getByRole("button", { name: "Start the evaluation" }).waitFor();
-  await open("evaluation", 1);
-  await begin(page);
-  await write(page, "Written on the first device");
-  await begin(other.page);
-  check("another device doesn't start an evaluation while one is open", await seen(other.page.getByText("The Lesson 1 evaluation is still open.")));
-  await second.waitForTimeout(300);
-  const start = second.getByRole("button", { name: "Start the evaluation" });
-  if (await start.count()) await start.click();
-  check("another device carries on with the same evaluation", await second.waitForFunction(() => document.querySelector("textarea")?.value === "Written on the first device", null, { timeout: 15000 }).then(() => true, () => false));
-  await second.close();
+  };
+  await signIn(page, "Create an account");
+  await signIn(phone, "Sign in");
+  const begin = (p, button = "Start the evaluation") => p.getByRole("button", { name: button }).click();
+  const box = (p, i) => p.locator('textarea[id^="explain-"]').nth(i);
+  const holds = (p, i, text) => p.waitForFunction(([i, text]) => document.querySelector(`#explain-${i}`)?.value === text, [i, text], { timeout: 20000 }).then(() => true, () => false);
+  const allSaved = (p) => p.waitForFunction(() => !JSON.parse(localStorage.getItem("course-progress-v2")).unsentDrafts.length);
+  const write = async (p, i, text) => { await box(p, i).fill(text); await allSaved(p); };
+  const submit = async (p) => { await p.getByRole("button", { name: "Submit" }).click(); await p.getByText("Mark your explanations").waitFor({ timeout: 60000 }); };
 
-  // Without a connection it can't know, so both are kept.
-  const third = await learner();
-  await third.page.goto(`${site}/account`);
-  const f = third.page.locator("form").filter({ has: third.page.getByRole("heading", { name: "Sign in" }) });
-  await page.goto(`${site}/account`);
-  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("course-progress-v2")); for (const k of Object.keys(s.drafts)) if (k.startsWith("$exam")) { s.drafts[k] = { text: null, at: Date.now() + 5 }; s.unsentDrafts.push(k); } localStorage.setItem("course-progress-v2", JSON.stringify(s)); });
-  await page.reload();
-  await page.getByText("Everything is saved to your account.").waitFor({ timeout: 15000 });
-  await f.getByLabel("Name").fill(name);
-  await f.getByLabel("Password").fill("a long password");
-  await f.getByRole("button").click();
-  await third.page.getByText("Everything is saved to your account.").waitFor({ timeout: 15000 });
-  await third.open("evaluation", 1);
-  await third.page.getByRole("button", { name: "Start the evaluation" }).waitFor();
-  await third.page.waitForTimeout(1000);
-  await third.page.context().setOffline(true);
+  // Two different lessons
+  await other.open("evaluation", 0);
+  await phone.getByRole("button", { name: "Start the evaluation" }).waitFor();
   await open("evaluation", 1);
   await begin(page);
-  await write(page, "First, with a connection");
-  await begin(third.page);
-  await third.page.locator("textarea").first().fill("Second, without a connection");
-  await third.page.context().setOffline(false);
-  check("two evaluations started on two devices are both kept", await seen(third.page.getByText("You started this evaluation twice")) && await third.page.locator("textarea").first().inputValue() === "Second, without a connection");
+  await write(page, 0, "Laptop");
+  await begin(phone);
+  check("another device doesn't start an evaluation while one is open", await seen(phone.getByText("The Lesson 1 evaluation is still open.")));
+  await phone.goto(`${site}/today`);
+  check("Today links to the open evaluation", await phone.locator("#exam").getByRole("link").getAttribute("href") === "/lessons/1/evaluation");
+
+  // The same evaluation on both
+  await phone.getByRole("link", { name: "Go to that evaluation" }).click();
+  check("another device carries on with the same evaluation", await holds(phone, 0, "Laptop"));
+  await write(phone, 1, "Phone");
+  await phone.locator("fieldset").first().locator(option(0)).click();
+  // The first page hasn't been told yet, and changes its own answer.
+  await write(page, 0, "Laptop, and more");
+  check("answers from two devices are combined", await holds(page, 1, "Phone") && await page.locator("fieldset").first().locator("input").first().isChecked() && await holds(phone, 0, "Laptop, and more") && await holds(phone, 1, "Phone"));
+  await type("eval-a-build", "kept = 1");
+  await allSaved(page);
+
+  // Time runs out on one device, which has to fetch the other one's latest answer first.
+  await box(phone, 1).fill("Phone, just now");
+  await allSaved(phone);
+  await submit(page);
+  check("what the other device wrote is submitted too", await seen(page.locator("blockquote").getByText("Phone, just now")));
+  await begin(page, "See my result");
+  await page.getByRole("heading", { name: /Not passed yet/ }).waitFor();
+  await phone.locator("textarea").first().fill("Too late").catch(() => {});
+  check("the other device says that the evaluation is finished", await phone.getByText("This evaluation was finished on another device.").waitFor({ timeout: 20000 }).then(() => true, () => false));
+  await phone.waitForTimeout(2500);
   await page.reload();
-  check("the first device keeps its own evaluation", await seen(page.getByText("You started this evaluation twice")) && await page.locator("textarea").first().inputValue() === "First, with a connection");
+  check("a finished evaluation stays finished", await seen(page.getByRole("button", { name: "Start the other version" })) && await page.locator("textarea").count() === 0);
+  const left = () => page.evaluate(() => Object.entries(JSON.parse(localStorage.getItem("course-progress-v2")).drafts).filter(([k, d]) => /^\$?exam/.test(k) && d.text !== null && d.text !== "Too late").map(([k]) => k));
+  check("a finished evaluation leaves nothing behind", (await left()).length === 0, (await left()).join(" "));
+
+  // The next version follows the last result, also when that came from another device after this page was opened.
+  await open("evaluation", 0);
+  await other.open("evaluation", 0);
+  await phone.getByRole("button", { name: "Start the evaluation" }).waitFor();
+  await begin(page);
+  await box(page, 0).waitFor();
+  await submit(page);
+  await begin(page, "See my result");
+  await page.getByRole("heading", { name: /Not passed yet/ }).waitFor();
+  await allSaved(page);
+  await page.waitForFunction(() => !JSON.parse(localStorage.getItem("course-progress-v2")).unsent.length);
+  await phone.getByRole("button", { name: /^Start the/ }).click();
+  check("the other version follows a result from another device", await seen(phone.locator("#eval-b-build")));
+  await allSaved(phone);
+  // This page still shows its result and hasn't been told.
+  await begin(page, "Start the other version");
+  check("it says that the evaluation was already open", await seen(page.getByText("This evaluation was already open on another device")));
+  await submit(page);
+  await begin(page, "See my result");
+  await page.getByRole("heading", { name: /Not passed yet/ }).waitFor();
+
+  await page.waitForFunction(() => { const s = JSON.parse(localStorage.getItem("course-progress-v2")); return !s.unsent.length && !s.unsentDrafts.length; });
+
+  // Without a connection it can't know, so it says so, and both are kept.
+  await other.open("evaluation", 1);
+  await phone.getByRole("button", { name: "Start the other version" }).waitFor();
+  await phone.waitForTimeout(1000);
+  await phone.context().setOffline(true);
+  await open("evaluation", 1);
+  await begin(page, "Start the other version");
+  await write(page, 0, "First, with a connection");
+  await begin(phone, "Start the other version");
+  check("without a connection it says what it can't see", await seen(phone.getByText("The database can’t be reached.")) && await box(phone, 0).count() === 0);
+  await begin(phone, "Start anyway");
+  await box(phone, 0).fill("Second, without a connection");
+  await phone.context().setOffline(false);
+  check("two evaluations started on two devices are both kept", await phone.getByText("You started this evaluation twice").waitFor({ timeout: 30000 }).then(() => true, () => false) && await holds(phone, 0, "Second, without a connection"));
+  await page.reload();
+  check("the first device keeps its own evaluation", await seen(page.getByText("You started this evaluation twice")) && await holds(page, 0, "First, with a connection"));
   await shot("evaluation-twice");
   const all = JSON.stringify(await (await page.request.get(`${site}/api/export`)).json());
   check("the database holds both", all.includes("First, with a connection") && all.includes("Second, without a connection"));
-  await page.getByRole("button", { name: "Submit" }).click();
-  await page.getByRole("button", { name: "See my result" }).click({ timeout: 60000 });
-  check("after the first, the second one follows", await page.waitForFunction(() => document.querySelector("textarea")?.value === "Second, without a connection", null, { timeout: 10000 }).then(() => true, () => false));
+  await page.getByRole("button", { name: "Show the possible causes" }).click();
+  await submit(page);
+  await begin(page, "See my result");
+  check("the result comes first, then the other evaluation", await seen(page.getByRole("heading", { name: /Not passed yet/ })) && await box(page, 0).count() === 0);
+  await shot("evaluation-other");
+  await begin(page, "Go on with the other evaluation");
+  check("the other one follows, with its causes hidden", await holds(page, 0, "Second, without a connection") && await seen(page.getByRole("button", { name: "Show the possible causes" })));
+  await submit(page);
+  await begin(page, "See my result");
+  await page.getByRole("heading", { name: /Not passed yet/ }).waitFor();
+
+  // Leaving while it checks cancels the start.
+  await page.route("**/api/sync", async (r) => { await new Promise((ok) => setTimeout(ok, 2500)); await r.continue().catch(() => {}); });
+  await begin(page, /^Start the/);
+  await page.locator(".lesson-nav a").nth(1).click();
+  await page.waitForTimeout(5000);
+  check("leaving the page cancels the start", await page.evaluate(() => !Object.entries(JSON.parse(localStorage.getItem("course-progress-v2")).drafts).some(([k, d]) => k.startsWith("$exam") && d.text !== null)));
+  await page.unroute("**/api/sync");
+
+  // Signed out
+  await open("evaluation", 0);
+  await page.getByRole("button", { name: /^Start the/ }).waitFor();
+  await page.waitForTimeout(1000);
+  await page.context().clearCookies();
+  await begin(page, /^Start the/);
+  check("someone who was signed out can sign in first", await seen(page.getByText("You have been signed out.")) && await seen(page.locator("#main").getByRole("link", { name: "Sign in" })));
 }
 
 /** The partly written version, where a task offers it from the start. */
@@ -658,6 +722,11 @@ async function partlyWritten({ page, open, press }) {
     await task.getByRole("button", { name: "Open the partly written version again" }).click();
     check(`${id}: it opens again`, await seen(task.getByText("with your own code.")) && (await code()).includes("___"));
   }
+  // After version B, "Explain" leads to the skill that this version tested.
+  const score = { lesson: 0, version: "B", at: 1, build: 1, debug: 1, explain: 0, quiz: 1, access: true, total: 0.8, passed: false, failed: [] };
+  await seed(page, [{ id: "seed-eval", at: Date.now(), day: "2027-03-01", type: "eval", score }]);
+  await open("evaluation", 0);
+  check("the result of version B leads to its own practice", await page.getByRole("row", { name: /Explain/ }).getByRole("link").getAttribute("href") === "/lessons/0/3-next-word");
   // Tables fit on a narrow phone
   await page.setViewportSize({ width: 360, height: 780 });
   for (const part of lessonFile("lesson", 0).parts) {
