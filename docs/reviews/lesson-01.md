@@ -1,6 +1,6 @@
 # Lesson 1 review
 
-**Verdict: FAIL.** 2026-12-23, after the ninth retest in round 4. Open now: 0 critical, 1 major and 3 minor defects, listed under [Round 4: ninth retest](#round-4-ninth-retest). All 122 earlier defects, from the audit and the first eight retests, are fixed. The major one, QA-R12-1, needs fixing and another retest: s2-build refuses clear descriptions that say "Not for refunds." before the end, with an untrue message, and the last fix caused it.
+**Verdict: PASS.** 2026-12-23, after the tenth retest in round 4, on commit f908e82. Open now: 0 critical, 0 major and 1 minor defect, PO-R13-1, described under [Round 4: tenth retest](#round-4-tenth-retest). All 126 earlier defects are fixed. Not tested: Safari itself, a screen reader, a real model behind the live API, and the public site on Render.
 
 ## Summary of the audit (rounds 1 to 3)
 
@@ -2312,9 +2312,9 @@ Areas not listed passed. The evidence is the named reviewer's, unless it says "L
 
 ## Round 4: ninth retest
 
-2026-12-23, on commit acbe84a, which holds the fixes for the eighth retest and describes the public site. **Verdict: FAIL.** No critical, one major and three minor defects are open.
+2026-12-23, on commit acbe84a, which holds the fixes for the eighth retest and describes the public site. **Verdict: FAIL.** No critical, one major and three minor defects were open then. This section describes that commit. Each defect's status is current.
 
-**All 122 earlier defects are fixed.** Each was checked by at least one of us, but many of the older ones only through the automatic checks or by reading. s2-break now follows one exact rule, which its task states: everything from "Not for" to the end is left out, and every other word counts. So some texts that older reports wanted accepted are refused again, with a true reason. Their status lines say so. The reviewers found 4 new defects after merging duplicates. I reproduced three by running them, and checked AR-R12-2 by reading.
+**All 122 earlier defects were fixed.** Each was checked by at least one of us, but many of the older ones only through the automatic checks or by reading. s2-break now follows one exact rule, which its task states: everything from "Not for" to the end is left out, and every other word counts. So some texts that older reports wanted accepted are refused again, with a true reason. Their status lines say so. The reviewers found 4 new defects after merging duplicates. I reproduced three by running them, and checked AR-R12-2 by reading.
 
 I repeated these earlier ones myself:
 
@@ -2337,7 +2337,7 @@ I did not repeat QA-R10-3, the restores, the two-tab test or the burst of sign-i
 | Engine check, Firefox | 30 of 30 |
 | Engine check, WebKit | 29 of 29. This is not Safari itself |
 
-### What has to happen before a PASS
+### What had to happen before a PASS in the ninth retest
 
 **QA-R12-1:** s2-build must tell the learner where "Not for" has to stand, in the task and in the failure message, or accept these descriptions.
 
@@ -2356,7 +2356,7 @@ To look for the same damage elsewhere, I put "Not for complaints." in front of t
 
 #### QA-R12-1: s2-build refuses a clear description when "Not for refunds." stands before the customers' words, and its message is untrue
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed. The task and the message now state the rule, as proposed, and README.md names s2-build. The three texts still give 4 of 5, now by a stated rule and with a true message. The first gives 5 of 5 with "Not for refunds." at the end.
 
 - **Where:** content/lessons/01/2-describe.yaml, s2-build; content/lessons/01/exercises/s2-build/tests.py, test_customer_words; content/support/sim_model.py, _about()
 - **Steps:** In the s2-build solution, set the description to one of these, with a real line break where `⏎` stands, and press Check:
@@ -2372,7 +2372,7 @@ To look for the same damage elsewhere, I put "Not for complaints." in front of t
 
 #### BA-R12-1: The s2-break message for a tool that isn't chosen doesn't say that the words after "Not for" were left out (also PO, AR)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed. All five texts still give 2 of 3, as the task says, and the message now gives the reason.
 
 - **Where:** content/lessons/01/exercises/s2-break/tests.py, message of test_chosen
 - **Steps:** In the s2-break solution, set the description to one of these and press Check:
@@ -2388,7 +2388,7 @@ To look for the same damage elsewhere, I put "Not for complaints." in front of t
 
 #### AR-R12-1: Two parts of the new rule in _about() can be broken without the content check failing (also BA, PO, QA)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed. The content check now fails for both changes.
 
 - **Where:** content/support/sim_model.py, _about(); accepted.json and mutants.json of s2-break
 - **Steps:** In a copy, make one change at a time and run the content check:
@@ -2403,7 +2403,7 @@ To look for the same damage elsewhere, I put "Not for complaints." in front of t
 
 #### AR-R12-2: README.md gives no way to reset a password that works on the public site
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed. README.md now says that the command can't be used there as it stands. It describes a possible way and says that nobody has tried it.
 
 - **Where:** README.md, "Accounts and data" and "The public site"; render.yaml, `plan: free` and `ipAllowList: []`
 - **Steps:** Read how to reset a password in README.md, and apply it to the site that render.yaml describes.
@@ -2449,3 +2449,84 @@ Areas not listed passed or were not reported separately in this retest. The evid
 | Exercise tests refuse wrong answers, false success messages | QA | PASS | All 130 deliberate mistakes are caught |
 | Test bias | QA | PASS | Length and shown position are checked automatically |
 | False test coverage, mutation testing | QA | FAIL | AR-R12-1 |
+
+## Round 4: tenth retest
+
+2026-12-23, on commit f908e82, which holds the fixes for the ninth retest. **Verdict: PASS.** No critical or major defect is open. One new minor defect is open, PO-R13-1. It is older than the fixes and doesn't stop anyone from learning or finishing.
+
+**All 126 earlier defects are fixed.** Each was checked by at least one of us, but many of the older ones only through the automatic checks or by reading. The fixes change README.md, one paragraph of the s2-build task, two failure messages and four files of known texts. They change nothing in lib/, app/, components/, scripts/, tests/ or content/support/.
+
+I repeated these earlier ones myself:
+
+- **QA-R12-1:** the three texts give 4 of 5 with the true reason. The first gives 5 of 5 with "Not for refunds." at the end. I also ran the first in Chromium and read the new sentence in the task there.
+- **BA-R12-1:** all five texts give 2 of 3 with the true reason. I also ran the first in Chromium.
+- **AR-R12-1:** in a copy, the first change gives 2 problems in the content check, and the second gives 1.
+- **AR-R12-2:** by reading README.md, render.yaml and scripts/reset-password.ts.
+- **AR-R11-1, QA-R11-1 and AR-R10-1:** as their status lines say.
+- **QA-R11-2 and QA-R10-2:** the content check fails for changes 1 to 3 of QA-R11-2, without the joining of lines and without the good-news rule.
+- **QA-R10-3:** without `r.retained = false;`, one unit test fails.
+- **BA-R9-1:** 225 wrapped texts, none refused.
+- **BA-R10-1, BA-R9-2, QA-R9-1, QA-R8-1 and QA-R7-1:** 38 of 38, 20 of 20, 7 of 7, 20 of 20 and 7 of 7 pass.
+- **QA-R10-1:** 16 of 19 are refused. The other three fall under the limit in README.md.
+
+I did not repeat the restores, the two-tab test or the burst of sign-ins. The architect did.
+
+To look for the same damage elsewhere, I put "Not for complaints." in front of the tool descriptions in the 22 exercises whose solutions define a tool. Only s2-build and s2-break refuse it, and both tasks state the rule.
+
+| Check | My result |
+|---|---|
+| Type check | Clean |
+| Unit tests | 96 of 96 |
+| Content check | 43 exercises, 134 deliberate mistakes, 196 right answers in other words, 14 partly written versions, 0 problems |
+| Browser check, Chromium | 123 of 123, on the first run |
+| Engine check, Firefox | 30 of 30 |
+| Engine check, WebKit | 29 of 29. This is not Safari itself |
+
+### New: minor (1)
+
+#### PO-R13-1: The lesson menu doesn't show the current part when Projects or Evaluation is opened directly or refreshed on a small screen
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** components/LessonNav.tsx, the useEffect that sets scrollLeft
+- **Steps:** At 390 by 844 pixels, open /lessons/1/evaluation directly, or refresh it. Look at the menu under the header. Do the same with /lessons/1/projects, and at 320, 375 and 768 pixels.
+- **Expected:** The highlighted current part is visible. The comment in the code says: "On a phone the menu scrolls sideways: bring the current part into view."
+- **Actual:** At 390 pixels, "Evaluation" stands at 462 to 571, outside the window, and nothing in the menu is highlighted. "Projects" stands at 345 to 462, so most of it is cut off. At 320 and 375 pixels, Evaluation is also outside and Projects partly. At 768 pixels, Evaluation stands at 840 to 949, outside, and Projects at 723 to 840, partly cut off. Clicking Evaluation in the menu at 390 pixels places it correctly, at 271 to 380. The heading of the page still says where the learner is, and the menu can be scrolled by hand.
+- **Cause:** The effect runs once for each path, before the learner's progress is loaded. The menu is 1,477 pixels wide then. The counts such as "0/7" make it 1,668 wide, which pushes the last items to the right, and nothing scrolls again.
+- **Proposed fix:** Run the effect again when the progress becomes available, for example with `[path, !!p]` as its dependencies. Repeating the same scroll by hand after loading put both items inside the window at 320 and 390 pixels. Add a browser check at 390 pixels that the current item is inside the window after a refresh of /lessons/1/evaluation.
+
+### Decisions in the tenth retest
+
+No finding was rejected.
+
+| Finding | Decision |
+|---|---|
+| The menu hides the current part on Projects and Evaluation (PO only, minor) | Accepted as PO-R13-1. I measured the same at 320, 375 and 390 pixels, and found it at 768 too. Minor, because the page's heading names the part and nothing is blocked |
+| The first Chromium runs of the business analyst and product owner failed 6 and 7 checks | Not a defect. All were 60-second waits on a machine with a load of about 15 on 4 processors. Their second runs, and the first runs of the architect, QA and me, passed all 123 |
+| Two more changes to _about() pass the content check: removing the `\b` before "not" (AR), and cutting at the last "Not for" (QA) | Not a defect. Both call them contrived and didn't report them, as in the ninth retest |
+| The pg package treats `?sslmode=require` as verify-full, so the server's certificate must be trusted (BA, AR and QA) | Not a defect. README.md says that the way has not been tried. If the certificate isn't trusted, the command stops with an error. Whether Render's is, nobody has tested |
+
+### Coverage in the tenth retest
+
+Areas not listed passed or were not reported separately in this retest. The evidence is the named reviewer's, unless it says "Lead".
+
+| Area | Reviewer | Status | Evidence |
+|---|---|---|---|
+| Facts and answer keys | Business analyst | PASS | Read every question, reason, rubric and hint. Not compared with Anthropic's documentation again |
+| Requirements traced to evidence, end-to-end | Business analyst | PASS | Each fix traced to its proposed fix. Lead: 123 of 123 |
+| Business logic, requirement drift, mock data, simulation, incomplete parts | Business analyst | PASS | The "Not for" rule is the same in both tasks, the messages, README.md and the code |
+| Depth, practical value, wording and clarity | Product owner | PASS | The new sentence follows the reading that advises saying when not to use a tool |
+| UI, UX, responsive | Product owner | PASS | 16 addresses at 320, 768 and 1366 pixels, without sideways scrolling of the page or console errors |
+| Navigation | Product owner | FAIL | PO-R13-1, minor. Back, forward and links to a step work |
+| Accessibility | Product owner | PASS | axe on 16 pages. The empty table header, the skipped heading level and the editor's scroller remain, as before. NOT TESTED: a screen reader |
+| Compatibility | Product owner | PASS | Lead: Firefox 30 of 30, WebKit 29 of 29. NOT TESTED: Safari itself |
+| API, integration, security | Architect | PASS | The same answers on both databases. Other accounts, foreign origins and malformed requests are refused |
+| Database | Architect | PASS | PostgreSQL 16 on this machine: 20 of 20 sync tests, and it works again after an outage |
+| Load, performance, reliability, recovery, concurrency | Architect | PASS | 300 syncs from 60 learners without a failure. 0 of 331 confirmed events lost when the site was killed. Two-device restores and two tabs lost nothing |
+| Deployment | Architect | PASS | render.yaml was read again and hasn't changed. NOT TESTED: the public site and a real deploy, which we were told to leave alone |
+| Technical debt, dead code, dependencies | Architect | PASS | The fixes add no code and no dependency |
+| Functional, negative, boundary, exploratory, regression | QA | PASS | Lead: 123 of 123 |
+| Exercise tests accept right answers and refuse wrong ones | QA | PASS | All 196 right answers pass and all 134 deliberate mistakes are caught |
+| False success messages, integrations | QA | PASS | Three stored attempts match what the screen said |
+| Test bias | QA | PASS | Length and shown position are checked automatically |
+| False test coverage, mutation testing | QA | PASS | 17 of 18 changes to the rules in sim_model.py make the content check fail. See the decisions for the other one |
