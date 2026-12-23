@@ -4,6 +4,7 @@ import { advise } from "@/lib/adapt";
 import { when } from "@/lib/dates";
 import { type DueReview, type SkillOutline, planReviews } from "@/lib/learning";
 import { setMinutes, useProgress, useToday } from "@/lib/progress";
+import { examStage } from "@/lib/stored";
 import { type LessonOutline, currentLesson, lessonName, nextPart, partDone } from "@/lib/status";
 import { AdviceList } from "./AdviceList";
 
@@ -23,7 +24,8 @@ export function Today({ skills, lessons }: { skills: SkillOutline[]; lessons: Le
   const left = Math.max(0, p.minutes - reviewMinutes);
 
   const advice = advise(p, skills, lessons, today);
-  const exam = p.exams.find((e) => lessons.some((l) => l.number === e.lesson)), busy = !!exam || now.length > 0 || advice.length > 0;
+  const exam = p.exams.find((e) => lessons.some((l) => l.number === e.lesson)), stage = exam && examStage(exam, lessons.find((l) => l.number === exam.lesson)!.evalMinutes, Date.now());
+  const busy = !!exam || now.length > 0 || advice.length > 0;
 
   return (
     <>
@@ -36,8 +38,8 @@ export function Today({ skills, lessons }: { skills: SkillOutline[]; lessons: Le
 
       {exam && (
         <section className="panel" id="exam">
-          <h2>Your {lessonName(exam.lesson)} evaluation is {exam.submitted ? "waiting for your marks" : "still open"}</h2>
-          <p>{exam.submitted ? "Mark your two explanations to see your result." : "Its clock is running. When time runs out, what you have so far is submitted."}</p>
+          <h2>Your {lessonName(exam.lesson)} evaluation is {stage === "marks" ? "waiting for your marks" : stage === "over" ? "over" : "still open"}</h2>
+          <p>{stage === "marks" ? "Mark your two explanations to see your result." : stage === "over" ? "Its time has run out. Open it to submit what you have and to see your result." : "Its clock is running. When time runs out, what you have so far is submitted."}</p>
           <Link className="button primary" href={`/lessons/${exam.lesson}/evaluation`}>Go to that evaluation</Link>
         </section>
       )}

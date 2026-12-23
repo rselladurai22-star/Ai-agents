@@ -5,7 +5,7 @@ import { passedEvaluation } from "@/lib/learning";
 import { getProgress, getSkills, answerExam, clearExam, examNow, record, saveAttempt, startExam, submitExam, useProgress } from "@/lib/progress";
 import { SetupError, runTests } from "@/lib/runner";
 import { WEIGHTS, finish as total, grade } from "@/lib/scoring";
-import { examDraft, resultId } from "@/lib/stored";
+import { examDraft, examStage, replacedKey, resultId } from "@/lib/stored";
 import { hasDevices, outOfDate, syncNow } from "@/lib/sync";
 import type { Lesson, TestResult } from "@/lib/types";
 import { type LessonOutline, lessonName, practiseAfter } from "@/lib/status";
@@ -18,8 +18,9 @@ const pct = (n: number) => `${Math.round(n * 100)}%`;
 const PARTS = [
   { key: "build", name: "Build" }, { key: "debug", name: "Diagnose" }, { key: "explain", name: "Explain" }, { key: "quiz", name: "Questions" },
 ] as const;
+const STAGES = { marks: "waiting for your marks", over: "over. Open it to submit what you have and to see your result", running: "still open, and its clock is running" };
 
-export function Evaluation({ lesson, outline, evaluation, base, nextLesson }: { /** The number of the lesson after this one, if it is ready. */ nextLesson?: number; lesson: number; outline: LessonOutline; evaluation: Lesson["evaluation"]; base: string }) {
+export function Evaluation({ lesson, outline, evaluation, base, nextLesson, lengths }: { /** The length of each lesson's evaluation. */ lengths: Record<number, number>; /** The number of the lesson after this one, if it is ready. */ nextLesson?: number; lesson: number; outline: LessonOutline; evaluation: Lesson["evaluation"]; base: string }) {
   const p = useProgress();
   // Two can be open when they were started on two devices. Stay with the one on this page, and take the oldest first otherwise.
   const [shown, setShown] = useState("");
@@ -42,6 +43,8 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson }: { 
   /** The evaluation whose possible causes were opened. */
   const [causesOf, setCausesOf] = useState("");
   const submitting = useRef(false);
+  /** When this page submitted, to notice when another device was first. */
+  const sentAt = useRef(0);
   const left = exam ? exam.startedAt + evaluation.minutes * 60_000 - now : 0;
 
   const submit = useCallback(async () => {
@@ -70,7 +73,9 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson }: { 
     try {
       const build = await run(v.build);
       const debug = await run(v.debug);
-      submitExam(exam.key, grade({ lesson, version: v.id, at: Date.now(), build, debug, cause: v.cause, picked: exam.cause, quiz: v.quiz, answers: exam.quiz }));
+      const at = Date.now();
+      sentAt.current = at;
+      submitExam(exam.key, grade({ lesson, version: v.id, at, build, debug, cause: v.cause, picked: exam.cause, quiz: v.quiz, answers: exam.quiz }));
       window.scrollTo(0, 0);
     } catch (e) { setProblem((e as Error).message); }
     submitting.current = false;
@@ -152,10 +157,11 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson }: { 
     return (
       <>
         {mine.length > 0 && <div className="panel">
-          <p><b>Your other evaluation is {mine[0].submitted ? "waiting for your marks" : "still open, and its clock is running"}.</b> The result below is for the one that is finished.</p>
+          <p><b>Your other evaluation is {STAGES[examStage(mine[0], evaluation.minutes, Date.now())]}.</b> The result below is for the one that is finished.</p>
           <button className="primary" onClick={() => { setShown(""); window.scrollTo(0, 0); }}>Go on with the other evaluation</button>
         </div>}
         {doneElsewhere && <p className="status">This evaluation was finished on another device. This is its result.</p>}
+        {last && p.finished.get(p.drafts[replacedKey(lesson)]) === last && !doneElsewhere && <p className="status">You finished this evaluation on two devices. The other device was first, so its result counts and not the one that this device showed.</p>}
         {last && (
           <section className="panel">
             <h2>{last.passed ? `Passed: ${pct(last.total)}` : passed ? "Passed" : `Not passed yet: ${pct(last.total)}`}</h2>
@@ -181,7 +187,7 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson }: { 
           <p className="actions">{blocked === "expired" && <Link className="button primary" href="/account">Sign in</Link>}<button onClick={() => start(true)}>Start anyway</button></p>
         </div>}
         {other && <div className="panel">
-          <p><b>The {lessonName(other.lesson)} evaluation is {other.submitted ? "waiting for your marks" : "still open"}.</b> Finish it first. Only one evaluation can be open at a time, so that no answers get lost.</p>
+          <p><b>The {lessonName(other.lesson)} evaluation is {STAGES[examStage(other, lengths[other.lesson], Date.now())]}.</b> Finish it first. Only one evaluation can be open at a time, so that no answers get lost.</p>
           <Link className="button primary" href={`/lessons/${other.lesson}/evaluation`}>Go to that evaluation</Link>
         </div>}
         <ul>
@@ -205,6 +211,7 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson }: { 
     <>
       {both}
       <h2>Mark your explanations</h2>
+      {sentAt.current > 0 && sentAt.current !== exam.result?.at && <p className="status">You submitted this evaluation on two devices. The other device was first, so what you see here was submitted there.</p>}
       <p>Your code and answers are graded. Mark these two to see your result.</p>
       {version.explain.map((e, i) => (
         <div className="step" key={i}>
@@ -235,7 +242,7 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson }: { 
       {version.explain.map((e, i) => (
         <div className="step" key={i}>
           <label htmlFor={`explain-${i}`}><Html html={e.body} /></label>
-          <textarea id={`explain-${i}`} rows={5} value={exam.explain[i] ?? ""} onChange={(ev) => answerExam(exam.key, `explain/${i}`, ev.target.value)} />
+          <textarea id={`explain-${i}`} rows={5} maxLength={20000} value={exam.explain[i] ?? ""} onChange={(ev) => answerExam(exam.key, `explain/${i}`, ev.target.value)} />
         </div>
       ))}
       <h2>Questions (15%)</h2>

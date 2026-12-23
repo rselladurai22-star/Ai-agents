@@ -23,7 +23,7 @@ export default async function PartPage({ params }: Props) {
   if (!lesson) notFound();
   const base = `/lessons/${number}`;
   const which = <p className="which">{lessonName(lesson.number)}: {lesson.title}</p>;
-  if (slug === "evaluation") return <>{which}<h1>Lesson evaluation</h1><Evaluation key={lesson.number} lesson={lesson.number} outline={lessonOutline(lesson)} evaluation={lesson.evaluation} base={base} nextLesson={lessonAfter(lesson.number)} /></>;
+  if (slug === "evaluation") return <>{which}<h1>Lesson evaluation</h1><Evaluation key={lesson.number} lesson={lesson.number} outline={lessonOutline(lesson)} evaluation={lesson.evaluation} base={base} nextLesson={lessonAfter(lesson.number)} lengths={Object.fromEntries(getLessons().map((l) => [l.number, l.evaluation.minutes]))} /></>;
   const extra = lesson.extra.find((x) => x.slug === slug);
   if (extra) return (
     <>

@@ -1,7 +1,7 @@
 "use client";
 import { useSyncExternalStore } from "react";
 import { type Learning, type LearningEvent, type NewEvent, type SkillOutline, dayOf, replay } from "./learning";
-import { type Attempt, EMPTY, type ExamState, type Stored, type AnswerPlace, type OpenExam, answerDraft, asideCount, clean, examDrafts, examKey, merge, openExams, sameWork } from "./stored";
+import { type Attempt, EMPTY, type ExamState, type Stored, type AnswerPlace, type OpenExam, answerDraft, asideCount, clean, examDrafts, examKey, merge, openExams, sameWork, submission } from "./stored";
 import type { EvalScore, StepRecord } from "./types";
 import { MAX_CODE } from "./valid";
 
@@ -12,7 +12,7 @@ import { MAX_CODE } from "./valid";
  */
 /** Stored with the drafts, so that they are saved in the same way. */
 const EXAM = "$exam", MINUTES = "$minutes";
-export type Progress = Learning & Pick<Stored, "owner"> & { /** Evaluations that are not finished, the oldest first. */ exams: OpenExam[]; /** The ids of the results. */ finished: Set<string>; /** Length of a study session. */ minutes: number; drafts: Record<string, string>; /** When each draft was last changed. */ draftAt: Record<string, number>; lastReviewed?: string;
+export type Progress = Learning & Pick<Stored, "owner"> & { /** Evaluations that are not finished, the oldest first. */ exams: OpenExam[]; /** The results of evaluations, by id. */ finished: Map<string, EvalScore>; /** Length of a study session. */ minutes: number; drafts: Record<string, string>; /** When each draft was last changed. */ draftAt: Record<string, number>; lastReviewed?: string;
   /** How many things the database refused. */
   aside: number };
 
@@ -123,7 +123,8 @@ export function submitExam(key: string, result: ExamState["result"]) {
   const now = examNow(key);
   if (!now || now.submitted) return;
   const { lesson, version, startedAt, quiz, cause, explain } = now;
-  saveDraft(key, JSON.stringify({ lesson, version, startedAt, quiz, cause, explain, submitted: true, result }));
+  const place = submission(now, Date.now());
+  setStored((s) => (s.drafts[place.key]?.text ? s : { ...s, drafts: { ...s.drafts, [place.key]: { text: JSON.stringify({ lesson, version, startedAt, quiz, cause, explain, submitted: true, result }), at: place.at } }, unsentDrafts: [...new Set([...s.unsentDrafts, place.key])] }));
 }
 /** Its place, its answers and its code are no longer needed. What was submitted is in the attempts. */
 export const clearExam = (e: OpenExam) => saveDrafts(Object.fromEntries(examDrafts(e, getStored().drafts).map((k) => [k, null])));
@@ -142,7 +143,7 @@ export function getProgress(): Progress {
   const learning = view?.from.events === from.events && view.skills === skills ? view.learning : replay(from.events, skills);
   const drafts: Record<string, string> = {}, draftAt: Record<string, number> = {};
   for (const [key, d] of Object.entries(from.drafts)) if (d.text !== null) { drafts[key] = d.text; draftAt[key] = d.at; }
-  const finished = new Set(from.events.flatMap((e) => (e.type === "eval" ? [e.id] : [])));
+  const finished = new Map(from.events.flatMap((e) => (e.type === "eval" ? [[e.id, e.score] as const] : [])));
   view = { from, skills, learning, value: { ...learning, owner: from.owner, exams: openExams(drafts, draftAt, finished), finished, draftAt, aside: asideCount(from), minutes: Number(drafts[MINUTES]) || 60, drafts, lastReviewed: from.events.findLast((e) => e.type === "review")?.skill } };
   return view.value;
 }
