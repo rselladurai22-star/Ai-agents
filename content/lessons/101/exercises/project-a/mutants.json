@@ -98,5 +98,20 @@
   "name": "one writer for all messages",
   "find": "    right = 0\n    for message, wanted in examples:\n        got = handle(message, model, make_writer())",
   "replace": "    right, writer = 0, make_writer\n    for message, wanted in examples:\n        got = handle(message, model, writer)"
+ },
+ {
+  "name": "votes aren't added up",
+  "find": "votes.get(topic, 0) + count / sum(counts.values())",
+  "replace": "count / sum(counts.values())"
+ },
+ {
+  "name": "a word gives a whole vote to its main topic",
+  "find": "sum(counts.values())",
+  "replace": "max(counts.values())"
+ },
+ {
+  "name": "the writer never hears the question",
+  "find": "draft(message, facts[topic], write)",
+  "replace": "draft(\"\", facts[topic], write)"
  }
 ]

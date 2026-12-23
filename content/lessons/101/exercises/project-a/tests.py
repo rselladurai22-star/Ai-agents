@@ -1,8 +1,37 @@
 def near(a, b, by=0.005):
     return isinstance(a, (int, float)) and abs(a - b) <= by
 
+import random
+
 import your_code as m
 from front_desk import FACTS, PRACTICE, UNSEEN, Writer
+
+WORDS = ["pool", "swim", "kids", "eat", "jam", "car", "park", "the", "night", "towel"]
+
+
+def _some(rng, options, most):
+    return [options[int(rng.random() * len(options))] for _ in range(1 + int(rng.random() * most))]
+
+
+def _lessons(rng):
+    return [(" ".join(_some(rng, WORDS, 4)), topic) for topic in ("pool", "breakfast", "parking") for _ in range(3)]
+
+
+def _topics():
+    """The same 150 cases each time: old messages, a new message and a minimum."""
+    rng = random.Random(1)
+    return [(_lessons(rng), " ".join(_some(rng, WORDS, 5)), _some(rng, [0.4, 0.55, 0.7, 0.9], 1)[0]) for _ in range(150)]
+
+
+def _visits():
+    """Hotels with their own rules and facts, each with a message."""
+    rng, visits = random.Random(2), []
+    for _ in range(60):
+        rules = [(set(_some(rng, ["wifi", "late", "check", "out"], 3)), f"Rule {i}.") for i in range(3)]
+        facts = {t: f"The {t} costs {int(rng.random() * 90)} euros." for t in ("pool", "breakfast", "parking") if rng.random() < 0.7}
+        visits.append((_lessons(rng), rules, facts, " ".join(_some(rng, WORDS + ["wifi", "late", "check", "out"], 5)).capitalize() + "?"))
+    return visits
+
 
 SMALL = [("red car", "road"), ("blue car", "road"), ("red apple", "food"), ("sweet apple", "food"), ("the bus", "road"), ("the pear", "food")]
 
@@ -18,6 +47,9 @@ def test_rule_details():
     rules = [({"pool"}, "A long answer about the pool, its times and its towels."), ({"pool", "kids"}, "Until 18.")]
     got = m.by_rule("Pool, kids?", rules), m.by_rule("Wifi?")
     assert got[0] == "Until 18." and got[1] and "room card" in got[1], f"Got: {got}"
+    rules = [({"spa"}, "one"), ({"late", "taxi"}, "two")]
+    got = m.by_rule("late taxi to the spa", rules), m.by_rule("late taxi to the spa", rules[::-1])
+    assert got == ("two", "two"), f"Two words beat one, in any order. Got: {got}"
 
 
 def test_learn():
@@ -59,6 +91,16 @@ def test_one_vote():
     model = m.learn([("towel", "pool"), ("towel", "pool"), ("towel", "pool"), ("jam", "breakfast")])
     got = m.topic_of("jam towel", model)
     assert got is None, f"One vote for pool and one for breakfast, so there is no clear winner. Got: {got!r}"
+
+
+def test_mixed_topics():
+    """2. 150 mixed messages all get the right topic"""
+    names = {"p": "pool", "b": "breakfast", "c": "parking", "-": None}
+    for (old, message, minimum), letter in zip(_topics(), "--pb?-cbb--p---p?b------?cp--p---pb-b?--------c-pbc-b-bb------b--b--cc---c-c-b----b-pbbcp--pb----bb--cb-cp-p-cb--?-b--?-b--pp---??--b-----b-b---p-b-c-"):
+        if letter == "?":
+            continue  # a tie, or so close to the minimum that rounding decides
+        got = m.topic_of(message, m.learn(old), minimum)
+        assert got == names[letter], f"After learning {old}, the topic of {message!r} with a minimum of {minimum} is {names[letter]}. Got: {got!r}"
 
 
 def test_draft():
@@ -122,6 +164,18 @@ def test_other_facts():
     writer = Writer(0)
     got = m.handle("When does breakfast start?", m.learn(PRACTICE), writer, facts={"breakfast": "Breakfast is from 6 to 9."})
     assert got["by"] == "model" and "6 to 9" in (got["answer"] or "") and writer.calls == 1, f"This hotel has breakfast from 6 to 9. Calls: {writer.calls}. Got: {got}"
+
+
+def test_mixed_messages():
+    """4. 60 mixed messages are all handled in the right way"""
+    for (old, rules, facts, message), wanted in zip(_visits(), [('rule', 'Rule 2.'), ('person', None), ('person', None), ('rule', 'Rule 0.'), ('model', 'You asked: Park late? The parking costs 1 euros.', 'parking'), ('person', None), ('person', None), ('person', None), ('person', None), None, ('rule', 'Rule 2.'), None, ('person', None), ('model', 'You asked: Check kids towel check night? The parking costs 27 euros.', 'parking'), ('person', None), ('model', 'You asked: Car check swim night pool? The pool costs 9 euros.', 'pool'), ('rule', 'Rule 1.'), ('person', None), ('person', None), ('person', None), ('person', None), ('person', None), ('model', 'You asked: Out park out check? The parking costs 24 euros.', 'parking'), ('rule', 'Rule 2.'), ('person', None), ('person', None), ('person', None), ('rule', 'Rule 0.'), ('person', None), ('rule', 'Rule 0.'), ('model', 'You asked: Pool late? The parking costs 9 euros.', 'parking'), ('person', None), None, ('person', None), ('rule', 'Rule 2.'), ('person', None), ('model', 'You asked: Night jam? The breakfast costs 63 euros.', 'breakfast'), ('person', None), ('person', None), ('person', None), ('model', 'You asked: Kids night kids check check? The parking costs 79 euros.', 'parking'), ('rule', 'Rule 1.'), ('person', None), ('rule', 'Rule 1.'), None, ('person', None), ('model', 'You asked: Jam the? The pool costs 86 euros.', 'pool'), ('person', None), ('rule', 'Rule 0.'), ('person', None), ('rule', 'Rule 2.'), ('rule', 'Rule 0.'), ('model', 'You asked: Kids park the check pool? The pool costs 25 euros.', 'pool'), ('person', None), ('person', None), ('rule', 'Rule 2.'), ('person', None), ('model', 'You asked: Wifi eat eat? The breakfast costs 35 euros.', 'breakfast'), ('person', None), ('model', 'You asked: Late eat car? The pool costs 81 euros.', 'pool')]):
+        if wanted is None:
+            continue  # a tie, where more than one answer is right
+        got = m.handle(message, m.learn(old), lambda text, fact: f"You asked: {text} {fact}", rules, facts)
+        case = f"handle({message!r}, ...) after learning {old}, with the rules {rules} and the facts {facts}"
+        assert got["by"] == wanted[0], f"{case} must be answered by: {wanted[0]}. Got: {got}"
+        assert got["answer"] == wanted[1], f"{case} must answer {wanted[1]!r}. Got: {got}"
+        assert got["by"] != "model" or got["topic"] == wanted[2], f"{case} has the topic {wanted[2]}. Got: {got}"
 
 
 def test_no_fact():

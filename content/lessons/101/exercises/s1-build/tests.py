@@ -49,5 +49,7 @@ def test_score():
 
 def test_gym():
     """On the ten questions of the gym, it is right six times"""
+    got = m.reply("Can I cancel?"), m.reply("Is it raining?")
+    assert got == (RULES[2][1], DEFAULT), f"Without rules in the call, those of the gym count. Got: {got}"
     got = m.score(QUESTIONS)
     assert got == 0.6, f"Got: {got!r}"

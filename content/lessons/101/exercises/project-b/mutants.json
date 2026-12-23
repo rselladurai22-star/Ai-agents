@@ -183,5 +183,40 @@
   "name": "a close call by the model",
   "find": "\"ask\", \"by\": \"person\", \"why\": f\"{name} is {value}, close",
   "replace": "\"ask\", \"by\": \"model\", \"why\": f\"{name} is {value}, close"
+ },
+ {
+  "name": "no limits unless they are given",
+  "find": "def decide(model, reading, margin=0.5, limits=LIMITS)",
+  "replace": "def decide(model, reading, margin=0.5, limits={})"
+ },
+ {
+  "name": "the reason names the last measurement above or below",
+  "find": "\"stop\", \"by\": \"rule\", \"why\": f\"{name} is",
+  "replace": "\"stop\", \"by\": \"rule\", \"why\": f\"{list(limits)[-1]} is"
+ },
+ {
+  "name": "the reason names another gap",
+  "find": "\"why\": f\"no value for {name}\"",
+  "replace": "\"why\": f\"no value for {list(limits)[-1]}\""
+ },
+ {
+  "name": "the reason for a close call names the first measurement",
+  "find": "\"why\": f\"{name} is {value}, close",
+  "replace": "\"why\": f\"{list(LIMITS)[0]} is {value}, close"
+ },
+ {
+  "name": "the model's reason names the first measurement",
+  "find": "\"why\": f\"{name} is {value}, and the line",
+  "replace": "\"why\": f\"{list(LIMITS)[0]} is {value}, and the line"
+ },
+ {
+  "name": "another margin for the cost if none is given",
+  "find": "def cost(model, readings, margin=0.5,",
+  "replace": "def cost(model, readings, margin=0,"
+ },
+ {
+  "name": "no limits for the best margin",
+  "find": "def best_margin(model, readings, margins, limits=LIMITS",
+  "replace": "def best_margin(model, readings, margins, limits={}"
  }
 ]

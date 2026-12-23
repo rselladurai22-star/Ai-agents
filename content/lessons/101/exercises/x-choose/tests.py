@@ -12,6 +12,7 @@ def test_as_before():
     """Without a minimum, the cheapest wins"""
     _is("rules", 100, 0.5)
     _is("person", 100, 10)
+    _is("person", 1, 0.5)
 
 
 def test_minimum():

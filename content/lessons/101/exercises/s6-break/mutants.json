@@ -28,5 +28,10 @@
   "name": "not tested counts as 0%",
   "find": "group in after and after[group] >= share",
   "replace": "after.get(group, 0) >= share"
+ },
+ {
+  "name": "always compared with RULES",
+  "find": "before, after = by_group(old), by_group(new)",
+  "replace": "old = RULES\n    before, after = by_group(old), by_group(new)"
  }
 ]

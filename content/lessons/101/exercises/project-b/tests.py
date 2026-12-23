@@ -118,6 +118,9 @@ def test_close():
     """Close to the line, a person decides"""
     got = [m.decide({"name": "shaking", "line": 50}, _reading(n), limits=WIDE)["action"] for n in (50.4, 50.5)]
     assert got == ["ask", "repair"], f"Without a margin in the call, it is 0.5: for 50.4 and 50.5, with a line at 50. Got: {got}"
+    for name in LIMITS:
+        got = m.decide(MODEL, {**dict.fromkeys(LIMITS, 0), name: LIMITS[name] + 1})
+        assert got["action"] == "stop", f"Without limits in the call, LIMITS counts, and {name} is above {LIMITS[name]}. Got: {got}"
     got = _decide(_reading(51))
     assert got["by"] == "person", f"Got: {got}"
     got = [_decide(_reading(n))["action"] for n in (45, 46, 54, 55)]
@@ -170,6 +173,16 @@ def test_report_settings():
     assert (got[0]["asked"], got[0]["false_alarms"]) == (0.5, 0) and (got[1]["asked"], got[1]["false_alarms"]) == (0, 2), f"With a margin of 10, one is asked. With a margin of 0 and a limit of 20 for the second measurement, one is repaired and one is stopped. Got: {got}"
 
 
+def test_mixed_reasons():
+    """In 150 mixed readings, the reason names a measurement that decided"""
+    number = lambda value: isinstance(value, (int, float)) and value == value
+    for model, reading, margin, limits in _mixed(1, 150):
+        above = [n for n in limits if number(reading.get(n)) and reading[n] > limits[n]]
+        behind = above or [n for n in limits if not number(reading.get(n))] or [model["name"]]
+        got = m.decide(model, reading, margin, limits)
+        assert any(n in str(got.get("why")) for n in behind), f"decide({model}, {reading}, {margin}, {limits}) must name {' or '.join(behind)}. Got: {got}"
+
+
 def test_mixed_reports():
     """20 mixed groups of readings all get the right report"""
     for (model, readings, margin, limits), numbers in zip(_groups(2, 20), [(0.333, 0, 0.167, 0.5), (1.0, 0, 0.333, 0.333), (1.0, 2, 0.333, 0.333), (1.0, 1, 0.167, 0.333), (1.0, 1, 0.333, 0.333), (1.0, 3, 0.0, 0.5), (1.0, 1, 0.333, 0.333), (1.0, 2, 0.167, 0.833), (1.0, 1, 0.167, 0.167), (1.0, 1, 0.167, 0.5), (1.0, 2, 0.333, 0.667), (1.0, 2, 0.0, 0.5), (1.0, 0, 0.167, 0.167), (1.0, 0, 0.667, 0.667), (1.0, 0, 0.0, 0.0), (1.0, 1, 0.167, 0.333), (1.0, 0, 0.167, 0.167), (0.8, 1, 0.167, 0.167), (1.0, 1, 0.167, 0.833), (1.0, 1, 0.0, 0.333)]):
@@ -197,6 +210,13 @@ def test_cost():
     readings = [(_reading(10), True), (_reading(90), True), (_reading(80), False), (_reading(50), True), (_reading(51), False), (_reading(20), False)]
     got = m.cost(MODEL, readings, 5, WIDE, PRICES)
     assert got == 1320, f"One breakdown (1000), two repairs (200), one that a person looked at and that then needed its repair (110), one that a person found to be healthy (10), and one that ran well (0). Got: {got!r}"
+
+
+def test_cost_defaults():
+    """Without more details, the usual margin, limits and prices count"""
+    model = m.learn(PRACTICE)
+    got = m.cost(model, UNSEEN), m.best_margin(model, UNSEEN, [2, 0, 1])
+    assert got == (790, 0), f"The unseen readings cost 790 euros with a margin of 0.5, and 770 with a margin of 0, which is the cheapest. Got: {got}"
 
 
 def test_cost_stop():

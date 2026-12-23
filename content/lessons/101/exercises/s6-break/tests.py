@@ -32,6 +32,14 @@ def test_equal_group():
     assert got is True, f"Polish stays at 80%, and English gets better. Got: {got!r}"
 
 
+def test_other_old():
+    """It compares with the old version that it is given"""
+    got = m.release(_rows(english=(1, 9), polish=(2, 8)), _rows(english=(3, 7), polish=(2, 8)))
+    assert got is True, f"English rises from 10% to 30%, and Polish stays at 20%. Got: {got!r}"
+    got = m.release(_rows(english=(10, 0), polish=(9, 1)), _rows(english=(9, 1), polish=(9, 1)))
+    assert got is False, f"English falls from 100% to 90%. Got: {got!r}"
+
+
 def test_not_better():
     """Without a gain, nothing is released"""
     got = m.release(m.RULES, m.RULES)

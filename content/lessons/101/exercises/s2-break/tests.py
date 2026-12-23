@@ -31,7 +31,7 @@ def test_cost():
 def test_no_fraud():
     """With no fraud at all, found is None"""
     got = _report([0, 1, 0], [0, 0, 0])
-    assert got["found"] is None and got["false_alarms"] == 1 and got["cost"] == 5, f"There was nothing to find, so a share makes no sense. Got: {got}"
+    assert near(got["right"], 2 / 3) and got["found"] is None and got["false_alarms"] == 1 and got["cost"] == 5, f"There was nothing to find, so a share makes no sense. Got: {got}"
 
 
 def test_better():

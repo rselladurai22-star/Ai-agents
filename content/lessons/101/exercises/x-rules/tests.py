@@ -23,3 +23,9 @@ def test_once():
     """A rule with two of its words is listed once"""
     got = m.which("stop and quit")
     assert got == ["stop"], f"Got: {got!r}"
+
+
+def test_other_rules():
+    """It works with other rules"""
+    got = m.which("good morning", [("greet", ["morning", "hello"]), ("leave", ["bye"])])
+    assert got == ["greet"], f"Got: {got!r}"

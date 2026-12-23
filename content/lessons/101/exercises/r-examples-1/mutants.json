@@ -18,5 +18,10 @@
   "name": "both on practice",
   "find": "\"unseen\": share(model, unseen)",
   "replace": "\"unseen\": share(model, practice)"
+ },
+ {
+  "name": "the first answer as the usual one",
+  "find": "max(answers, key=answers.count)",
+  "replace": "answers[0]"
  }
 ]

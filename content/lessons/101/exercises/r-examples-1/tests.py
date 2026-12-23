@@ -3,7 +3,7 @@ def near(a, b, by=0.005):
 
 import your_code as m
 
-PRACTICE = [(1, "a"), (2, "b"), (3, "a"), (4, "a")]
+PRACTICE = [(1, "b"), (2, "a"), (3, "a"), (4, "a")]
 UNSEEN = [(5, "a"), (6, "b"), (7, "b"), (8, "b")]
 
 

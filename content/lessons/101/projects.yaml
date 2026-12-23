@@ -47,7 +47,7 @@ steps:
         body: "Write `learn`. For each measurement and each of its values as the line, count the mistakes. Keep the pair with the fewest. Leave out readings in which a value is missing or isn't a number."
         tests: [test_learn, test_learn_other, test_learn_equal, test_learn_gaps, test_learn_zero, test_mixed_learning]
       - title: Safety limits first
-        body: "Write `decide(model, reading, margin, limits)` with only the limits: if a value is above its limit, the action is `stop`, by a `rule`. Look at all the measurements in `limits`, and skip a value that is missing."
+        body: "Write `decide(model, reading, margin=0.5, limits=LIMITS)` with only the limits: if a value is above its limit, the action is `stop`, by a `rule`. Look at all the measurements in `limits`, and skip a value that is missing."
         tests: [test_limit, test_limit_first]
       - title: Let the model decide
         body: "Look up the measurement that the model learned. At the line or above it: `repair`. Below it: `run`. Both are decided by the `model`. A value exactly at its safety limit is still allowed, so it gets here."
@@ -57,13 +57,13 @@ steps:
         tests: [test_close, test_missing, test_mixed_decisions]
       - title: Give a reason
         body: "Put a short text into `why` that names the measurement behind the decision, for each of the four outcomes."
-        tests: [test_why]
+        tests: [test_why, test_mixed_reasons]
       - title: Measure it honestly
         body: "Call `decide` for each reading and compare it with what really happened. Then count what was found, the false alarms and the questions."
         tests: [test_report, test_stop_is_false_alarm, test_report_settings, test_mixed_reports, test_no_breakdown, test_real]
       - title: Find the cheapest margin
         body: "Write `cost` with the three prices from the requirements. Then try each margin in `best_margin`, from the smallest to the largest."
-        tests: [test_cost, test_cost_stop, test_margin, test_mixed_costs]
+        tests: [test_cost, test_cost_defaults, test_cost_stop, test_margin, test_mixed_costs]
     phase: "Project B: independent"
     title: Pump watch
     support: [pumps]
@@ -80,16 +80,16 @@ steps:
          - The value is closer to the line than `margin`: action `"ask"`, by `"person"`. Exactly `margin` away is far enough.
          - Otherwise the model decides, by `"model"`: `"repair"` at the line or above it, and `"run"` below it.
       3. `why` is a short text that names the measurement behind the decision.
-      4. `report(model, readings, margin, limits)` returns
+      4. `report(model, readings, margin=0.5, limits=LIMITS)` returns
          - `found`: of the pumps that broke down, the share that wasn't simply left to run. `None` if none broke down
          - `false_alarms`: how many healthy ones got `"stop"` or `"repair"`
          - `asked`: the share of readings that went to a person
          - `baseline`: how often "always run" would have been right
-      5. `cost(model, readings, margin, limits, prices)` adds up:
+      5. `cost(model, readings, margin=0.5, limits=LIMITS, prices=PRICES)` adds up:
          - `"stop"` or `"repair"`: the price of a repair
          - `"ask"`: the price of a person. The person finds out the truth, so add a repair if it really would have broken down
          - `"run"`: the price of a breakdown if it broke down, and otherwise nothing
-      6. `best_margin(model, readings, margins, limits, prices)` returns the margin with the lowest cost, and the smallest one if several are equally cheap.
+      6. `best_margin(model, readings, margins, limits=LIMITS, prices=PRICES)` returns the margin with the lowest cost, and the smallest one if several are equally cheap.
 
   - kind: explain
     id: projects-3
@@ -110,7 +110,7 @@ steps:
         body: "Write `learn`. For each measurement and each of its values as the line, count the mistakes. Keep the pair with the fewest. Leave out readings in which a value is missing or isn't a number."
         tests: [test_learn, test_learn_other, test_learn_equal, test_learn_gaps, test_learn_zero, test_mixed_learning]
       - title: Safety limits first
-        body: "Write `decide(model, reading, margin, limits)` with only the limits: if a value is above its limit, the action is `stop`, by a `rule`. Look at all the measurements in `limits`, and skip a value that is missing."
+        body: "Write `decide(model, reading, margin=1, limits=LIMITS)` with only the limits: if a value is above its limit, the action is `stop`, by a `rule`. Look at all the measurements in `limits`, and skip a value that is missing."
         tests: [test_limit, test_limit_first]
       - title: Let the model decide
         body: "Look up the measurement that the model learned. At the line or above it: `repair`. Below it: `run`. Both are decided by the `model`. A value exactly at its safety limit is still allowed, so it gets here."
@@ -120,13 +120,13 @@ steps:
         tests: [test_close, test_missing, test_mixed_decisions]
       - title: Give a reason
         body: "Put a short text into `why` that names the measurement behind the decision, for each of the four outcomes."
-        tests: [test_why]
+        tests: [test_why, test_mixed_reasons]
       - title: Measure it honestly
         body: "Call `decide` for each reading and compare it with what really happened. Then count what was found, the false alarms and the questions."
         tests: [test_report, test_stop_is_false_alarm, test_report_settings, test_mixed_reports, test_no_breakdown, test_real]
       - title: Find the cheapest margin
         body: "Write `cost` with the three prices from the requirements. Then try each margin in `best_margin`, from the smallest to the largest."
-        tests: [test_cost, test_cost_stop, test_margin, test_mixed_costs]
+        tests: [test_cost, test_cost_defaults, test_cost_stop, test_margin, test_mixed_costs]
     phase: "Project C: reserve"
     title: Cold lorries
     optional: true
@@ -147,13 +147,13 @@ steps:
          - The value is closer to the line than `margin`: action `"ask"`, by `"person"`. Exactly `margin` away is far enough.
          - Otherwise the model decides, by `"model"`: `"repair"` at the line or above it, and `"run"` below it.
       3. `why` is a short text that names the measurement behind the decision.
-      4. `report(model, readings, margin, limits)` returns
+      4. `report(model, readings, margin=1, limits=LIMITS)` returns
          - `found`: of the cooling units that broke down, the share that wasn't simply left to run. `None` if none broke down
          - `false_alarms`: how many healthy ones got `"stop"` or `"repair"`
          - `asked`: the share of readings that went to a person
          - `baseline`: how often "always run" would have been right
-      5. `cost(model, readings, margin, limits, prices)` adds up:
+      5. `cost(model, readings, margin=1, limits=LIMITS, prices=PRICES)` adds up:
          - `"stop"` or `"repair"`: the price of a repair
          - `"ask"`: the price of a person. The person finds out the truth, so add a repair if it really would have broken down
          - `"run"`: the price of a breakdown if it broke down, and otherwise nothing
-      6. `best_margin(model, readings, margins, limits, prices)` returns the margin with the lowest cost, and the smallest one if several are equally cheap.
+      6. `best_margin(model, readings, margins, limits=LIMITS, prices=PRICES)` returns the margin with the lowest cost, and the smallest one if several are equally cheap.

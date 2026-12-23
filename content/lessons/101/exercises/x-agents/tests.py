@@ -16,6 +16,7 @@ def test_free():
     """Without prices, it works as before and has spent 0"""
     got, pages = _run(3)
     assert got["done"] is True and pages == [0, 1, 2] and got["spent"] == 0, f"Got: {got}"
+    assert [h["result"] for h in got["history"]] == ["nothing"] * 3, f"The history holds the result of each step. Got: {got['history']}"
 
 
 def test_spent():

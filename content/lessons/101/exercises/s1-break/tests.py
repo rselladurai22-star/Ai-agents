@@ -26,6 +26,13 @@ def test_any_order():
         assert got == ("three", "two", "one"), f"With the rules in the order {[r[1] for r in order]}, the messages 'a b c', 'a b' and 'a' got {got}."
 
 
+def test_no_common_word():
+    """The number of words decides, also when the rules have no word in common"""
+    rules = [({"red"}, "one"), ({"blue", "green"}, "two")]
+    got = m.reply("red blue green", rules), m.reply("red blue green", rules[::-1])
+    assert got == ("two", "two"), f"Got: {got}"
+
+
 def test_equal():
     """Of two equally exact rules, the first one wins"""
     got = m.reply("red blue", [({"red"}, "first"), ({"blue"}, "second")])
