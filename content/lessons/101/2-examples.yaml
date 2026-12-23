@@ -48,7 +48,7 @@ steps:
     phase: See it
     title: Find the best line
     body: |
-      Each dot is a mango. Everything to the right of your line counts as ripe.
+      Each dot is a mango. A mango on your line or to the right of it counts as ripe.
 
       1. Move the line to 7, where the expert has it. How many mistakes?
       2. Find the best line yourself.

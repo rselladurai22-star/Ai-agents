@@ -51,7 +51,7 @@ steps:
     phase: See it
     title: The same evening, twice
     body: |
-      Choose an evening, and go through it step by step. On the left is a fixed workflow, on the right an agent. Both have the same tools.
+      Choose an evening, and go through it step by step. The first is a fixed workflow, and the second an agent. Both have the same tools.
 
       1. On a quiet evening, is there a difference?
       2. What does each do when 19:00 is full?

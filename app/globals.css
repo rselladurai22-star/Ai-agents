@@ -154,6 +154,7 @@ textarea { width: 100%; font: inherit; color: inherit; padding: .75rem; border: 
 .sofar { font-family: var(--mono); }
 .window { list-style: none; padding: 0; } .window li { background: var(--card); border-left: 4px solid var(--code); border-radius: 0 6px 6px 0; padding: .4rem .8rem; } .window small { display: block; } .window .out { background: none; border-left-style: dashed; border-color: #8793a8; } .window .out span { text-decoration: line-through; color: var(--muted); }
 /* Things to try in lesson F1 */
+.demo input[type="text"] { width: 100%; font: inherit; color: inherit; padding: .6rem .75rem; border: 1px solid #8793a8; border-radius: 6px; margin: .3rem 0 .8rem; background: #fff; }
 .fires { font-weight: 600; } tr.fires > * { background: var(--code-soft); }
 .demo svg .ripe { fill: var(--code); } .demo svg .unripe { fill: #eef2f7; stroke: var(--ink); } .demo svg .wrong { stroke: var(--bad); stroke-width: 2.5; } .demo svg .row-name { fill: var(--ink); }
 .cells { display: grid; grid-template-columns: repeat(3, 3.25rem); gap: 4px; margin-bottom: 1rem; } .cells button { height: 3.25rem; padding: 0; background: var(--card); border: 1px solid #8793a8; border-radius: 4px; } .cells button[aria-pressed="true"] { background: var(--code); border-color: var(--code); }
@@ -167,6 +168,6 @@ textarea { width: 100%; font: inherit; color: inherit; padding: .75rem; border: 
   .lesson-nav { padding: .6rem 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
   .lesson-nav ul { display: flex; padding: 0 .6rem; position: static; width: max-content; } .lesson-nav a { white-space: nowrap; }
 }
-@media (max-width: 600px) { .demo svg text { font-size: 17px; } table { min-width: 0; } }
+@media (max-width: 600px) { .demo svg text { font-size: 17px; } .bars small { display: block; } table { min-width: 0; } }
 .which { color: var(--muted); font-size: .92rem; margin: 0 0 .4rem; }
 .demo table, .brief table { min-width: 0; }
