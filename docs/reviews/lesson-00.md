@@ -1,6 +1,6 @@
 # Foundation lesson review
 
-**Verdict: FAIL.** 2026-12-23, after the fifth retest in round 4, on commit b40a58e. Open now: 1 major and 8 minor defects, listed under [Round 4: fifth retest](#round-4-fifth-retest). All 80 earlier defects are fixed. Not tested: Safari itself, a screen reader, a real PostgreSQL server in this review, and the public site on Render.
+**Verdict: PASS.** 2026-12-23, after the sixth retest in round 4, on commit 2f9271c. Open now: 0 critical, 0 major and 6 minor defects, listed under [Round 4: sixth retest](#round-4-sixth-retest). All 89 earlier defects are fixed. Not tested: Safari itself, a screen reader, and the public site on Render.
 
 ## Summary of the audit (rounds 1 to 3)
 
@@ -18,7 +18,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 ## Defects
 
-"Also" names the findings that were merged. These 48 come from the audit, and each status is current. Defects found later are under [Round 4: first retest](#round-4-first-retest), [Round 4: second retest](#round-4-second-retest), [Round 4: third retest](#round-4-third-retest), [Round 4: fourth retest](#round-4-fourth-retest) and [Round 4: fifth retest](#round-4-fifth-retest).
+"Also" names the findings that were merged. These 48 come from the audit, and each status is current. Defects found later are under [Round 4: first retest](#round-4-first-retest), [Round 4: second retest](#round-4-second-retest), [Round 4: third retest](#round-4-third-retest), [Round 4: fourth retest](#round-4-fourth-retest), [Round 4: fifth retest](#round-4-fifth-retest) and [Round 4: sixth retest](#round-4-sixth-retest).
 
 ### Critical (1)
 
@@ -1508,7 +1508,7 @@ All of this is the lead's own evidence.
 
 #### BA-R8-1: When time runs out and Python can't load, the page says "Submit again", but Submit is switched off (also PO, AR, QA)
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** components/Evaluation.tsx, `disabled={busy || expired}` on Submit, and the two effects for `expired`
 - **Steps:**
@@ -1525,7 +1525,7 @@ All of this is the lead's own evidence.
 
 #### BA-R8-2: If the connection drops while a submission is being saved, a later one is graded, and the page says that it doesn't count (also AR)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** components/Evaluation.tsx, submit(), the syncNow() after submitExam(); lib/stored.ts, leftOut()
 - **Steps:**
@@ -1539,7 +1539,7 @@ All of this is the lead's own evidence.
 
 #### BA-R8-3: The page says "Running the hidden tests…" while it only looks for a connection (also PO, AR, QA)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** components/Evaluation.tsx, submit() with setBusy(true) before connected(), and the text for `busy`
 - **Steps:** Sign in, start an evaluation, go offline and let the time run out. Watch the messages for 30 seconds.
@@ -1550,7 +1550,7 @@ All of this is the lead's own evidence.
 
 #### BA-R8-4: Nothing says beforehand that an evaluation needs a connection (also AR)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** components/Evaluation.tsx, the list under "Before you start"; README.md, "Accounts and data"; docs/PLAN.md; the comment in receive() in lib/stored.ts
 - **Steps:** Search these places for "connection" and "offline".
@@ -1561,7 +1561,7 @@ All of this is the lead's own evidence.
 
 #### PO-R8-1: A second tab says that the evaluation "was finished on another device" (also QA)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** components/Evaluation.tsx, the sentence for doneElsewhere
 - **Steps:** As a guest, open one evaluation in two tabs. Submit and finish it in the first. Look at the second.
@@ -1572,7 +1572,7 @@ All of this is the lead's own evidence.
 
 #### PO-R8-2: A long web address in an explanation makes the marking page scroll sideways on a phone
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** app/globals.css, blockquote
 - **Steps:** At 320 pixels, submit an evaluation whose first explanation is "See https://platform.example.com/docs/en/build-with-models/context-windows".
@@ -1583,7 +1583,7 @@ All of this is the lead's own evidence.
 
 #### AR-R8-1: After signing out in another tab, the page says "You finished this evaluation in two places"
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** components/Evaluation.tsx, `p.finished.get(recorded.id)?.total !== recorded.total`
 - **Steps:** Sign in, finish an evaluation and leave its result open. Open Account in a second tab and press Sign out. Look at the first tab.
@@ -1594,7 +1594,7 @@ All of this is the lead's own evidence.
 
 #### AR-R8-2: Marks that change while "See my result" is waiting are ignored
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** components/Evaluation.tsx, finish(), the second connected()
 - **Steps:** Submit two explanations and tick all points. Delay each /api/sync by 3 seconds. Press "See my result". When the button is active again, after about 3 seconds, untick all points.
@@ -1605,7 +1605,7 @@ All of this is the lead's own evidence.
 
 #### QA-R8-1: No test notices when parts of the connection rule or of the stage texts are undone (also BA)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** scripts/check-browser.mjs, submittedTwice, evaluationsOnTwoDevices, twoEvaluations and oldEvaluation
 - **Steps:** Build a copy with one of these changes at a time. Run projectsAndEvaluation, twoEvaluations, evaluationsOnTwoDevices, submittedTwice and oldEvaluation.
@@ -1662,5 +1662,170 @@ The evidence is the named reviewer's, unless it says "Lead".
 |---|---|
 | Evaluation: 60 minutes, two versions, unseen | Partly met: it isn't submitted at the end of the time if Python can't load then (BA-R8-1) |
 | Lesson 1 keeps its number and its saved work | Met. Nothing of an evaluation is deleted any more |
+
+All other requirements are met, as before.
+
+## Round 4: sixth retest
+
+2026-12-23, on commit 2f9271c, which holds the fixes for the fifth retest. **Verdict: PASS.** No critical or major defect is open. Six minor defects are open, all of them new in this report.
+
+**All 9 defects of the fifth retest are fixed.** Their own steps now work. The other 80 were fixed before, and no reviewer saw one come back. The four reviewers reported 11 findings, which are 6 defects after merging. I reproduced all 6.
+
+| Check | My result |
+|---|---|
+| Type check and unit tests | Clean, and 124 of 124 |
+| Content check | 87 exercises, 316 deliberate mistakes, 207 right answers in other words, 31 partly written versions, 0 problems |
+| Browser check, Chromium, built-in database | 218 of 218 in one full run |
+| Browser check, Chromium, PostgreSQL 16 | 218 of 218 in one full run. This is the first time in this review that a real PostgreSQL server was used |
+| Main path in Firefox 162 and WebKit | All checks passed, one after the other. In both, 44 foundation solutions and 43 from Lesson 1 pass |
+
+The special questions:
+
+| Question | Result |
+|---|---|
+| Do evaluations in progress from before survive? | Yes. Five older formats in both lessons kept their text and options, could be finished, and stayed finished after a reload, with no false message |
+| Two tabs in one browser | No answer is lost. Text typed in either tab was submitted |
+| Two devices, with a connection that drops during the submission | No answer is lost. In all three cases, /api/export holds all four texts. Two sentences about it are false: BA-R9-1 and BA-R9-2 |
+| Is it submitted when time runs out? | Yes, in both lessons, also when Python loads late or the connection comes back late |
+| Lesson 1 and saved work | Unharmed. No content file and no server file changed, and its journey passes. Its evaluation uses the same page, so the six minor defects are there too |
+
+### Why this is a PASS
+
+The condition from the fifth retest is met: an evaluation is submitted when its time runs out, also when Python couldn't load at first (BA-R8-1), and a browser check covers it. None of the six open defects loses an answer, changes a score or blocks finishing. They are five messages that are missing, stale or not quite true in rare situations, and one missing check. They should still be fixed.
+
+### How the 9 defects of the fifth retest were checked
+
+All of this is the lead's own evidence.
+
+| Defect | Status | Evidence |
+|---|---|---|
+| BA-R8-1 | Fixed | In both lessons, as a guest without a connection and signed in with only Python blocked: "Time is over. Waiting to submit" and "This page keeps trying to submit them." Once Python could load, the marking page came by itself and quoted the text |
+| BA-R8-2 | Fixed | Its steps. A stays on "Saving what you submitted", without "See my result". After B finished and A reconnected, A's panel lists A's two texts and not B's graded ones. A false count of options is left: BA-R9-2 |
+| BA-R8-3 | Fixed | Every message was recorded over 8 tries without a connection. Only "The database can't be reached…" appeared. The first check of the connection now has no text at all: PO-R9-1 |
+| BA-R8-4 | Fixed | The start page says it to someone who is signed in, and not to a guest. The README has the exception, and the comment in receive() is corrected. docs/PLAN.md never mentioned working offline, so nothing there is wrong |
+| PO-R8-1 | Fixed | The second tab says "finished in another window or on another device". The first says nothing |
+| PO-R8-2 | Fixed | At 320 pixels with the address from the report, the page is 320 pixels wide |
+| AR-R8-1 | Fixed | After signing out in a second tab, the first shows "Before you start" and neither sentence |
+| AR-R8-2 | Fixed | With each sync delayed by 3 seconds, 20 of 20 attempts to untick were refused. Explain is 100%, as ticked |
+| QA-R8-1 | Fixed | In a built copy, each of the five changes now fails a check of its own. Without a change, the same journeys pass |
+
+### Sixth retest, minor (6)
+
+#### BA-R9-1: "Saving what you submitted" says that another device's submission will count, but the first one still wins
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** components/Evaluation.tsx, the sentence under "Saving what you submitted"
+- **Steps:**
+  1. Open one evaluation on A and B, signed in to one account. On A, write both explanations.
+  2. Let A's requests fail from the one that carries the submission. Submit on A.
+  3. On B, write other explanations, submit and tick all points. Don't press "See my result". Connect A and wait half a minute.
+- **Expected:** What the page on A says: "If this evaluation is submitted on another device before that, the result there counts." So B's submission counts.
+- **Actual:** A's counts, on both devices. B's marking page changes to A's texts with 0 ticks, and B's texts move to "Not part of what you submitted". No text is lost.
+- **Cause:** The database keeps the earliest submission. Another device's counts only when its result was already recorded.
+- **Proposed fix:** Write "If this evaluation is finished on another device before that, the result there counts."
+
+#### BA-R9-2: "Not part of what you submitted" counts options that nobody chose, and shows starter code that nobody wrote
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** lib/stored.ts, leftOut(), when `swap` is true
+- **Steps:**
+  1. As in BA-R9-1, but on A write only the explanations: choose no option and leave the code alone.
+  2. On B, rewrite both explanations and choose the five right options. In a second try, type a line into the Build code instead. Submit, tick all points and press "See my result".
+  3. Connect A and read the panel on A.
+- **Expected:** Only A's two explanations.
+- **Actual:** First try: also "5 chosen options were different." A chose none, and B's five were graded with 100% for Questions. Second try: also "Code: Build", with the untouched starter code.
+- **Cause:** With `swap`, the texts and the code come from the stored submission, but the options are still counted from the drafts. A submission always holds the code of both tasks, also when it is only the starter.
+- **Proposed fix:** With `swap`, count an option only if the stored submission has a value for it. Leave out code that equals the starter. Add a unit test with a submission that has no options and only starter code.
+
+#### PO-R9-1: After Submit or "See my result" on a slow connection, the page says nothing for up to 15 seconds (also AR)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** components/Evaluation.tsx, submit() between setBusy(true) and setTesting(true), and finish()
+- **Steps:** Sign in, start an evaluation and write an explanation. Delay each /api/sync by 8 seconds and press Submit. Then, on "Mark your explanations", let /api/sync never answer and press "See my result".
+- **Expected:** The page says at once what it is doing. The start button does: "Checking your other devices…".
+- **Actual:** The button is switched off and the form refuses clicks, without a word: for 8.1 seconds after Submit, and for 15.1 seconds after "See my result". The aria-live region is empty too. No answer is lost.
+- **Cause:** The fix for BA-R8-3 took the wrong text away from the connection check and put nothing in its place. "See my result" never had one.
+- **Proposed fix:** While `busy && !testing && !expired`, show "Checking your connection…" in the aria-live region, and the same on the marking page. Not when time is over, so that the retry doesn't repeat it.
+
+#### PO-R9-2: A new evaluation starts with the Python error of the one before (also AR, QA)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** components/Evaluation.tsx, the state `problem`
+- **Steps:**
+  1. As a guest, open one evaluation in two tabs. In the first, block /py-worker.mjs and press Submit.
+  2. In the second, submit and finish.
+  3. Unblock Python. In the first, press "Start the other version".
+- **Expected:** The new evaluation starts without a message.
+- **Actual:** With 59:58 left it says "Python could not start here. (the worker did not load) Your answers are saved. Submit again." Nothing was submitted in it. The message goes away when Submit is pressed.
+- **Cause:** `problem` belongs to the page and not to one evaluation. Read in the code: b40a58e had this too.
+- **Proposed fix:** Clear `problem` in start(), or keep the evaluation's key with it, as `causesOf` does.
+
+#### AR-R9-1: After a reload, "Saving what you submitted" doesn't say why it waits (also QA)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** components/Evaluation.tsx, the page "Saving what you submitted" and the state `offline`
+- **Steps:** Sign in, start an evaluation and write an explanation. Let the session end with the request that carries the submission, and press Submit. Reload the page and wait 20 seconds. Do the same with a connection that fails.
+- **Expected:** The page keeps the reason that it showed before the reload: "You have been signed out. Sign in to go on.", or "The database can't be reached."
+- **Actual:** Only "You can mark your explanations as soon as it is saved…", with no reason and no link in the page. Only the header says "Sign in again" or "not synced". No answer is lost: after signing in, or with a connection, the marking page quotes the text.
+- **Cause:** Only submit() and finish() set `offline`, and neither runs on this page after a reload.
+- **Proposed fix:** On this page, take the reason from useSyncStatus(), which is already read. Add a reload to the browser check.
+
+#### QA-R9-1: No test notices when answers can still be changed after the time is over
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** scripts/check-browser.mjs, guestEvaluation; components/Evaluation.tsx, `inert={busy || expired}`
+- **Steps:** In a copy, change it to `inert={busy}`, build it and run all 21 journeys. Then block Python, let the time run out, type into the first explanation and unblock Python.
+- **Expected:** At least one check fails.
+- **Actual:** All of them pass. In the copy, the late text is submitted: "in time LATE". The real page refuses it, so only the check is missing.
+- **Cause:** The checks look at `inert` only while the tests run or the result is asked for.
+- **Proposed fix:** In guestEvaluation, while the page says "Waiting to submit", check that `#explain-0` is inside `[inert]`.
+
+### Decisions in the sixth retest
+
+No finding was rejected.
+
+| Finding | Decision |
+|---|---|
+| BA-R9-1 is a false sentence. Is it major? | Minor. It needs a connection that drops during one request, and a second device that submits but doesn't finish. Nothing is lost, and the page shows which texts count |
+| AR-R9-1: the page never moves on until the learner signs in. Is that "stuck"? | Minor. The header on the same page says "Sign in again", and the page before the reload gave the reason |
+| Is BA-R8-2 fixed, although its panel still has a false line? | Fixed. Its steps now give the right texts. What is left has a different cause and is BA-R9-2 |
+| Timeouts for all four reviewers when they ran every journey at once | Not a defect. The shared machine had a load of about 74 to over 100. On the calm machine all 218 passed in one run, twice |
+| QA stopped one of the architect's browser runs by mistake and reported it | It has no effect on the result. The architect repeated the journeys, and my two full runs are separate |
+
+### Coverage in the sixth retest
+
+The evidence is the named reviewer's, unless it says "Lead".
+
+| Area | Reviewer | Status | Evidence |
+|---|---|---|---|
+| Facts and answer keys, end-to-end, requirement drift, mock data leakage, data simulation is admitted, incomplete implementation | Business analyst | PASS | No content file changed. Recomputed the lesson's examples. Lead: read the lesson texts and support files too, but not each exercise's code, and found nothing new |
+| Requirements traced to evidence | Business analyst | PASS | Submitted at the end of the time, also when Python loads late |
+| Business logic | Business analyst | FAIL | BA-R9-1, BA-R9-2. Scores and the first submission are right |
+| Depth and practical value, UI, navigation, responsive, compatibility | Product owner | PASS | 16 pages and six evaluation states at 320, 768 and 1280 pixels. Safari itself not tested |
+| Wording and clarity, UX | Product owner | FAIL | PO-R9-1, PO-R9-2 |
+| Accessibility | Product owner | PASS | axe: only the two known items. No screen reader |
+| API, database, security, performance, load | Architect | PASS | The earliest of four submissions at once was kept for 30 of 30 learners. Bad input is refused. Lead: the same on PostgreSQL 16, with 120 of 120 syncs at once, 95% within 0.4 s |
+| Recovery and reliability | Architect | PASS | Killed three times during submissions: 76 confirmed, 0 missing. Lead: stopped PostgreSQL during an evaluation. The page said so, and after the restart it was submitted with the text written meanwhile |
+| Deployment | Architect | PASS | A copy builds and starts. The public site was not tested |
+| Stress | Architect | NOT TESTED | Not repeated. It passed in the audit, and the saving code on the server didn't change in this commit |
+| State management, silent failures | Architect | FAIL | AR-R9-1, PO-R9-1, PO-R9-2. No answer was lost in any test |
+| Architecture, duplicate and dead code, hardcoded values, dependencies | Architect | PASS | Read the whole diff |
+| Functional, boundary, regression, fake functionality, false success messages, broken integrations | QA | PASS | Every journey passes. Both devices edited one answer, and the latest edit won, as designed |
+| Exercise tests accept right answers and refuse wrong ones, test bias | QA | PASS | Four more right versions pass, five wrong ones fail, and all 316 mistakes are caught |
+| Negative, exploratory | QA | FAIL | PO-R9-2, AR-R9-1 |
+| False test coverage, mutation testing | QA | FAIL | QA-R9-1. In the browser, 12 of 13 changes were caught, and 4 of 4 in the unit tests. Lead: the one that was missed passes all 21 journeys |
+
+### Requirement traceability in the sixth retest
+
+| Requirement in docs/PLAN.md | Result now |
+|---|---|
+| Evaluation: 60 minutes, two versions, unseen | Met |
+| Lesson 1 keeps its number and its saved work | Met |
 
 All other requirements are met, as before.
