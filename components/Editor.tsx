@@ -11,8 +11,8 @@ import { keymap } from "@codemirror/view";
 const DARKER: Record<string, string> = { "#e40": "#b03000", "#f00": "#c00000" };
 const colours = HighlightStyle.define(defaultHighlightStyle.specs.map((s) => (DARKER[s.color as string] ? { ...s, color: DARKER[s.color as string] } : s)));
 
-/** Brackets are closed for the learner. Quotes are not: the editor can't tell the start of a text from a quote inside it. */
-const closing = EditorState.languageData.of(() => [{ closeBrackets: { brackets: ["(", "[", "{"] } }]);
+/** Nothing is closed for the learner. The editor can't tell a bracket or quote that needs a partner from one inside a text. */
+const closing = EditorState.languageData.of(() => [{ closeBrackets: { brackets: [] } }]);
 
 export function Editor({ value, onChange, onRun, label }: {
   value: string; onChange?: (v: string) => void; onRun?: () => void; label: string;

@@ -100,6 +100,8 @@ steps:
 
       Rewrite `SYSTEM` so the model knows what it doesn't have and what to say instead. Then make sure the instructions reach it.
 
+      The practice model looks for a plain statement of what it can't see or must not do, and for orders to give good news. It doesn't judge the rest, so read your text again yourself: does any sentence still ask for something the model can't know?
+
       **How far this gets you:** the customer still doesn't know where the order is. Instructions reduce invention. They don't add information, and with a real model they don't guarantee honesty either.
     hints:
       - "Compare the request in the Conversation view with the code. Is there any system text?"

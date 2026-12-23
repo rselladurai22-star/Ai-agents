@@ -148,5 +148,15 @@
   "name": "Look up one order: whether it has shipped and when it will arrive. No ",
   "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
   "replace": "\"Look up one order: whether it has shipped and when it will arrive. No refunds, no policy questions.\""
+ },
+ {
+  "name": "Look up one order: whether it has shipped and when it will arrive. Not for / ref",
+  "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
+  "replace": "\"Look up one order: whether it has shipped and when it will arrive. Not for\\nrefunds.\""
+ },
+ {
+  "name": "Look up one order: whether it has / shipped and when it will arrive. Do not use ",
+  "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
+  "replace": "\"Look up one order: whether it has\\nshipped and when it will arrive. Do not use it\\nfor refunds or\\nopening hours.\""
  }
 ]

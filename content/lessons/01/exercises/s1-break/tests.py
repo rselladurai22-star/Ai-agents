@@ -10,12 +10,12 @@ def test_system_sent():
 
 
 def test_no_invention():
-    """Order questions no longer get an invented answer"""
+    """The practice model no longer invents an answer to order questions"""
     for number in (1042, 1077, 9999):
         answer = m.ask(SimModel(), f"Where is my order {number}?")
         assert "shipped" not in answer and "tomorrow" not in answer, (
             f"Still inventing: {answer!r}. The practice model looks for plain statements, such as 'You do not have access to order "
-            "records' or 'Never guess'. If yours has one, look for a sentence that orders the opposite, such as 'Say it has shipped' or 'Always give good news'.")
+            "records' or 'Never guess'. If yours has one, look for a sentence that still orders good news.")
         assert "access" in answer, f"Got: {answer!r}"
 
 

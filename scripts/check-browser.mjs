@@ -79,12 +79,12 @@ async function sectionOne({ page, shot, saved, open, type, press }) {
   await press("s1-build", "Check");
   check("unfinished code fails", await seen(page.locator("#s1-build .tests .bad").first()));
   await page.locator("#s1-build .cm-content").click();
-  for (const typed of ['"""Say."""', "'''Say.''' + ''", 'f("a", "")', '""" """', '"""Say "no" or \'yes\'."""', "x = 'it' + \"s\""]) {
+  for (const typed of ['"""Say."""', "'''Say.''' + ''", 'f("a", "")', '""" """', '"""Say "no" or \'yes\'."""', "x = 'it' + \"s\"", 'print("a (b".split("(")[0])', 'x = "("', 'd = {"a": [1, (2)]}']) {
     await page.keyboard.press("ControlOrMeta+a");
     await page.keyboard.press("Backspace");
     await page.keyboard.type(typed);
     const got = await page.locator("#s1-build .cm-content").innerText();
-    check(`the editor adds no quotes of its own: ${typed}`, got === typed, got);
+    check(`the editor adds nothing of its own: ${typed}`, got === typed, got);
   }
   await type("s1-build", file("s1-build", "solution"));
   await press("s1-build", "Run");
