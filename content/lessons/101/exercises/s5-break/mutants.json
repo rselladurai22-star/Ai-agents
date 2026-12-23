@@ -33,5 +33,15 @@
   "name": "says that it is done",
   "find": "return {\"done\": False, \"why\": \"stuck\"",
   "replace": "return {\"done\": True, \"why\": \"stuck\""
+ },
+ {
+  "name": "no kind of error",
+  "find": "f\"error: {type(problem).__name__}\"",
+  "replace": "\"error\""
+ },
+ {
+  "name": "done at the limit",
+  "find": "return {\"done\": False, \"why\": \"out of steps\"",
+  "replace": "return {\"done\": True, \"why\": \"out of steps\""
  }
 ]

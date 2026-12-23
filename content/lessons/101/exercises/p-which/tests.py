@@ -9,6 +9,7 @@ def _is(system, *expected):
 def test_plain():
     """An ordinary program is none of them"""
     _is({})
+    _is({"learned_from_examples": False, "layers": 0, "makes_new_content": False, "chooses_its_own_steps": False, "plays_or_decides_like_a_person": False})
 
 
 def test_rules():

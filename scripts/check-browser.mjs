@@ -220,9 +220,50 @@ async function layout({ page, shot, saved, open, type, press }) {
     check(`no sideways scrolling on a phone: F1 ${part || "overview"}`, wide <= 0, `${wide}px`);
     await shot(`phone-f1-${part || "overview"}`);
   }
+  // The narrowest phones
+  await page.setViewportSize({ width: 320, height: 640 });
+  await open("4-new-things", 101);
+  await page.locator(".demo").getByRole("button", { name: "Draw eight pictures" }).click();
+  const rowOf = await page.locator(".pictures > *").evaluateAll((l) => l.filter((e) => Math.abs(e.getBoundingClientRect().top - l[0].getBoundingClientRect().top) < 5).length);
+  check("at 320 pixels, pictures stand side by side", rowOf >= 2, `${rowOf}`);
+  await shot("narrow-pictures");
+  await open("6-choosing", 101);
+  const bar = await page.locator(".bars td span").first().evaluate((e) => e.parentElement.getBoundingClientRect().width);
+  check("at 320 pixels, the bars have room", bar > 180, `${bar}px`);
+  await shot("narrow-bars");
+  // High contrast replaces all background colours, but not what the demos show with them.
+  await page.setViewportSize({ width: 1360, height: 900 });
+  await page.emulateMedia({ forcedColors: "active" });
+  const colour = (loc) => loc.evaluate((e) => getComputedStyle(e).backgroundColor);
+  const canvas = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  check("bars can be seen in high contrast", await colour(page.locator(".bars td span").first()) !== canvas);
+  await open("3-layers", 101);
+  await page.locator(".demo").getByRole("button", { name: "Left column" }).click();
+  const cell = page.locator(".cells button");
+  check("lit cells can be seen in high contrast", await colour(cell.nth(0)) !== await colour(cell.nth(1)));
+  await shot("high-contrast");
+  await page.emulateMedia({ forcedColors: null });
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(site);
   await shot("phone-home");
+  const links = await page.locator(".home a").evaluateAll((l) => l.map((a) => a.getAttribute("href")));
+  check("home leads to F1, to Lesson 1, and to the lessons in their order", links.join() === "/lessons/101,/lessons/1,/lessons/101,/lessons/0,/lessons/1", links.join());
+  const starts = await page.locator(".stages ol").evaluateAll((l) => l.map((o) => [o.closest("section").querySelector("h3").innerText, o.start, o.className]));
+  check("the stages are numbered from Lesson 1", starts[0][1] === 1 && starts[0][2] === "track" && starts[1][1] === 0 && starts[2][0].startsWith("Stage 1:") && starts[2][1] === 1 && starts[3][0].startsWith("Stage 2:"), JSON.stringify(starts.slice(0, 4)));
   await page.setViewportSize({ width: 1360, height: 900 });
+  // Someone who finished the later lessons before F1 was there
+  const score = { version: "A", at: 1, build: 1, debug: 1, explain: 1, quiz: 1, access: true, total: 1, passed: true, failed: [] };
+  const done = (lesson) => [
+    ...work(lessonFile("lesson", lesson).parts.flatMap((n) => lessonFile(n, lesson).steps)).map((s) => ({ id: `all-${lesson}-${s.id}`, at: 1, day: "2027-03-01", type: s.kind === "code" ? "check" : "answer", key: `${lesson}:${s.id}`, ok: true })),
+    { id: `all-${lesson}`, at: 2, day: "2027-03-01", type: "eval", score: { ...score, lesson } }];
+  await seed(page, [...done(0), ...done(1)]);
+  await page.goto(`${site}/today`);
+  check("Today names F1 to someone who finished the later lessons", await seen(page.locator("#work").getByRole("link", { name: "Look at F1" })), await page.locator("#main").innerText());
+  await open("", 0);
+  check("a finished lesson before a finished one leads back to Today", await seen(page.locator("#main").getByRole("link", { name: "Back to Today" })), await page.locator("#main").innerText());
+  // Addresses that nobody made
+  const answers = await Promise.all(["101/new1", "0x65", "0101", "101.0", "99", "101/6-choosing/more"].map(async (a) => (await page.request.get(`${site}/lessons/${a}`)).status()));
+  check("a made-up address is not found", answers.every((a) => a === 404), answers.join());
   await shot("home");
   await open("2-describe");
   await page.waitForTimeout(500);
@@ -670,12 +711,41 @@ async function evaluationsOnTwoDevices({ page, open, shot, type }) {
   await allSaved(phone);
   // This page still shows its result and hasn't been told.
   await begin(page, "Start the other version");
-  check("it says that the evaluation was already open", await seen(page.getByText("This evaluation was already open in another window or on another device")), await page.locator("#main").innerText());
+  // A sync may take 15 seconds and is repeated after 20. If the news came before the click, the page offers to go on instead.
+  const already = page.getByText("This evaluation was already open in another window or on another device"), goOnWith = page.getByRole("button", { name: "Go on with the other evaluation" });
+  const told = await already.or(goOnWith).first().waitFor({ timeout: 45000 }).then(() => true, () => false);
+  check("it says that the evaluation was already open", told, told ? "" : await page.locator("#main").innerText());
+  if (await goOnWith.count()) await goOnWith.click();
   await submit(page);
   await begin(page, "See my result");
   await page.getByRole("heading", { name: /Not passed yet/ }).waitFor();
 
   await page.waitForFunction(() => { const s = JSON.parse(localStorage.getItem("course-progress-v2")); return !s.unsent.length && !s.unsentDrafts.length; });
+
+  // This device asked for news just before the other one started an evaluation. That old answer must not count.
+  await other.open("evaluation", 0);
+  await phone.getByRole("button", { name: /^Start the/ }).waitFor();
+  await phone.waitForTimeout(2500);
+  let release, asked = false;
+  const held = new Promise((r) => { release = r; });
+  await phone.route("**/api/sync", async (r) => { if (asked) return r.continue(); asked = true; const old = await r.fetch(); await held; await r.fulfill({ response: old }); });
+  await phone.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  while (!asked) await phone.waitForTimeout(50);
+  await phone.waitForTimeout(1000);
+  await open("evaluation", 101);
+  await begin(page);
+  await write(page, 0, "Started in between");
+  await phone.getByRole("button", { name: /^Start the/ }).click();
+  await phone.waitForTimeout(500);
+  release();
+  check("an old answer from the database doesn't let a second evaluation start", await seen(phone.getByText("The F1 evaluation is still open, and its clock is running.")) && await box(phone, 0).count() === 0, await phone.locator("#main").innerText());
+  await phone.unroute("**/api/sync");
+  await submit(page);
+  await begin(page, "See my result");
+  await page.getByRole("heading", { name: /Not passed yet/ }).waitFor();
+  await allSaved(page);
+  await phone.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await page.waitForFunction(() => !JSON.parse(localStorage.getItem("course-progress-v2")).unsent.length);
 
   // Without a connection it can't know, so it says so, and both are kept.
   await other.open("evaluation", 1);
@@ -1220,9 +1290,9 @@ async function demos({ page, open, shot }) {
   check("demo: the word cancel is enough", await says("Rule 3 answered."));
   await shot("demo-rules");
   await open("2-examples", 101);
-  check("demo: the expert's line makes 4 mistakes", await says("4 mistakes"));
+  check("demo: the expert's line makes 4 mistakes", await says("4 mistakes: 4 ripe called unripe, and 0 unripe called ripe."));
   await press("Let the program try all the lines");
-  check("demo: the program finds a line with 1 mistake", await says("1 mistake") && await demo.getByRole("slider").inputValue() === "5.5" && await demo.locator("svg .wrong").count() === 1);
+  check("demo: the program finds a line with 1 mistake", await says("The program tried all the lines and chose this one. 1 mistake: 1 ripe called unripe, and 0 unripe called ripe.") && await demo.getByRole("slider").inputValue() === "5.5" && await demo.locator("svg .wrong").count() === 1);
   await shot("demo-line");
   await open("3-layers", 101);
   await press("Left column");

@@ -24,7 +24,8 @@ def test_failure():
     """A tool that fails doesn't stop the program. The failure is written down"""
     got = _run(m.broken)
     assert got["done"] is False and got.get("why") == "stuck", f"Got: {got}"
-    assert "error" in str(got["history"][0]["result"]).lower(), f"The result must say that there was an error. Got: {got['history'][0]}"
+    said = str(got["history"][0]["result"]).lower()
+    assert "error" in said and ("connection" in said or "no answer" in said), f"The result must say that there was an error, and what kind: a ConnectionError. Got: {got['history'][0]}"
 
 
 def test_recovers():
@@ -58,4 +59,4 @@ def test_in_between():
 def test_limit():
     """The limit still holds"""
     got = m.run_agent(lambda goal, history: {"action": "look", "input": {"page": len(history)}}, {"look": lambda page: "x"}, {}, max_steps=4)
-    assert got.get("why") == "out of steps" and len(got["history"]) == 4, f"Got: {got}"
+    assert got["done"] is False and got.get("why") == "out of steps" and len(got["history"]) == 4, f"Got: {got}"

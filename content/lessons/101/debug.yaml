@@ -94,7 +94,7 @@ steps:
     hints:
       - "What the model **says** isn't proof. Where in the history is the proof?"
       - "Look only at steps whose action is `\"book\"`. Another tool may also have a result with the word \"booked\"."
-      - "The first try may fail and the second succeed. So look at the last one, or check whether any of them succeeded."
+      - "There can be several tries, and one that worked is enough: `any(...)`. Compare the whole result, because `\"error: fully booked\"` contains the word too."
   - kind: quiz
     id: debug-5
     after: d-agent

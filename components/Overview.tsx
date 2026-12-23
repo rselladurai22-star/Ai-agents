@@ -1,14 +1,15 @@
 "use client";
 import Link from "next/link";
+import { GoOn } from "./GoOn";
 import { useProgress } from "@/lib/progress";
 import { passedEvaluation } from "@/lib/learning";
-import { type LessonOutline, goOnTo, lessonStatus, nextPart, partDone } from "@/lib/status";
+import { type LessonOutline, lessonStatus, nextPart, partDone } from "@/lib/status";
 
-export function Overview({ base, lesson, nextLesson }: { nextLesson?: number; base: string; lesson: LessonOutline }) {
+export function Overview({ base, lesson, after }: { /** The lessons after this one that are ready. */ after: LessonOutline[]; base: string; lesson: LessonOutline }) {
   const p = useProgress();
   const { parts, evalMinutes } = lesson;
   const next = p && nextPart(p, lesson);
-  const goOn = p && !next && nextLesson !== undefined && passedEvaluation(p, lesson.number);
+  const finished = p && !next && passedEvaluation(p, lesson.number);
   const status = p && lessonStatus(p, lesson);
   const review = p ? parts.flatMap((x) => x.steps.filter((s) => s.quiz && p.steps[s.key]?.done && !p.steps[s.key].ok).map((s) => ({ ...s, part: x }))) : [];
   return (
@@ -16,9 +17,9 @@ export function Overview({ base, lesson, nextLesson }: { nextLesson?: number; ba
       <div className="panel">
         <p><b>{status?.name ?? "…"}</b></p>
         <p>{status?.next}</p>
-        <Link className="button primary" href={!p ? `${base}/${parts[0].slug}` : goOn ? `/lessons/${nextLesson}` : next ? `${base}/${next.slug}` : `${base}/evaluation`}>
-          {!p || status?.name === "Not started" ? "Start Section 1" : goOn ? goOnTo(nextLesson!) : next ? `Continue: ${next.title}` : "Go to the evaluation"}
-        </Link>
+        {finished ? <GoOn after={after} /> : <Link className="button primary" href={!p ? `${base}/${parts[0].slug}` : next ? `${base}/${next.slug}` : `${base}/evaluation`}>
+          {!p || status?.name === "Not started" ? "Start Section 1" : next ? `Continue: ${next.title}` : "Go to the evaluation"}
+        </Link>}
       </div>
       <h2>What you will do</h2>
       <ol className="parts">

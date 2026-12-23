@@ -45,12 +45,12 @@ steps:
     milestones:
       - title: Learn from the old readings
         body: "Write `learn`. For each measurement and each of its values as the line, count the mistakes. Keep the pair with the fewest. Leave out readings with a missing value."
-        tests: [test_learn, test_learn_other]
+        tests: [test_learn, test_learn_other, test_learn_equal, test_learn_gaps]
       - title: Safety limits first
-        body: "Write `decide` with only the limits: if a value is above its limit, the action is `stop`, by a `rule`. Look at all the measurements in `limits`, and skip a value that is missing."
+        body: "Write `decide(model, reading, margin, limits)` with only the limits: if a value is above its limit, the action is `stop`, by a `rule`. Look at all the measurements in `limits`, and skip a value that is missing."
         tests: [test_limit, test_limit_first]
       - title: Let the model decide
-        body: "Look up the measurement that the model learned. At the line or above it: `repair`. Below it: `run`. Both are decided by the `model`."
+        body: "Look up the measurement that the model learned. At the line or above it: `repair`. Below it: `run`. Both are decided by the `model`. A value exactly at its safety limit is still allowed, so it gets here."
         tests: [test_model]
       - title: Know when to ask
         body: "Two cases go to a `person`: a measurement is missing or isn't a number, or the value is closer to the line than `margin`."
@@ -62,7 +62,7 @@ steps:
         body: "Call `decide` for each reading and compare it with what really happened. Then count what was found, the false alarms and the questions."
         tests: [test_report, test_no_breakdown, test_real]
       - title: Find the cheapest margin
-        body: "Write `cost` with the four prices from the requirements. Then try each margin in `best_margin`, from the smallest to the largest."
+        body: "Write `cost` with the three prices from the requirements. Then try each margin in `best_margin`, from the smallest to the largest."
         tests: [test_cost, test_margin]
     phase: "Project B: independent"
     title: Pump watch
@@ -73,10 +73,10 @@ steps:
       It puts three ways together: **rules** from the maker's manual, a **model** that learns from old readings, and a **person** for unclear cases.
 
       **Requirements**
-      1. `learn(history)` gets a list of `(reading, broke_down)` pairs and returns `{"name": ..., "line": ...}`: the measurement and the line with the fewest mistakes, as in Section 2. For equally good ones, take the measurement listed first, and then the lowest line. Readings with a missing value are left out.
+      1. `learn(history)` gets a list of `(reading, broke_down)` pairs and returns `{"name": ..., "line": ...}`: the measurement and the line with the fewest mistakes, as in Section 2. For equally good ones, take the measurement listed first, and then the lowest line. A reading is left out if one of the measurements in `LIMITS` is missing or isn't a number.
       2. `decide(model, reading, margin=0.5, limits=LIMITS)` returns `{"action": ..., "by": ..., "why": ...}`. It checks in this order:
          - A value **above** its limit: action `"stop"`, by `"rule"`. This holds even if another value is missing.
-         - A measurement from `limits` is missing or isn't a number: action `"ask"`, by `"person"`.
+         - A measurement from `limits` is missing or isn't a number (some sensors send `nan`, and `math.isnan(value)` finds it): action `"ask"`, by `"person"`.
          - The value is closer to the line than `margin`: action `"ask"`, by `"person"`. Exactly `margin` away is far enough.
          - Otherwise the model decides, by `"model"`: `"repair"` at the line or above it, and `"run"` below it.
       3. `why` is a short text that names the measurement behind the decision.
@@ -108,12 +108,12 @@ steps:
     milestones:
       - title: Learn from the old readings
         body: "Write `learn`. For each measurement and each of its values as the line, count the mistakes. Keep the pair with the fewest. Leave out readings with a missing value."
-        tests: [test_learn, test_learn_other]
+        tests: [test_learn, test_learn_other, test_learn_equal, test_learn_gaps]
       - title: Safety limits first
-        body: "Write `decide` with only the limits: if a value is above its limit, the action is `stop`, by a `rule`. Look at all the measurements in `limits`, and skip a value that is missing."
+        body: "Write `decide(model, reading, margin, limits)` with only the limits: if a value is above its limit, the action is `stop`, by a `rule`. Look at all the measurements in `limits`, and skip a value that is missing."
         tests: [test_limit, test_limit_first]
       - title: Let the model decide
-        body: "Look up the measurement that the model learned. At the line or above it: `repair`. Below it: `run`. Both are decided by the `model`."
+        body: "Look up the measurement that the model learned. At the line or above it: `repair`. Below it: `run`. Both are decided by the `model`. A value exactly at its safety limit is still allowed, so it gets here."
         tests: [test_model]
       - title: Know when to ask
         body: "Two cases go to a `person`: a measurement is missing or isn't a number, or the value is closer to the line than `margin`."
@@ -125,7 +125,7 @@ steps:
         body: "Call `decide` for each reading and compare it with what really happened. Then count what was found, the false alarms and the questions."
         tests: [test_report, test_no_breakdown, test_real]
       - title: Find the cheapest margin
-        body: "Write `cost` with the four prices from the requirements. Then try each margin in `best_margin`, from the smallest to the largest."
+        body: "Write `cost` with the three prices from the requirements. Then try each margin in `best_margin`, from the smallest to the largest."
         tests: [test_cost, test_margin]
     phase: "Project C: reserve"
     title: Cold lorries
@@ -140,10 +140,10 @@ steps:
       The system puts three ways together: **rules** from the maker's manual, a **model** that learns from old readings, and a **person** for unclear cases.
 
       **Requirements**
-      1. `learn(history)` gets a list of `(reading, broke_down)` pairs and returns `{"name": ..., "line": ...}`: the measurement and the line with the fewest mistakes, as in Section 2. For equally good ones, take the measurement listed first, and then the lowest line. Readings with a missing value are left out.
+      1. `learn(history)` gets a list of `(reading, broke_down)` pairs and returns `{"name": ..., "line": ...}`: the measurement and the line with the fewest mistakes, as in Section 2. For equally good ones, take the measurement listed first, and then the lowest line. A reading is left out if one of the measurements in `LIMITS` is missing or isn't a number.
       2. `decide(model, reading, margin=1, limits=LIMITS)` returns `{"action": ..., "by": ..., "why": ...}`. It checks in this order:
          - A value **above** its limit: action `"stop"`, by `"rule"`. This holds even if another value is missing.
-         - A measurement from `limits` is missing or isn't a number: action `"ask"`, by `"person"`.
+         - A measurement from `limits` is missing or isn't a number (some sensors send `nan`, and `math.isnan(value)` finds it): action `"ask"`, by `"person"`.
          - The value is closer to the line than `margin`: action `"ask"`, by `"person"`. Exactly `margin` away is far enough.
          - Otherwise the model decides, by `"model"`: `"repair"` at the line or above it, and `"run"` below it.
       3. `why` is a short text that names the measurement behind the decision.

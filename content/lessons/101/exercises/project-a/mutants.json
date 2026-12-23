@@ -48,5 +48,20 @@
   "name": "a person counts as wrong",
   "find": "(got[\"topic\"] if got[\"by\"] == \"model\" else got[\"by\"]) == wanted",
   "replace": "got[\"topic\"] == wanted"
+ },
+ {
+  "name": "the number of tries is fixed",
+  "find": "range(tries)",
+  "replace": "range(3)"
+ },
+ {
+  "name": "other rules are ignored",
+  "find": "fixed = by_rule(message, rules)",
+  "replace": "fixed = by_rule(message)"
+ },
+ {
+  "name": "any topic counts as right",
+  "find": "(got[\"topic\"] if got[\"by\"] == \"model\" else got[\"by\"]) == wanted",
+  "replace": "(wanted not in (\"rule\", \"person\") if got[\"by\"] == \"model\" else got[\"by\"] == wanted)"
  }
 ]

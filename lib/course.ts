@@ -53,8 +53,8 @@ function dimensionOf(step: any, part: any): Dimension | undefined {
 
 /** The numbers of the lessons that are ready, in the order of the course. */
 const readyLessons = () => readdirSync(join(root, "lessons")).map(Number).sort(courseOrder);
-/** The number of the next lesson that is ready. */
-export const lessonAfter = (number: number) => readyLessons().find((n) => courseOrder(n, number) > 0);
+/** The lessons after this one that are ready. */
+export const lessonsAfter = (number: number): LessonOutline[] => readyLessons().filter((n) => courseOrder(n, number) > 0).map((n) => lessonOutline(getLesson(n)!));
 
 export function getLesson(number: number): Lesson | null {
   const dir = folder(number);

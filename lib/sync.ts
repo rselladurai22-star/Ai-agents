@@ -16,12 +16,15 @@ export const hasDevices = () => { const o = getStored().owner; return !!o && !o.
 /** Why this browser can't know what the learner's other devices saved, or null if it does. */
 export const outOfDate = () => (hasDevices() && status !== "saved" && status !== "saving" ? status : null);
 
+/** Fetches what other devices have saved until now. A sync that is already running may have asked before that. */
+export async function syncAgain() {
+  await running;
+  await syncNow();
+}
 /** An evaluation is submitted and finished only with a connection. Otherwise two devices could each submit their own. */
 export async function connected(): Promise<"offline" | "expired" | null> {
   if (!hasDevices()) return null;
-  // One that is already running may have asked before another device saved something.
-  await running;
-  await syncNow();
+  await syncAgain();
   return status === "offline" || status === "expired" ? status : null;
 }
 

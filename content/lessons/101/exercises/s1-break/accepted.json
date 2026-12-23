@@ -3,5 +3,10 @@
   "name": "sorted first",
   "find": "max(fitting, key=lambda rule: len(rule[0]))[1]",
   "replace": "sorted(fitting, key=lambda rule: -len(rule[0]))[0][1]"
+ },
+ {
+  "name": "the list is put in order as well",
+  "find": "def words_of(text):",
+  "replace": "RULES.sort(key=lambda rule: -len(rule[0]))\n\n\ndef words_of(text):"
  }
 ]

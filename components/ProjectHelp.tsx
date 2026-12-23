@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { nextMilestone, weakestOf } from "@/lib/adapt";
+import { nextMilestone, projectIdea } from "@/lib/adapt";
 import { getProgress, getSkills, record as save } from "@/lib/progress";
 import type { Code, Milestone, StepRecord } from "@/lib/types";
 import { Html } from "./Html";
@@ -12,11 +12,7 @@ export function ProjectHelp({ code, milestones, record, other, today }: { code: 
   const say = (why: "steps" | "swap" | "time") => save({ type: "stuck", key: code.key, why });
   const next = nextMilestone(milestones, record.passed ?? []);
   // The idea that is most likely to be the problem.
-  const lesson = Number(code.key.split(":")[0]);
-  const l = getProgress(), all = getSkills().filter((k) => k.lesson === lesson);
-  const tried = all.filter((k) => k.steps.some((s) => l.steps[s.key]?.done));
-  const weakest = weakestOf(l, tried);
-  const idea = weakest ?? all[0];
+  const { idea, weakest } = projectIdea(getProgress(), getSkills(), code.key);
   const struggling = !record.stuck && ((record.attempts ?? 0) > 2 || (!!record.day && record.day < today));
   return (
     <>

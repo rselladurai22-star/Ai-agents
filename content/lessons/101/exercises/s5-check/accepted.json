@@ -1,7 +1,0 @@
-[
- {
-  "name": "a yes that is only truthy",
-  "find": "if ask(name, inputs) is not True:",
-  "replace": "if not ask(name, inputs):"
- }
-]

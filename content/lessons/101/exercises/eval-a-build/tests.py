@@ -36,9 +36,9 @@ def test_edge():
 
 def test_report():
     """right looks only at what it decided itself, and asked is the share for a person"""
-    got = m.report(50, 5, [(80, True), (20, False), (70, False), (52, True), (49, True)])
+    got = m.report(50, 5, [(80, True), (20, False), (70, False), (30, False), (52, True), (49, True)])
     assert isinstance(got, dict) and set(got) == {"right", "asked"}, f"Got: {got!r}"
-    assert near(got["right"], 2 / 3) and near(got["asked"], 0.4), f"Three were decided, and two of them correctly. Two of five went to a person. Got: {got}"
+    assert near(got["right"], 3 / 4) and near(got["asked"], 1 / 3), f"Four were decided, and three of them correctly. Two of six went to a person. Got: {got}"
 
 
 def test_report_none():

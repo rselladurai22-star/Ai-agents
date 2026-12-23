@@ -46,6 +46,8 @@ def test_once():
 
 
 def test_names():
-    """Facts that are texts don't disturb it"""
+    """Facts that are texts don't disturb it, and don't count"""
     got = _list("Room 12", {"room": "blue", "floor": 12})
     assert got == [], f"Got: {got}"
+    got = _list("Holds 300 litres and has 40 pockets.", {"name": "Trail 300", "straps (40 cm)": 2})
+    assert got == [300, 40], f"Neither a name with a 300 in it nor the name of a fact says how much it holds. Got: {got}"

@@ -5,8 +5,8 @@ def run_agent(decide, tools, goal, max_steps=10, prices=None, budget=float("inf"
         if step["action"] == "finish":
             return {"done": True, "history": history, "spent": spent}
         price = (prices or {}).get(step["action"], 0)
-        # Check before the step. Afterwards the money is gone.
-        if spent + price > budget:
+        # Check before the step. Afterwards the money is gone. The tiny amount is for rounding.
+        if spent + price > budget + 1e-9:
             break
         spent += price
         result = tools[step["action"]](**step["input"])

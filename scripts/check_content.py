@@ -40,6 +40,13 @@ def fill(guided, solution):
     return "".join(a + b for a, b in zip(parts, [*found.groups(), ""]))
 
 
+def read_yaml(path):
+    """Uses the site's own YAML package, so nothing extra has to be installed."""
+    text = subprocess.run(["node", "-p", "JSON.stringify(require('yaml').parse(require('fs').readFileSync(process.argv[1], 'utf8')))", str(path)],
+                          cwd=root.parent, capture_output=True, text=True, check=True).stdout
+    return json.loads(text)
+
+
 # The simulated model reads the learner's text with patterns. A badly written one takes minutes on a long, repetitive text.
 for piece in ("tell the customer ", "Say it already just all ", "if a a a a ", "never say you cannot see ", "for a ", "give the a an any ", "x", " ", "\n"):
     began = time.perf_counter()
@@ -94,6 +101,25 @@ for folder in sorted(root.glob("lessons/*/exercises/*")):
         for r in results(solution.replace(m["find"], m["replace"]), tests):
             if not r["ok"]:
                 bad(where, f"a right answer is refused ({m['name']}) by {r['name']}: {r['message']}")
+    # Small steps: someone who has done the first n of them must pass the tests of these n.
+    path = folder / "steps.json"
+    if path.exists():
+        page = next(s for s in read_yaml(folder.parent.parent / "projects.yaml")["steps"] if s.get("id") == where)
+        undo = json.loads(path.read_text())
+        for n in range(1, len(page["milestones"])):
+            code = solution
+            for u in undo:
+                if u["step"] > n:
+                    if u["find"] not in code:
+                        bad(where, f"steps.json: {u['find']!r} is not in the solution")
+                    code = code.replace(u["find"], u["replace"])
+            due = {t for m in page["milestones"][:n] for t in m["tests"]}
+            got = results(code, tests)
+            for r in got:
+                if r["name"] in due and not r["ok"]:
+                    bad(where, f"after small step {n}, {r['name']} fails: {r['message']}")
+            if not any(not r["ok"] for r in got if r["name"] in page["milestones"][n]["tests"]):
+                bad(where, f"small step {n + 1} is done before anyone has worked on it")
     path = folder / "mutants.json"
     for m in json.loads(path.read_text()) if path.exists() else []:
         mutants += 1
@@ -106,15 +132,6 @@ for folder in sorted(root.glob("lessons/*/exercises/*")):
         for r in got:
             if re.match(r"(KeyError|JSONDecodeError|IndexError)\b", r["message"] or "") and "line" not in r["message"].split(":")[0]:
                 bad(where, f"{r['name']} gives a learner no help with '{m['name']}': {r['message']}")
-
-
-
-def read_yaml(path):
-    """Uses the site's own YAML package, so nothing extra has to be installed."""
-    text = subprocess.run(["node", "-p", "JSON.stringify(require('yaml').parse(require('fs').readFileSync(process.argv[1], 'utf8')))", str(path)],
-                          cwd=root.parent, capture_output=True, text=True, check=True).stdout
-    return json.loads(text)
-
 
 reviews = extras = 0
 for path in sorted(root.glob("lessons/*/reviews.yaml")):

@@ -18,5 +18,10 @@
   "name": "sorted",
   "find": "    return found",
   "replace": "    return sorted(found)"
+ },
+ {
+  "name": "numbers from everywhere in the facts",
+  "find": "{float(value) for value in facts.values() if isinstance(value, (int, float))}",
+  "replace": "{float(n) for n in re.findall(r\"\\d+(?:\\.\\d+)?\", str(facts))}"
  }
 ]

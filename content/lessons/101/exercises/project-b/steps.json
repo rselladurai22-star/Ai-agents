@@ -1,0 +1,57 @@
+[
+ {
+  "step": 2,
+  "find": "def decide(",
+  "replace": "def later_decide("
+ },
+ {
+  "step": 3,
+  "find": "    return {\"action\": \"repair\" if value >= line else \"run\", \"by\": \"model\"",
+  "replace": "    return None and {\"action\": \"repair\" if value >= line else \"run\", \"by\": \"model\""
+ },
+ {
+  "step": 4,
+  "find": "if not known(reading.get(name)):",
+  "replace": "if False:"
+ },
+ {
+  "step": 4,
+  "find": "if abs(value - line) < margin - 1e-9:",
+  "replace": "if False:"
+ },
+ {
+  "step": 5,
+  "find": ", \"why\": f\"{name} is {value}, and the limit is {limit}\"",
+  "replace": ""
+ },
+ {
+  "step": 5,
+  "find": ", \"why\": f\"no value for {name}\"",
+  "replace": ""
+ },
+ {
+  "step": 5,
+  "find": ", \"why\": f\"{name} is {value}, close to the line at {line}\"",
+  "replace": ""
+ },
+ {
+  "step": 5,
+  "find": ", \"why\": f\"{name} is {value}, and the line is {line}\"",
+  "replace": ""
+ },
+ {
+  "step": 6,
+  "find": "def report(",
+  "replace": "def later_report("
+ },
+ {
+  "step": 7,
+  "find": "def cost(",
+  "replace": "def later_cost("
+ },
+ {
+  "step": 7,
+  "find": "def best_margin(",
+  "replace": "def later_best_margin("
+ }
+]

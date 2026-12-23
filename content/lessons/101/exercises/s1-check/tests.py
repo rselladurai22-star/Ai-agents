@@ -12,6 +12,11 @@ def test_four():
     assert m.can_win(4) is False, "Whatever you take, the other player can take the rest."
 
 
+def test_none_left():
+    """With no stones left, the player to move has lost"""
+    assert m.can_win(0) is False, "The other player has just taken the last stone."
+
+
 def test_five():
     """With 5, 6 or 7 stones, it leaves 4 for the other player"""
     got = [m.best_move(n) for n in (5, 6, 7)]

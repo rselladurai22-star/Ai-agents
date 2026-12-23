@@ -6,10 +6,11 @@ import { getProgress, getSkills, answerExam, examNow, record, saveAttempt, start
 import { SetupError, runTests } from "@/lib/runner";
 import { WEIGHTS, finish as total, grade } from "@/lib/scoring";
 import { type OpenExam, examDraft, examStage, leftOut, resultId, submission } from "@/lib/stored";
-import { connected, hasDevices, outOfDate, syncNow, useSyncStatus } from "@/lib/sync";
+import { connected, hasDevices, outOfDate, syncAgain, syncNow, useSyncStatus } from "@/lib/sync";
 import type { Lesson, TestResult } from "@/lib/types";
-import { type LessonOutline, goOnTo, lessonName, practiseAfter } from "@/lib/status";
+import { type LessonOutline, lessonName, practiseAfter } from "@/lib/status";
 import { CodeStep } from "./CodeStep";
+import { GoOn } from "./GoOn";
 import { LessonAdvice } from "./AdviceList";
 import { Html } from "./Html";
 import { Options, RubricMarks } from "./Steps";
@@ -20,7 +21,7 @@ const PARTS = [
 ] as const;
 const STAGES = { marks: "waiting for your marks", over: "over. Open it to submit what you have and to see your result", running: "still open, and its clock is running" };
 
-export function Evaluation({ lesson, outline, evaluation, base, nextLesson, lengths }: { /** The length of each lesson's evaluation. */ lengths: Record<number, number>; /** The number of the lesson after this one, if it is ready. */ nextLesson?: number; lesson: number; outline: LessonOutline; evaluation: Lesson["evaluation"]; base: string }) {
+export function Evaluation({ lesson, outline, evaluation, base, after, lengths }: { /** The length of each lesson's evaluation. */ lengths: Record<number, number>; /** The lessons after this one that are ready. */ after: LessonOutline[]; lesson: number; outline: LessonOutline; evaluation: Lesson["evaluation"]; base: string }) {
   const p = useProgress();
   // Two can be open when they were started on two devices. Stay with the one on this page, and take the oldest first otherwise.
   const [shown, setShown] = useState("");
@@ -49,6 +50,7 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson, leng
   const [offline, setOffline] = useState<Awaited<ReturnType<typeof connected>>>(null);
   const status = useSyncStatus();
   if (offline && status === "saved") setOffline(null);
+  if (blocked && status === "saved") setBlocked(null);
   /** Without code that is still as it was given: nobody wrote that. */
   const notSubmitted = (e: { lesson: number; startedAt: number }, graded?: number) => {
     const all = leftOut(p!.drafts, e, graded), given = evaluation.versions.flatMap((v) => [v.build.starter, v.debug.starter]);
@@ -129,7 +131,7 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson, leng
     setStarting(true);
     setProblem("");
     setBlocked(null);
-    await syncNow();
+    await syncAgain();
     // Leaving the page while it checks cancels the start.
     if (!here.current) return;
     setStarting(false);
@@ -208,7 +210,7 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson, leng
             {last.cause === false && <p>You didn’t name the right cause of the bug. That is 30% of “Diagnose”. The <Link href={`${base}/debug`}>debug lab</Link> has three more to find.</p>}
             {!!last.missed?.length && <><p>Questions you missed were about:</p><ul>{last.missed.map((m) => <li key={m.topic}>{m.topic}: {link(m.skill)}</li>)}</ul></>}
             {last.failed.length > 0 && <><p>Tests that failed:</p><ul>{last.failed.map((f, i) => <li key={i}>{f}</li>)}</ul></>}
-            {passed && nextLesson !== undefined && <p><Link className="button primary" href={`/lessons/${nextLesson}`}>{goOnTo(nextLesson)}</Link></p>}
+            {passed && <p><GoOn after={after} /></p>}
           </section>
         )}
         {lastExam && <LeftOut {...notSubmitted(lastExam, last?.at)} />}

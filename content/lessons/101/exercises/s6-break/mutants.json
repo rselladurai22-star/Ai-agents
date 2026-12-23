@@ -1,17 +1,17 @@
 [
  {
   "name": "the average decides",
-  "find": " and all(after.get(group, 0) >= share for group, share in before.items())",
+  "find": " and all(group in after and after[group] >= share for group, share in before.items())",
   "replace": ""
  },
  {
   "name": "every group must gain",
-  "find": "after.get(group, 0) >= share",
-  "replace": "after.get(group, 0) > share"
+  "find": "group in after and after[group] >= share",
+  "replace": "group in after and after[group] > share"
  },
  {
   "name": "a missing group is ignored",
-  "find": "after.get(group, 0) >= share",
+  "find": "group in after and after[group] >= share",
   "replace": "after.get(group, 1) >= share"
  },
  {
@@ -23,5 +23,10 @@
   "name": "shares of all messages",
   "find": "share_right(rows) for",
   "replace": "sum(r for _, r in rows) / len(results) for"
+ },
+ {
+  "name": "not tested counts as 0%",
+  "find": "group in after and after[group] >= share",
+  "replace": "after.get(group, 0) >= share"
  }
 ]

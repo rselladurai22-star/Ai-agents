@@ -6,7 +6,7 @@ import { when } from "@/lib/dates";
 import { type DueReview, type SkillOutline, planReviews } from "@/lib/learning";
 import { setMinutes, useProgress, useToday } from "@/lib/progress";
 import { examStage } from "@/lib/stored";
-import { type LessonOutline, currentLesson, lessonName, nextPart, partDone } from "@/lib/status";
+import { type LessonOutline, currentLesson, lessonName, nextPart, partDone, skipped } from "@/lib/status";
 import { AdviceList } from "./AdviceList";
 
 const LENGTHS = [30, 60, 120];
@@ -27,7 +27,7 @@ export function Today({ skills, lessons }: { skills: SkillOutline[]; lessons: Le
   const upcoming = skills.filter((k) => p.reviews[k.id]?.due > today).sort((a, b) => p.reviews[a.id].due.localeCompare(p.reviews[b.id].due));
 
   const lesson = currentLesson(p, lessons);
-  const part = lesson && nextPart(p, lesson);
+  const part = lesson && nextPart(p, lesson), unopened = lesson ? undefined : skipped(p, lessons);
   const done = part && partDone(p, part);
   const left = Math.max(0, p.minutes - reviewMinutes);
 
@@ -86,6 +86,10 @@ export function Today({ skills, lessons }: { skills: SkillOutline[]; lessons: Le
           <h2>{now.length ? "Then " : ""}{p.evals.some((e) => e.lesson === lesson.number) ? (now.length ? "retake" : "Retake") : now.length ? "take" : "Take"} the {lessonName(lesson.number)} evaluation</h2>
           <p>You have done every part of this lesson. The evaluation takes {lesson.evalMinutes} minutes in one sitting.</p>
           <Link className={`button ${busy ? "" : "primary"}`} href={`/lessons/${lesson.number}/evaluation`}>Go to the evaluation</Link>
+        </> : unopened ? <>
+          <h2>You have finished everything that you began</h2>
+          <p>{lessonName(unopened.number)}, “{unopened.title}”, is there as well. It is for people who are new to AI, so you don’t need it for later lessons. It is a good way to fill gaps.</p>
+          <Link className="button" href={`/lessons/${unopened.number}`}>Look at {lessonName(unopened.number)}</Link>
         </> : <>
           <h2>You have finished every lesson that is ready</h2>
           <p>Reviews will keep coming back, further apart each time, to check that it lasts.</p>

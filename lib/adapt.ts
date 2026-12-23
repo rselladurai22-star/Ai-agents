@@ -38,6 +38,13 @@ export function weakestOf(l: Learning, list: SkillOutline[]): SkillOutline | und
   return first && strength(l, first) < (second ? strength(l, second) : 1) ? first : undefined;
 }
 
+/** The idea to practise when a project is stuck: the weakest that this project uses, or else the first. */
+export function projectIdea(l: Learning, skills: SkillOutline[], project: string): { idea: SkillOutline; weakest: boolean } {
+  const used = skills.filter((k) => k.steps.some((s) => s.key === project));
+  const weakest = weakestOf(l, used.filter((k) => k.steps.some((s) => l.steps[s.key]?.done)));
+  return { idea: weakest ?? used[0], weakest: !!weakest };
+}
+
 /** Where in the events a skill was missed for the second time, or -1. */
 function missedTwice(l: Learning, skill: SkillOutline) {
   const again = skill.extra.again.filter((k) => l.steps[k]?.done && !l.steps[k].ok);

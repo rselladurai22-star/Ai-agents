@@ -17,8 +17,8 @@ A website that takes a working software developer from no AI experience to being
 | Learner | Developer who knows Git, APIs, SQL and testing | Basic programming is skipped |
 | Exercise language | Python | Most AI tooling and examples use it |
 | First users | You, then a small pilot group | Prove that people learn before scaling |
-| Depth | About 10 hours per lesson and 30 per stage finish, roughly 680 hours in total | Deep, practical lessons with several projects each |
-| Pace | About 62 weeks at 11 hours a week, or 34 weeks at 20 | Planning estimate; the diagnostic can shorten it. The earlier 28 weeks no longer fits this depth |
+| Depth | About 10 hours per lesson and 30 per stage finish, roughly 680 hours in total. The foundation track is extra: F1 takes 10 hours, and the length of F2 to F18 isn't agreed yet | Deep, practical lessons with several projects each |
+| Pace | About 62 weeks at 11 hours a week, or 34 weeks at 20, without the foundation track | Planning estimate; the diagnostic can shorten it. The earlier 28 weeks no longer fits this depth |
 | Frameworks | Direct APIs first, frameworks from Stage 4 | You can debug a framework once you know what it hides |
 
 ## 3. Curriculum

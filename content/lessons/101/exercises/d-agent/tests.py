@@ -26,6 +26,12 @@ def test_failed():
     assert got["booked"] is False and CLAIM not in got["message"] and len(got["message"]) > 10, f"Say honestly that there is no table. Got: {got}"
 
 
+def test_fully_booked():
+    """An error with the word "booked" in it is still an error"""
+    got = _get(_book("error: fully booked"))
+    assert got["booked"] is False, f"Got: {got}"
+
+
 def test_never_tried():
     """An agent that never tried to book hasn't booked"""
     for history in ([], [LOOK]):
@@ -37,6 +43,12 @@ def test_second_try():
     """A failure before the success doesn't matter"""
     got = _get(_book("error: not enough seats"), _book("booked", 20))
     assert got["booked"] is True, f"The second try worked. Got: {got}"
+
+
+def test_failure_after():
+    """A failure after the success doesn't undo it"""
+    got = _get(_book("booked"), _book("error: not enough seats", 20))
+    assert got["booked"] is True, f"The table at 19:00 is booked. Got: {got}"
 
 
 def test_seats_only():

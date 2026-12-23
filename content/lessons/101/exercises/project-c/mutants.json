@@ -11,13 +11,13 @@
  },
  {
   "name": "missing values are learned from",
-  "find": " if complete(reading)]",
-  "replace": "]\n    history = [({k: v or 0 for k, v in r.items()}, b) for r, b in history]"
+  "find": " if all(known(reading.get(name)) for name in LIMITS)]",
+  "replace": "]\n    history = [({k: r.get(k) or 0 for k in LIMITS}, b) for r, b in history]"
  },
  {
   "name": "only the first measurement",
-  "find": "for name in history[0][0]:",
-  "replace": "for name in list(history[0][0])[:1]:"
+  "find": "    for name in LIMITS:\n        for line",
+  "replace": "    for name in list(LIMITS)[:1]:\n        for line"
  },
  {
   "name": "missing means zero",
@@ -78,5 +78,20 @@
   "name": "the dearest margin",
   "find": "return min(sorted",
   "replace": "return max(sorted"
+ },
+ {
+  "name": "the last of equally good lines",
+  "find": "wrong < best[0]",
+  "replace": "wrong <= best[0]"
+ },
+ {
+  "name": "a repair is paid for whenever a person looks",
+  "find": "(prices[\"repair\"] if broke else 0)",
+  "replace": "prices[\"repair\"]"
+ },
+ {
+  "name": "nan counts as a number",
+  "find": " and not math.isnan(value)",
+  "replace": ""
  }
 ]

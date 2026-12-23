@@ -15,7 +15,7 @@ def test_pool():
 
 def test_simple():
     """The short rules still work"""
-    assert m.reply("I want to cancel") == m.RULES[0][1] and "6 to 22" in (m.reply("When are you open?") or ""), "A message with only 'cancel' or only 'open' must get the general answer."
+    assert "Account page" in (m.reply("I want to cancel") or "") and "6 to 22" in (m.reply("When are you open?") or ""), "A message with only 'cancel' or only 'open' must get the general answer."
 
 
 def test_any_order():

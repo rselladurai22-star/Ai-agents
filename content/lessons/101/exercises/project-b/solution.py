@@ -1,17 +1,20 @@
+import math
+
 from pumps import LIMITS, PRACTICE, UNSEEN
 
 PRICES = {"breakdown": 900, "repair": 150, "person": 20}  # euros
 
 
-def complete(reading):
-    return all(isinstance(value, (int, float)) for value in reading.values())
+def known(value):
+    """A real number. Some sensors send nan, which means "not a number"."""
+    return isinstance(value, (int, float)) and not math.isnan(value)
 
 
 def learn(history):
     """The measurement and the line with the fewest mistakes."""
-    history = [(reading, broke) for reading, broke in history if complete(reading)]
+    history = [(reading, broke) for reading, broke in history if all(known(reading.get(name)) for name in LIMITS)]
     best = None
-    for name in history[0][0]:
+    for name in LIMITS:
         for line in sorted(reading[name] for reading, _ in history):
             wrong = sum((reading[name] >= line) != broke for reading, broke in history)
             if best is None or wrong < best[0]:
@@ -23,11 +26,11 @@ def decide(model, reading, margin=0.5, limits=LIMITS):
     # 1. The safety limits come first, whatever the model thinks and whatever else is missing.
     for name, limit in limits.items():
         value = reading.get(name)
-        if isinstance(value, (int, float)) and value > limit:
+        if known(value) and value > limit:
             return {"action": "stop", "by": "rule", "why": f"{name} is {value}, and the limit is {limit}"}
     # 2. Without all the values, nobody should guess.
     for name in limits:
-        if not isinstance(reading.get(name), (int, float)):
+        if not known(reading.get(name)):
             return {"action": "ask", "by": "person", "why": f"no value for {name}"}
     # 3. The model, unless it is a close call.
     name, line = model["name"], model["line"]

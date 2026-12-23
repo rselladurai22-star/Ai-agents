@@ -1,9 +1,9 @@
 // Which lesson Today carries on with. The rules are in lib/status.ts.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { getOutlines, getSkills, getStages, lessonAfter } from "../lib/course.ts";
+import { getOutlines, getSkills, getStages, lessonsAfter } from "../lib/course.ts";
 import { type LearningEvent, type NewEvent, replay } from "../lib/learning.ts";
-import { courseOrder, currentLesson, lessonName, lessonStatus, practiseAfter } from "../lib/status.ts";
+import { courseOrder, currentLesson, lessonName, lessonStatus, nextUnfinished, practiseAfter, skipped } from "../lib/status.ts";
 import type { EvalScore } from "../lib/types.ts";
 
 const lessons = getOutlines(), skills = getSkills();
@@ -17,7 +17,7 @@ test("someone new begins with F1", () => assert.equal(current(state()), 101));
 test("the order of the course: the foundation track, the short tour, then Lesson 1", () => {
   assert.deepEqual([1, 0, 102, 101, 2].sort(courseOrder), [101, 102, 0, 1, 2]);
   assert.deepEqual(lessons.map((l) => l.number), [101, 0, 1]);
-  assert.deepEqual([101, 0, 1].map(lessonAfter), [0, 1, undefined]);
+  assert.deepEqual([101, 0, 1].map((n) => lessonsAfter(n).map((l) => l.number)), [[0, 1], [1], []]);
   assert.deepEqual([101, 118, 0, 1].map(lessonName), ["F1", "F18", "Short tour", "Lesson 1"]);
 });
 test("the course list and the lesson folders agree", () => {
@@ -60,6 +60,14 @@ test("after a finished lesson, the next one", () => {
 test("untouched foundation lessons aren't suggested to someone who began later", () => {
   assert.equal(current(state(...all(1))), undefined);
   assert.equal(current(state(step("0:s1-p"), ...all(1))), 0);
+});
+test("the button after a finished lesson leads to the next one with work left", () => {
+  const next = (from: number, ...done: number[]) => nextUnfinished(state(...done.flatMap(all)), lessonsAfter(from))?.number;
+  assert.deepEqual([next(101, 101), next(101, 0, 101), next(101, 0, 1, 101), next(0, 0), next(1, 1)], [0, 1, undefined, 1, undefined]);
+});
+test("a lesson that was skipped is named once everything else is finished", () => {
+  const left = (...done: number[]) => skipped(state(...done.flatMap(all)), lessons)?.number;
+  assert.deepEqual([left(1), left(0, 1), left(101, 1), left(101, 0, 1)], [101, 101, 0, undefined]);
 });
 test("an evaluation, one that is open, or saved code is a start as well", () => {
   assert.equal(current(state(score(1, false))), 1);

@@ -74,7 +74,7 @@ test("F1: the demos and the Python files use the same examples", () => {
 
 test("F1 rules: the messages in the text", () => {
   const of = f1.firstRule;
-  assert.deepEqual([of("How much is it?"), of("Is it expensive?"), of("I don't want to cancel, just to pause"), of("which?"), of(""), of("HELLO")], [1, -1, 2, -1, -1, 3]);
+  assert.deepEqual([of("How much is it?"), of("Is it expensive?"), of("I don't want to cancel, just to pause"), of("which?"), of(""), of("HELLO"), of("I don’t have much time")], [1, -1, 2, -1, -1, 3, 1]);
 });
 
 test("F1 line: 4 mistakes at 7 and at 3, and 1 at the line that is learned", () => {
@@ -119,6 +119,9 @@ print(json.dumps([[h["action"], h["input"], h["result"]] for h in history] + [["
       assert.ok(shown[i].step.includes(`${input.hour}:00`));
     });
   }
+  // Exactly as many free seats as people is enough.
+  assert.deepEqual(f1.agent({ 19: 4, 20: 0, 21: 0 }).map((s) => s.result), ["4", "booked", "sent"]);
+  assert.equal(f1.workflow({ 19: 4 })[1].result, "booked");
   assert.deepEqual(f1.workflow(f1.EVENINGS[1].free).map((s) => s.result), ["2", "error: not enough seats", "sent"]);
 });
 

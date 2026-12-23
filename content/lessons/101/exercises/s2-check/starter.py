@@ -1,4 +1,4 @@
-# Each example: some measurements of a parcel of peaches, and whether they were sold in time.
+# Each example: some measurements of a box of peaches, and whether they were sold in time.
 PEACHES = [
     ({"weight": 180, "days": 1, "sugar": 9}, False),
     ({"weight": 150, "days": 2, "sugar": 13}, True),

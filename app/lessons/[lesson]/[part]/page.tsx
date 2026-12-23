@@ -3,11 +3,13 @@ import { notFound } from "next/navigation";
 import { Evaluation } from "@/components/Evaluation";
 import { LessonAdvice } from "@/components/AdviceList";
 import { PartView } from "@/components/PartView";
-import { getLesson, getLessons, lessonAfter } from "@/lib/course";
+import { getLesson, getLessons, lessonsAfter } from "@/lib/course";
 import { lessonOutline } from "@/lib/outline";
 import { lessonName } from "@/lib/status";
 
 type Props = { params: Promise<{ lesson: string; part: string }> };
+/** Every page is built beforehand. Other addresses are "not found", and nothing is stored for them. */
+export const dynamicParams = false;
 export const generateStaticParams = () =>
   getLessons().flatMap((l) => [...l.parts.map((p) => p.slug), ...l.extra.map((x) => x.slug), "evaluation"].map((part) => ({ lesson: String(l.number), part })));
 export async function generateMetadata({ params }: Props) {
@@ -23,7 +25,7 @@ export default async function PartPage({ params }: Props) {
   if (!lesson) notFound();
   const base = `/lessons/${number}`;
   const which = <p className="which">{lessonName(lesson.number)}: {lesson.title}</p>;
-  if (slug === "evaluation") return <>{which}<h1>Lesson evaluation</h1><Evaluation key={lesson.number} lesson={lesson.number} outline={lessonOutline(lesson)} evaluation={lesson.evaluation} base={base} nextLesson={lessonAfter(lesson.number)} lengths={Object.fromEntries(getLessons().map((l) => [l.number, l.evaluation.minutes]))} /></>;
+  if (slug === "evaluation") return <>{which}<h1>Lesson evaluation</h1><Evaluation key={lesson.number} lesson={lesson.number} outline={lessonOutline(lesson)} evaluation={lesson.evaluation} base={base} after={lessonsAfter(lesson.number)} lengths={Object.fromEntries(getLessons().map((l) => [l.number, l.evaluation.minutes]))} /></>;
   const extra = lesson.extra.find((x) => x.slug === slug);
   if (extra) return (
     <>

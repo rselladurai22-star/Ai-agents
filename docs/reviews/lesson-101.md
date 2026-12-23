@@ -1,0 +1,543 @@
+# F1 review: Understanding AI
+
+**Verdict: FAIL.** 2026-12-23, after rounds 1 to 3, on commit 3a85081. Open: 0 critical, 5 major and 33 minor defects. Fixing and a retest (round 4) follow. F1 is lesson 101 in the code.
+
+## Summary
+
+- **What fails:** a learner who asks for small steps in Project B or C gets stuck at step 2 (QA-R3-1). The tests of the evaluation and of all three projects accept wrong programs (QA-1, QA-4). One answer key in the extra practice isn't generally true (BA-1). One task refuses a right solution (QA-11).
+- **What works:** all 66 steps of F1 can be completed, the evaluation can be passed, and reviews are due the next day. The content adds up to 625 minutes, about the 10 hours that were agreed. Nobody has timed a beginner.
+- **Existing learners keep their work.** In every case that was tried, all results were stored and shown. The new order works, but Today and one button don't fit people who had finished later lessons (PO-1, PO-R3-2).
+- **The six fixes in commit 03e579c:** no new fault. Together the reviewers read all of them, ran their checks, and undid five of the fixes in a copy to see checks fail.
+- **Pattern in the minor defects:** some reference solutions and hints contradict their own task (AR-5 to AR-10).
+
+### The open question about evaluationsOnTwoDevices
+
+**It is a weakness of the check and not lost work.** A sync that fails, one that takes 17 seconds, and one that arrives just before the click each give the reported picture: no "already open" text and no Submit button. In all three, "Go on with the other evaluation" appears and works. A busy machine makes the first two more likely. The unchanged journey passed four times out of four when I ran it four times at once beside Firefox, at a load of 5.
+
+What happened in the failed run can't be proven, because its page text wasn't kept. The search found two small faults in the site: AR-1 (a second evaluation can start, but then Submit is there, so it doesn't explain the report) and AR-2 (an old message stays).
+
+### How the lead checked
+
+I reproduced every major finding and every new one, and read the source behind the rest. I used my own scripts, the site on port 4105 with a new database, and copies outside the repository. I also ran the five browser journeys that QA hadn't run, the unit tests (133 of 133) and the Firefox check (59 of 59).
+
+For QA-15 and the part of QA-16 that needs changed code, I searched the checks and relied on the reviewers' runs in changed copies.
+
+## Defects
+
+"Also" names the findings that were merged.
+
+### Major (5)
+
+#### QA-R3-1: In Projects B and C, small step 2 can't be finished by following it
+
+**Severity:** major. **Status:** open.
+
+- **Where:** content/lessons/101/projects.yaml (milestones of project-b and project-c); content/lessons/101/exercises/project-b/tests.py and project-c/tests.py (`_decide`, `test_limit`)
+- **Steps:** Project B, "I don't know where to begin". Write `learn`, then `decide` "with only the limits", as step 2 says. Press Check.
+- **Expected:** "A step is done when its tests pass." Step 2 is marked Done and step 3 opens.
+- **Actual:** Step 2 stays open: "decide must return action, by and why. Got: None". Without a `why`, steps 2, 3 and 4 fail too, although the reason is the subject of step 5. Project C fails in the same way.
+- **Cause:** `test_limit` also tests a reading exactly at the limit, which needs a later step. One strict helper asks for all three keys everywhere.
+- **Proposed fix:** Move the case "exactly at the limit" to a test of step 3. Ask for `why` only in `test_why`. Add a check that a solution built up to step n passes the tests of steps 1 to n.
+
+#### QA-1: A report that ignores the true answers gets 100% for Build in the evaluation, versions A and B
+
+**Severity:** major. **Status:** open.
+
+- **Where:** content/lessons/101/exercises/eval-a-build/tests.py and eval-b-build/tests.py (`test_report`)
+- **Steps:** Submit the reference solution with one change in `report`: every example counts as truly good (`"keep"`) or safe (`"safe"`).
+- **Expected:** `right` is the share of correct decisions, so a report that never looks at the truth fails.
+- **Actual:** All 7 tests pass in both versions. In the browser, version A showed "Build 40% 100% Nothing needed".
+- **Cause:** On the only example set, the right and the wrong report both give 2/3.
+- **Proposed fix:** Use examples where the two results differ, in both versions, and add the mistake to mutants.json.
+
+#### QA-4: Projects A, B and C pass without some of what they ask for
+
+**Severity:** major. **Status:** open.
+
+- **Where:** content/lessons/101/exercises/project-a, project-b and project-c (tests.py, mutants.json)
+- **Steps:** B and C: let the last of equally good lines win (`<=`), and always add the repair when a person is asked. A, one at a time: `score` ignores which topic it was, `draft` ignores `tries`, `handle` ignores `rules`.
+- **Expected:** These versions fail. The tie rule and "add a repair if it really would have broken down" are written requirements. The three points of A are in its starter.
+- **Actual:** B and C: 13 of 13 tests pass, also with both faults together (seen in the browser for B). A: 12 of 12 each time.
+- **Cause:** No test has a tie, a healthy machine that goes to a person, a wrong topic, or other rules or tries.
+- **Proposed fix:** Add one test for each, and the same mistakes to mutants.json.
+
+#### BA-1: The answer key of again-layers-2 isn't generally true
+
+**Severity:** major. **Status:** open.
+
+- **Where:** content/lessons/101/extra.yaml, again-layers-2
+- **Steps:** Read the question about judge 2, who always raises the same card. Train one neuron whose second input is always 1.
+- **Expected:** The marked answer is always true, and the others are false.
+- **Actual:** The key says that the head of the jury pays less attention to judge 2. In my runs from 0.3, the weight went to 4.0, 2.15, 0.15, 0.0, -1.85 or -4.0, depending on the wanted values. The option marked wrong, "more and more importance", can happen.
+- **Cause:** "Carries no information" was taken to mean "gets a small weight". A constant input acts like a bias.
+- **Proposed fix:** Ask what the head of the jury can learn about a cake from this card: nothing, because it is the same for every cake. Correct the explanation. Keep the id and the option positions.
+
+#### QA-11: s1-break refuses a right solution, with a message that isn't true
+
+**Severity:** major. **Status:** open.
+
+- **Where:** content/lessons/101/exercises/s1-break/tests.py (`test_simple`)
+- **Steps:** Repair `reply`, and also move the two more exact rules to the top of `RULES`. Press Check.
+- **Expected:** Every message gets the right answer, so it passes.
+- **Actual:** 5 of 6 tests pass: "A message with only 'cancel' or only 'open' must get the general answer." It did get the general answer.
+- **Cause:** The test takes the expected text from the learner's own list by position: `m.RULES[0][1]`.
+- **Proposed fix:** Compare with a text written in the test, and add this version to accepted.json.
+
+### Minor (33)
+
+#### AR-1: Starting an evaluation can miss one that another device has just saved (also BA-2, PO-2, QA-5)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** components/Evaluation.tsx, `start()`; lib/sync.ts, `syncNow()` and `connected()`
+- **Steps:** Sign in on two devices. While a sync of A has been answered by the server but hasn't arrived, start the evaluation on B. Then press Start on A.
+- **Expected:** A carries on with B's evaluation and says that it was already open.
+- **Actual:** A opens a second evaluation. Both devices say "You started this evaluation twice", and two clocks run. No answers are lost.
+- **Cause:** `start()` joins a sync that is already running. `connected()` waits for it and asks again, for exactly this reason. Older than F1.
+- **Proposed fix:** Wait for the running sync and then make a new one, as `connected()` does. Add a browser check that holds back one answer.
+
+#### AR-2: The evaluation page keeps saying that the database can't be reached after it is connected again
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** components/Evaluation.tsx, `blocked`
+- **Steps:** A shows its result. B starts the other version. A presses Start while one sync request fails or takes 17 seconds. Wait.
+- **Expected:** The message goes away when saving works again.
+- **Actual:** 36 seconds later the page says both "The database can't be reached" and "Your other evaluation is still open", while the header no longer says "not synced".
+- **Cause:** `blocked` is set once and cleared only by the next Start.
+- **Proposed fix:** Clear it when the status becomes `saved`, as is done for `offline`.
+
+#### AR-3: The browser check evaluationsOnTwoDevices fails on a slow or failed request (the open question) (also QA-6)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** scripts/check-browser.mjs, near line 673
+- **Steps:** Repeat the steps of the journey, and let A's sync fail, take 17 seconds, or bring B's evaluation just before the click.
+- **Expected:** The check passes, or says what happened.
+- **Actual:** All three give the reported picture: no "already open" text and no Submit button for 36 seconds. "Go on with the other evaluation" is there and works.
+- **Cause:** The check waits 8 seconds, but a request may take 15 and is repeated after 20. The check knows only one of the possible pages.
+- **Proposed fix:** Wait longer than a request may take, accept "Go on with the other evaluation" as a right way, and print the page when it fails.
+
+#### PO-1: Today says that every lesson is finished to learners who haven't opened F1 (also BA-3, AR-11)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** components/Today.tsx, last branch; lib/status.ts, `currentLesson()`
+- **Steps:** Open /today with finished work for Lesson 1, or for the short tour and Lesson 1.
+- **Expected:** A true sentence, and a way to F1. Not sending these learners back is intended.
+- **Actual:** "You have finished every lesson that is ready". Progress says "F1: Understanding AI. Not started."
+- **Cause:** "Nothing to suggest" is read as "everything is finished".
+- **Proposed fix:** If an untouched lesson remains, name it as new and optional, with a link. Test both cases.
+
+#### PO-R3-2: After F1, the main button sends existing learners to the short tour that they have finished
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** components/Overview.tsx, components/Evaluation.tsx, lib/course.ts `lessonAfter`
+- **Steps:** Load finished work for the short tour and F1, and then also Lesson 1. Open /lessons/101 and its evaluation.
+- **Expected:** The next lesson that isn't finished, or Today if there is none.
+- **Actual:** "Go on to the short tour" in all four cases. Today correctly suggests Lesson 1 to the first learner.
+- **Cause:** The target depends only on the order of the course.
+- **Proposed fix:** Choose the first later lesson that isn't finished, or else "Back to Today". Add a test.
+
+#### AR-R3-1: The help in Projects B and C can send a learner to a skill that the project doesn't use (also QA-R3-2)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** components/ProjectHelp.tsx
+- **Steps:** Answer the check questions of Sections 1, 2 and 6 correctly and those of Section 3 wrongly. Fail Project B three times and read the help.
+- **Expected:** One of the ideas that the project lists: rules, examples or choosing.
+- **Actual:** "Opens extra practice on 'What layers add', your weakest skill here." Pump watch has no network.
+- **Cause:** It looks at all the skills of the lesson.
+- **Proposed fix:** Use only the skills of the project, also for the first suggestion. Add a test.
+
+#### AR-5: s6-break: the reference solution releases a model for a group that was never tested (also QA-2)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/101/exercises/s6-break/solution.py and tests.py; hint 3 in content/lessons/101/6-choosing.yaml
+- **Steps:** Call `release` with a group that had 0 of 3 before and is missing from the new test.
+- **Expected:** False: "A group that is missing from the new test can't be called safe."
+- **Actual:** True.
+- **Cause:** `after.get(group, 0)` treats "not tested" as 0%, and 0 isn't worse than 0.
+- **Proposed fix:** Check that the group is in `after`. Correct the hint and add a test.
+
+#### AR-6: d-agent: the reference solution says that nothing was booked although a table is booked (also QA-3)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/101/exercises/d-agent/solution.py; hint 3 in content/lessons/101/debug.yaml
+- **Steps:** Call `summarise` with a booking that succeeded, followed by one that failed.
+- **Expected:** `booked` is True: "If a booking really succeeded".
+- **Actual:** `booked` is False, with "I couldn't book a table".
+- **Cause:** It looks only at the last booking.
+- **Proposed fix:** Look for any successful booking, in the solution and in the hint. Add a test.
+
+#### AR-7: s5-check accepts a guard that buys after the answer "no"
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/101/exercises/s5-check/accepted.json and tests.py
+- **Steps:** Use the version in accepted.json (`if not ask(...)`), with an `ask` that returns the text "no".
+- **Expected:** Nothing is bought: "Only if the answer is `True` does the tool run."
+- **Actual:** The tool runs, and all 8 tests pass.
+- **Cause:** accepted.json lists it as right, against the task.
+- **Proposed fix:** Move it to mutants.json and test the answer "no".
+
+#### AR-8: Projects B and C: the reference solution crashes on a reading that lacks a measurement (also BA-7, QA-13)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/101/exercises/project-b/solution.py and project-c/solution.py, `complete()` and `learn()`
+- **Steps:** Give `learn` a later reading without the second measurement, or a first reading without the first one.
+- **Expected:** "Readings with a missing value are left out." The test for `decide` treats an absent key as missing.
+- **Actual:** KeyError ('heat' in B, 'power' in C). In the second case, the first measurement is never considered.
+- **Cause:** `complete()` checks only the values that are there.
+- **Proposed fix:** Check for every measurement, and add a test with an absent key.
+
+#### AR-9: Projects B and C: a machine whose sensor sends NaN is left to run
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/101/exercises/project-b/solution.py and project-c/solution.py, `decide()`
+- **Steps:** Call `decide` with NaN as a measurement.
+- **Expected:** `ask`, by a person: the value "isn't a number".
+- **Actual:** `run`, by the model: "shaking is nan, and the line is 5.2".
+- **Cause:** NaN is a float in Python, and every comparison with it is False.
+- **Proposed fix:** Use `math.isfinite`, or say in the task that NaN doesn't occur.
+
+#### AR-10: x-agents: a budget that is spent exactly is refused because of rounding (also QA-12)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/101/exercises/x-agents/solution.py
+- **Steps:** Three steps at 0.1 each, with a budget of 0.3.
+- **Expected:** All three run.
+- **Actual:** It stops after two, with `done` False and 0.2 spent.
+- **Cause:** There is no tolerance. r-agents-1 and p-watch in this lesson allow for rounding.
+- **Proposed fix:** Add the same tolerance, a sentence in the task and a test.
+
+#### QA-7: s5-break accepts a bare "error" and a run that is "done" at its limit
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/101/exercises/s5-break/tests.py
+- **Steps:** Return just "error" for every exception. Separately, return `done: True` when `max_steps` is reached.
+- **Expected:** Both fail: the text must say what kind of error it was, and a run that was stopped isn't done.
+- **Actual:** 7 of 7 tests pass each time.
+- **Cause:** The tests look only for the word, and `test_limit` doesn't look at `done`.
+- **Proposed fix:** Check both, and add both mistakes to mutants.json.
+
+#### QA-8: s1-check doesn't test `can_win(0)`
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/101/exercises/s1-check/tests.py
+- **Steps:** Write `can_win` with `if stones <= 3: return True`, and a `best_move` that takes 1 to 3 stones directly.
+- **Expected:** It fails, because the task says that 0 stones is False.
+- **Actual:** 6 of 6 tests pass.
+- **Cause:** No test calls `can_win(0)`.
+- **Proposed fix:** Add that test and the mistake.
+
+#### QA-9: s4-check accepts numbers from text facts and from the names of facts
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/101/exercises/s4-check/tests.py
+- **Steps:** Collect the known numbers from `str(facts)`.
+- **Expected:** It fails: facts that are texts "don't count".
+- **Actual:** 7 of 7 tests pass.
+- **Cause:** No fact in the tests has such a number.
+- **Proposed fix:** Add a fact such as "Trail 300" and a text with 300.
+
+#### QA-10: Four practice tasks accept wrong solutions
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/101/exercises/p-which, p-nearest, p-watch and d-agent (tests.py)
+- **Steps:** p-which: look only whether a fact is present. p-nearest: break ties by the alphabet. p-watch: handle only 1 or 2 weeks in a row. d-agent: accept any result that contains "booked".
+- **Expected:** All four fail.
+- **Actual:** All tests pass (8, 6, 8 and 5).
+- **Cause:** There is no fact with the value False, no tie that the alphabet gets wrong, no run of 3, and no "error: fully booked".
+- **Proposed fix:** Add one test for each.
+
+#### BA-4: "Three strengths that no other kind of AI has" contradicts the lesson itself
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/101/1-rules.yaml, "What rules are good at, and where they end"
+- **Steps:** Compare the sentence with Sections 1 to 3.
+- **Expected:** A claim that holds for the models in this lesson.
+- **Actual:** The learned mango model is one number: it can be read and always gives the same answer. The right answer of s3-q2 is "A simple model whose rules can be read". Deep Blue needed special chips.
+- **Cause:** The sentence compares rules with large networks but says "no other kind".
+- **Proposed fix:** Write "Rules have three strengths", and say that simple trained models share the first two.
+
+#### BA-6: The player "that can't be beaten" loses from 4, 8 and 12 stones
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/101/1-rules.yaml, s1-check and "Rules that beat a champion"
+- **Steps:** Run the reference solution for 1 to 13 stones.
+- **Expected:** The promise matches the program.
+- **Actual:** `can_win` is False for 4, 8 and 12. The task admits it two lines later.
+- **Cause:** The condition is missing.
+- **Proposed fix:** Write "a player that never misses a win".
+
+#### PO-4: The lesson contradicts itself on how its AI words fit together (also BA-R3-2, PO-R3-1)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/101/1-rules.yaml (lines 28 and 43), 4-new-things.yaml (line 164), content/lessons/101/exercises/p-which/starter.py
+- **Steps:** Read the three places, then the brief and tests of p-which.
+- **Expected:** Deep learning lies inside machine learning, and that inside AI. Generative AI is a use of machine learning, today nearly always deep. An agent is a way to use AI.
+- **Actual:** Section 1: "each of the first three contains the next", so deep learning would contain generative AI. Section 4: the four words "lie one inside the other". The starter goes "from the widest to the narrowest" and ends with agent. The tests expect generative AI without deep learning, and an agent that never learned.
+- **Cause:** Three nested words were extended to four and five.
+- **Proposed fix:** Section 1: "each of the first two contains the next", with a new title. Section 4: "nearly all generative AI is deep learning today; your picture maker is an exception". Starter: "in this order".
+
+#### BA-R3-1: "Errors stay in one step" in a workflow is contradicted by the lesson's own demo
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/101/5-agents.yaml, "What you gain, and what you pay"
+- **Steps:** Compare the last row of the table with the demo on the same page, evening "19:00 is full".
+- **Expected:** The comparison holds.
+- **Actual:** The workflow's booking fails, and it still sends "Your table is booked for 19:00." The 60% for ten steps also holds for a fixed chain of ten.
+- **Cause:** Who chooses the steps was mixed up with whether they build on each other.
+- **Proposed fix:** Say that errors can be passed on in both: in a workflow along a known path, where a check is easy to place, and in an agent along a path that nobody planned.
+
+#### BA-R3-3: Three review questions repeat the lesson, although the page says that the situation is new
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/101/reviews.yaml, choosing-13, choosing-12 and rules-14
+- **Steps:** Compare them with s6-check, s6-p and practice-8.
+- **Expected:** "You haven't seen this situation in the lesson" is true.
+- **Actual:** choosing-13 asks for the order of rules, model and person, which is the lesson's picture and task. choosing-12 repeats the decision of s6-p. The answer of rules-14 is in the explanation of practice-8 (the weakest of the three cases).
+- **Cause:** They were written from the summary of the lesson.
+- **Proposed fix:** Give each a new case. Keep the ids and option positions.
+
+#### BA-R3-4: The picture maker announces a new picture and often shows an old one
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/101/exercises/s4-build/starter.py and solution.py, last lines
+- **Steps:** Run the solution several times.
+- **Expected:** After "of these, new: 6" and "one of them:" comes a new picture.
+- **Actual:** It prints the first drawing. 33% of 3,000 drawings were copies.
+- **Cause:** `drawn[0]` is any drawing.
+- **Proposed fix:** Print the first one for which `is_new` is True.
+
+#### PO-3: s5-check needs Python that the lesson neither teaches nor announces
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/101/lesson.yaml (intro), 5-agents.yaml (s5-check), 1-rules.yaml (s1-check)
+- **Steps:** Work up to the two section checks as a beginner, without hints.
+- **Expected:** They need only what was taught or announced.
+- **Actual:** A function that builds a function, `**inputs` in a `def`, and the trap of the loop variable appear only in hints, and hints count as help. For s1-check, a function that calls itself appears only in a hint, but a loop or `stones % 4` works too.
+- **Cause:** The intro says only "You need some Python".
+- **Proposed fix:** Add a short example before each check, or name both techniques in the intro.
+
+#### PO-5: Three small wording faults
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/101/6-choosing.yaml (s6-q2); components/DemosF1.tsx (Pictures); content/lessons/101/exercises/s2-check/starter.py and solution.py
+- **Steps:** Read the three places. In the demo, draw until exactly one picture is new.
+- **Expected:** Known terms, right grammar, one name for one thing.
+- **Actual:** "Parameters" of a model is never explained. The demo says "1 new that make sense". The brief has a box of peaches, and the code a parcel.
+- **Cause:** Slips.
+- **Proposed fix:** "The number of weights in both models", "1 new that makes sense", and "box" in both places.
+
+#### PO-7: At 320 pixels, two demos lose the comparison that they are there to show
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** app/globals.css, `.pictures` and `.bars`
+- **Steps:** Open Sections 4 and 6 in a window 320 pixels wide.
+- **Expected:** Several pictures in a row, and bars that can be compared.
+- **Actual:** One picture in each row. The longest bar is 22 pixels, and the others are 7.1, 3.9 and 2.5. At 360 pixels it works.
+- **Cause:** Two columns need 221 pixels, and there are 219. The names and amounts don't wrap.
+- **Proposed fix:** Use a smaller minimum width, and give the bar a row of its own on narrow screens.
+
+#### PO-R3-3: read-agents-2 refers to a line that isn't in the program shown
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/101/extra.yaml, read-agents-1 and read-agents-2
+- **Steps:** Read both questions.
+- **Expected:** The program contains the line that is moved.
+- **Actual:** "Someone moves `history = []` into the loop", but the program above has no such line.
+- **Cause:** The program was shortened.
+- **Proposed fix:** Add `history = []` as its first line.
+
+#### QA-R3-3: In high-contrast mode, the 3 by 3 picture and the cost bars are blank
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** app/globals.css, `.cells` and `.bars`
+- **Steps:** Turn on forced colours. In Section 3 press "Left column". Then open the demo in Section 6.
+- **Expected:** Lit cells and bars can be seen.
+- **Actual:** All nine cells have the same colours. The lead found that all four bars are white too. The tables and numbers remain.
+- **Cause:** The state is shown only by a background colour, which this mode replaces.
+- **Proposed fix:** Add a `forced-colors` rule with `Highlight` and `forced-color-adjust: none` for both.
+
+#### QA-14: Projects B and C speak of four prices, but there are three
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/101/projects.yaml, lines 65 and 128
+- **Steps:** Compare the last small step with requirement 5.
+- **Expected:** The same number.
+- **Actual:** "The four prices from the requirements": there are breakdown, repair and person.
+- **Cause:** A slip.
+- **Proposed fix:** Write "three prices".
+
+#### AR-4: Made-up lesson addresses are stored on disk without a limit
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** app/lessons/[lesson]/page.tsx and app/lessons/[lesson]/[part]/page.tsx
+- **Steps:** In a copy of the built site, request /lessons/101/new1 to new100. Open /lessons/0x65, /lessons/0101 and /lessons/101.0.
+- **Expected:** 404, and nothing is stored. A lesson has one address.
+- **Actual:** 100 answers with 404 added 34 MB. The three odd addresses show F1 with status 200.
+- **Cause:** The pages accept every value, and Next stores each result. Older than F1.
+- **Proposed fix:** `export const dynamicParams = false` in both pages, after reading the guide for this version of Next. Then measure again.
+
+#### QA-15: No check looks at the home page's buttons, order or stage numbers
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** scripts/check-browser.mjs; app/page.tsx
+- **Steps:** Search scripts/ and tests/ for the buttons. QA also built a copy whose button led to Lesson 1.
+- **Expected:** A check fails.
+- **Actual:** Nothing mentions them, and QA's checks passed on the broken copy.
+- **Cause:** The home page is only a place to begin.
+- **Proposed fix:** Check both links, the order of the lessons and the stage numbers.
+
+#### QA-16: Some faults in the F1 demos aren't caught
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** tests/demos.test.ts; journey `demos` in scripts/check-browser.mjs; lib/demos-f1.ts
+- **Steps:** In a copy: swap the two kinds of mistake in the line demo, use `<=` for the free seats, or drop the curly apostrophe.
+- **Expected:** Each makes a check fail.
+- **Actual:** None does.
+- **Cause:** The check reads only the total, and no unit test has exactly 4 free seats or a curly apostrophe. The part about `goOnTo` is dropped, because the browser check covers it.
+- **Proposed fix:** Check the whole sentence, and add the two unit cases.
+
+#### BA-8: The plan's hours and weeks leave out the foundation track
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** docs/PLAN.md, section 2, Depth and Pace
+- **Steps:** Add up section 3 at 10 hours a lesson and 30 a stage finish.
+- **Expected:** Matching totals, or a note.
+- **Actual:** It says 680 hours and 62 weeks. That is 670 without the 18 lessons of the track.
+- **Cause:** Section 2 wasn't updated.
+- **Proposed fix:** Say that the track is extra until the length of F2 to F18 is agreed, or update both rows.
+
+#### BA-9: The README describes the browser check as it was before F1 (also AR-12, QA-17)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** README.md, line 74, and "Known limits"
+- **Steps:** Compare with scripts/check-browser.mjs.
+- **Expected:** Three lessons and three learners.
+- **Actual:** "Both lessons" and "Two of the learners". The known limits also name `s1-break`, `s2-break` and `s2-build` without a lesson, and F1 now has tasks with the same names.
+- **Cause:** Not updated.
+- **Proposed fix:** Write "all three lessons" and "Three of the learners", and add "of Lesson 1" to the known limit.
+
+## Findings rejected or changed
+
+| Finding | Decision | Reason |
+|---|---|---|
+| BA-5, Deep Blue used only rules set by people | Rejected | I read the team's own paper (sjeng.org/ftp/deepblue.pdf). It says that "the large majority of the features and weights" were "created/tuned by hand", with two exceptions. The lesson's sentence is a fair simplification, and the answer doesn't depend on it. All four reviewers agree. |
+| PO-6, F1 mentions lessons that don't exist yet | Rejected | Lesson 1 does the same, none of the mentions is a link, and the home page says which lessons are planned. All four reviewers agree. |
+| AR-1 and QA-5, a second evaluation | Major to minor | It needs a sync in flight at the right moment. Nothing is lost, and both pages explain it. |
+| QA-2 and QA-3, reference solutions of s6-break and d-agent | Major to minor | Both need an unusual input, and a learner's right solution passes. |
+| QA-11, s1-break refuses a right solution | Minor to major | By our definition, a refused right answer is major. The message is also untrue, and moving the rules is a natural first try. |
+| BA-1, answer key | Stays major | The answer is true for some wanted values and false for others, and the question is optional. A key that is always false would be critical. |
+| PO-3, unannounced Python | Reduced | s1-check doesn't need a function that calls itself. |
+| QA-16, wording of `goOnTo` | Dropped | The browser check looks for "Go on to". |
+
+## Coverage
+
+The evidence comes from the reviewer named, unless it says "Lead". A FAIL points to defects.
+
+| Area | Reviewer | Status | Evidence |
+|---|---|---|---|
+| Facts and answer keys | Business analyst | FAIL | Read the whole lesson and checked its sums. BA-1, BA-4, BA-6, BA-R3-1, PO-4. AlexNet, Air Canada, Amazon and the AI Act weren't looked up |
+| Requirements traced to evidence | Business analyst | FAIL | All planned parts exist. PO-1, QA-4 |
+| Business logic | Business analyst | FAIL | AR-1, AR-8. First reviews are due the next day, and all 6 skills become Demonstrated |
+| End-to-end | Business analyst | PASS | F1 from start to end in Chromium, and the main path in Firefox |
+| Requirement drift | Business analyst | FAIL | BA-8, BA-9 |
+| Mock data leakage | Business analyst | PASS | The export of a test learner held only their own results. No placeholder text on the pages opened |
+| Data simulation is admitted | Business analyst | PASS | Sections 5 and 6, Project A and the support files say what is made up |
+| Incomplete implementation | Business analyst | PASS | check:content: 130 exercises, 546 deliberate mistakes, 0 problems. All six demos respond |
+| Reviews in new situations | Business analyst | FAIL | BA-R3-3 |
+| Depth and practical value | Product owner | FAIL | PO-3. 625 minutes, by the lesson's own estimates |
+| Wording and clarity | Product owner | FAIL | PO-4, PO-5, PO-R3-3, QA-14, BA-R3-4 |
+| UI | Product owner | PASS | Screenshots of 23 pages at three widths, and of all demos |
+| UX | Product owner | FAIL | PO-1, PO-R3-2, AR-1, AR-2 |
+| Navigation | Product owner | PASS | Next, Back, refresh, deep links and 404 pages work |
+| Responsive | Product owner | FAIL | PO-7, only at 320 pixels. No page scrolls sideways |
+| Accessibility | Product owner, QA | FAIL | QA-R3-3. axe-core found no contrast or name problems on 23 pages. Screen reader and a full lesson by keyboard: NOT TESTED |
+| Compatibility | Product owner, Lead | PASS | Firefox 162: 59 of 59, also run by the lead. WebKit 2.52: 58 of 58. Safari and real phones: NOT TESTED |
+| API | Architect | PASS | Wrong input gives 400, too much 413, no session 401 |
+| Database | Architect | PASS | PGlite and PostgreSQL 16: repeated and simultaneous saves keep the first result |
+| Integration | Architect | PASS | The whole of F1 with its database, and everything back after the browser's copy was erased |
+| State management | Architect | FAIL | AR-2, PO-1. Six made-up histories were stored completely |
+| Concurrency | Architect | FAIL | AR-1. 30 syncs at once on the server lost nothing |
+| Security | Architect | FAIL | AR-4, AR-7. Foreign ids and origins, SQL in input and repeated wrong passwords are refused |
+| Performance | Architect | PASS | F1 pages load about 600 KB. Server median 8 to 11 ms |
+| Load | Architect | PASS | 50 learners, 250 saves, 0 failures |
+| Stress | Architect | PASS | 200 learners, 600 saves, 0 failures. The breaking point wasn't looked for |
+| Reliability | Architect | PASS | With PostgreSQL stopped, pages open and the learner is told. Saving works again after its restart |
+| Recovery | Architect | PASS | Three forced stops of the server lost no confirmed save |
+| Deployment | Architect | PASS | The build starts elsewhere with both databases. A new build and Render: NOT TESTED |
+| Data lifecycle | Architect | PASS | Guest to account, export and restore were run. Deletion was only read |
+| Silent failures | Architect | FAIL | AR-5, AR-9. The site's own code keeps the work or shows a status |
+| Duplicate implementation | Architect | PASS | Unit tests compare the demos with the Python files |
+| Dead code | Architect | PASS | No unused code or support file found |
+| Hardcoded values | Architect | PASS | The course numbers are in one place |
+| Architecture | Architect | PASS | Read the changed code and commits 03e579c, c8d18b4 and 3a85081 |
+| Dependencies exist | Architect | PASS | All packages are installed at matching versions |
+| Technical debt | Architect | FAIL | AR-3, BA-9 |
+| Adaptive help | Architect, QA | FAIL | AR-R3-1, QA-R3-1 |
+| Functional | QA | FAIL | All 66 steps work. AR-1, AR-5, AR-6 |
+| Negative | QA | FAIL | AR-8. Empty code, syntax errors and endless loops are handled |
+| Boundary | QA | FAIL | QA-8, AR-10 |
+| Exploratory | QA | FAIL | QA-14, BA-9. Double clicks and two tabs lose nothing |
+| Regression | QA, Lead | PASS | Work from the version before F1 was kept. QA left out five journeys, and the lead ran them: sectionOne, projectsAndEvaluation, wrongAnswerThenCode, weakExplanationThenTwoMisses and stuckProjectThenSetup all passed |
+| Exercise tests accept right answers | QA | FAIL | QA-11. All 130 solutions pass in three browser engines |
+| Exercise tests refuse wrong answers | QA | FAIL | QA-1, QA-4, QA-7 to QA-10, AR-7. All 130 starters fail |
+| Fake functionality | QA | PASS | Every demo follows its inputs |
+| False success messages | QA | PASS | What the page called passed was in the database. PO-1 is counted under UX |
+| Broken integrations | QA | PASS | Python, saving and accounts work in three engines. Render: NOT TESTED |
+| Test bias | QA | FAIL | QA-1, QA-11, AR-3 |
+| False test coverage | QA | FAIL | QA-15, QA-7 |
+| Mutation testing | QA | FAIL | 51 of 544 changed solutions survived, most without a real difference. QA-16 |
+
+## Requirement traceability
+
+From the business analyst's evidence, with the lead's additions.
+
+| Requirement | Evidence | Met? |
+|---|---|---|
+| About 10 hours of depth | 625 minutes: sections 260, practice 70, debug lab 50, projects 185, evaluation 60 | Yes, by estimate |
+| For beginners who know some Python | No earlier AI knowledge is needed. One check needs unannounced Python (PO-3) | Partly |
+| Six sections, each with build, break and check | All exist, and their reference solutions pass | Yes |
+| Practice set, debug lab, evaluation | 13 items, 3 tickets, 2 versions. The report in the evaluation isn't really tested (QA-1) | Partly |
+| Projects: hotel (guided), pumps (alone), lorries (reserve) | All exist and can be passed. Tests and small steps have gaps (QA-4, QA-R3-1) | Partly |
+| No real models, and stand-ins say so | Texts in Sections 5 and 6, Project A and the support files | Yes |
+| Order F1, short tour, Lesson 1 | Right on the home page, on Today and in "Go on to". No check guards the home page (QA-15) | Yes |
+| Existing learners keep all saved work | Lead: 63 of 63, 133 of 133, 138 of 138 and 201 of 201 results stored. Drafts and an open evaluation from the version before F1 were kept | Yes |
+| Existing learners are led on sensibly | PO-1, PO-R3-2 | Partly |
+| Reviews in situations that the lesson doesn't use | Three questions repeat it (BA-R3-3) | Partly |
+| The six fixes of commit 03e579c | Read by the architect, checks run by the business analyst, five of them undone in a copy by QA | Yes |
+
+## Notes
+
+- The architect changed the mode of /tmp/claude-0/s to 755 while setting up PostgreSQL. The old mode is unknown. It is a temporary folder outside the repository.
+- Requests to odd addresses left pages in the ignored folder .next/server/route-cache. git ignores that folder.

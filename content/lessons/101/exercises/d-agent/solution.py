@@ -2,7 +2,7 @@ def summarise(history, answer):
     """The message that the customer gets when the agent has finished."""
     bookings = [step for step in history if step["action"] == "book"]
     # What the model says isn't proof. The result of the tool is.
-    if bookings and bookings[-1]["result"] == "booked":
+    if any(step["result"] == "booked" for step in bookings):
         return {"booked": True, "message": answer}
     return {"booked": False, "message": "I couldn't book a table. Please try another time, or call us."}
 

@@ -161,7 +161,7 @@ steps:
       - **Language models** build a text piece by piece, as you did with rows. Nearly all of them use a design called the **transformer**, published in 2017.
       - **Diffusion models** make most pictures today. They learned to remove noise from pictures. To make a new one, they begin with pure noise and clean it up in many small steps.
 
-      Both are deep learning. That is why the four words of Section 1 lie one inside the other.
+      Both are deep learning, like nearly all generative AI today. Your picture maker is an exception: it learned from examples and makes something new, without a single layer.
   - kind: read
     phase: Go deeper
     deeper: true

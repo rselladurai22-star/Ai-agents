@@ -55,9 +55,10 @@ def test_right_tool():
 
 def test_only_yes():
     """No answer isn't a yes"""
-    got, done, _, _ = _setup(None)
-    got["buy"](item="tent")
-    assert done == [], "ask returned None: the person hasn't answered. Don't run the tool."
+    for answer in (None, "no"):
+        got, done, _, _ = _setup(answer)
+        got["buy"](item="tent")
+        assert done == [], f"ask returned {answer!r}, and only True is a yes. Don't run the tool."
 
 
 def test_unchanged():

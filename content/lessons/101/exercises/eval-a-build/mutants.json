@@ -33,5 +33,15 @@
   "name": "the average as the line",
   "find": "min((charge for charge, _ in examples), key=lambda line: mistakes(line, examples))",
   "replace": "sum(charge for charge, _ in examples) / len(examples)"
+ },
+ {
+  "name": "the truth is never looked at",
+  "find": "\"keep\" if answer else \"recycle\") for",
+  "replace": "\"keep\") for"
+ },
+ {
+  "name": "the truth is always the other one",
+  "find": "\"keep\" if answer else \"recycle\") for",
+  "replace": "\"recycle\") for"
  }
 ]

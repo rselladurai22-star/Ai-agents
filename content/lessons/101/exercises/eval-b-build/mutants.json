@@ -33,5 +33,15 @@
   "name": "the average as the line",
   "find": "min((cloudiness for cloudiness, _ in examples), key=lambda line: mistakes(line, examples))",
   "replace": "sum(cloudiness for cloudiness, _ in examples) / len(examples)"
+ },
+ {
+  "name": "the truth is never looked at",
+  "find": "\"safe\" if answer else \"unsafe\") for",
+  "replace": "\"safe\") for"
+ },
+ {
+  "name": "the truth is always the other one",
+  "find": "\"safe\" if answer else \"unsafe\") for",
+  "replace": "\"unsafe\") for"
  }
 ]

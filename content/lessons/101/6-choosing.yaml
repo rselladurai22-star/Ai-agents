@@ -145,7 +145,7 @@ steps:
     hints:
       - "Collect the results of each group in a list: `groups.setdefault(group, []).append(...)`."
       - "Go through the groups of the **old** results. Compare each one with the new share."
-      - "`after.get(group, 0)` gives 0 for a group that wasn't tested."
+      - "Check `group in after` first. A group that wasn't tested isn't the same as a group with 0%."
   - kind: read
     phase: The bigger picture
     title: The best answer is often a mixture
@@ -196,7 +196,7 @@ steps:
     id: s6-q2
     phase: Section check
     body: "A new model is right 91% of the time, and the old one 88%. What do you want to see before you switch?"
-    options: ["The result for each important group of cases", "A demonstration with a few well-chosen examples", "The number of parameters of both models"]
+    options: ["The result for each important group of cases", "A demonstration with a few well-chosen examples", "The number of weights in both models"]
     answer: 0
     why: "The average can hide a group that is worse off. A demonstration shows what works, and you need to know what doesn't."
   - kind: code

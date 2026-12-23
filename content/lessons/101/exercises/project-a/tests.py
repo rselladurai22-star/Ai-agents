@@ -61,6 +61,13 @@ def test_fallback():
     assert got == FACTS["parking"] and writer.calls == 3, f"Calls: {writer.calls}. Got: {got!r}"
 
 
+def test_tries():
+    """3. The number of tries can be changed"""
+    writer = Writer(wrong=99)
+    m.draft("Parking?", FACTS["parking"], writer, tries=1)
+    assert writer.calls == 1, f"Only one try was allowed. Calls: {writer.calls}"
+
+
 def test_first_good():
     """3. A good draft is used at once"""
     writer = Writer(wrong=0)
@@ -79,6 +86,12 @@ def test_order():
     assert got["by"] == "rule", f"A rule has the answer, even though the model knows the word 'pool'. Got: {got}"
 
 
+def test_other_rules():
+    """4. It uses the rules that it is given"""
+    got = m.handle("Do you have a spa?", m.learn(PRACTICE), Writer(0), rules=[({"spa"}, "The spa is closed.")])
+    assert got["by"] == "rule" and got["answer"] == "The spa is closed.", f"This hotel has a rule for its spa. Got: {got}"
+
+
 def test_no_fact():
     """4. A topic without a fact goes to a person"""
     got = m.handle("Where can I park my car?", m.learn(PRACTICE), Writer(0), facts={})
@@ -91,3 +104,5 @@ def test_score():
     assert near(m.score(UNSEEN, model, Writer), 1), f"Got: {m.score(UNSEEN, model, Writer)}"
     got = m.score([("What is the wifi password?", "person"), ("Can we swim tonight?", "pool")], model, Writer)
     assert near(got, 0.5), f"One of these two labels is wrong on purpose. Got: {got}"
+    got = m.score([("Can we swim tonight?", "parking")], model, Writer)
+    assert near(got, 0), f"The front desk says pool, and the label says parking. Got: {got}"

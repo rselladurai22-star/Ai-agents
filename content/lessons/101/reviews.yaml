@@ -87,10 +87,10 @@
       why: "Safety limits must be exact, readable and always the same."
     - id: rules-14
       level: design
-      body: "You take over an old program with rules. Nobody knows why it sometimes gives strange answers. What do you add first?"
-      options: ["A model that corrects its answers", "A record of which rule gave each answer", "A sentence that asks users to be patient"]
+      body: "A museum's rules decide who gets a cheaper ticket. The law on student discounts changes in May. What makes this change safe and easy?"
+      options: ["A model that learns the new law from old tickets", "Each discount as one rule in one list, with test cases", "The new rule added at the end, and the old one kept so that nothing breaks"]
       answer: 1
-      why: "With the name of the rule beside each answer, the cause of a strange one is found in seconds."
+      why: "You change one line, and the test cases show that the other discounts still work. Old tickets only teach the old law, and two rules that contradict each other leave the result to their order."
     - id: r-rules-1
       level: code
       title: "All the problems at once"
@@ -574,16 +574,16 @@
       why: "With few items, the fixed part decides. The sum is quickly done."
     - id: choosing-12
       level: design
-      body: "A language model costs 0.02 euros for each message and is right a little more often than rules that cost nothing. When is it worth it?"
-      options: ["When the mistakes it avoids cost more than it does", "Always, because being right comes first", "Never, because rules are free"]
+      body: "A museum can have 400 old letters a day read by a model for 12 euros a day, or by rules for 2. The model makes 20 mistakes fewer. A mistake takes someone two minutes to correct. What decides?"
+      options: ["What 40 minutes of someone's work cost", "That the model makes fewer mistakes, because being right comes first", "That the rules cost less to run than the model"]
       answer: 0
-      why: "Compare both sides in euros. A few percent can be worth a lot, or nothing."
+      why: "The model costs 10 euros more and saves 20 × 2 = 40 minutes a day. If these cost more than 10 euros, it is worth it."
     - id: choosing-13
       level: design
-      body: "You want to use rules, a trained model and a person together. In which order?"
-      options: ["Person, model, rules", "Rules, model, person", "Model, person, rules, so that the rules can correct the others"]
+      body: "A bakery's order line sends every message to a person, who then asks a model when unsure. Most messages are \"the same as last week\". What do you change first?"
+      options: ["A larger model, so that the person gets better advice", "A rule answers \"the same as last week\"", "Two people, so that nobody has to wait"]
       answer: 1
-      why: "The exact and cheap way comes first. Each step passes on what it can't do."
+      why: "The most common case is also the clearest one. Plain code can repeat last week's order exactly, and the person has time for the rest."
     - id: choosing-14
       level: design
       body: "A demonstration of a new assistant is impressive. What do you ask for before you buy it?"

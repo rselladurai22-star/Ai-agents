@@ -1,13 +1,13 @@
 [
  {
   "name": "trying is enough",
-  "find": "if bookings and bookings[-1][\"result\"] == \"booked\":",
+  "find": "if any(step[\"result\"] == \"booked\" for step in bookings):",
   "replace": "if bookings:"
  },
  {
   "name": "the first try counts",
-  "find": "bookings[-1][\"result\"]",
-  "replace": "bookings[0][\"result\"]"
+  "find": "any(step[\"result\"] == \"booked\" for step in bookings)",
+  "replace": "bookings and bookings[0][\"result\"] == \"booked\""
  },
  {
   "name": "any tool that says booked",
@@ -18,5 +18,15 @@
   "name": "the claim is passed on all the same",
   "find": "\"message\": \"I couldn't book a table. Please try another time, or call us.\"",
   "replace": "\"message\": answer"
+ },
+ {
+  "name": "only the last try counts",
+  "find": "any(step[\"result\"] == \"booked\" for step in bookings)",
+  "replace": "bookings and bookings[-1][\"result\"] == \"booked\""
+ },
+ {
+  "name": "any text with booked in it",
+  "find": "step[\"result\"] == \"booked\"",
+  "replace": "\"booked\" in str(step[\"result\"])"
  }
 ]

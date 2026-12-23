@@ -18,5 +18,10 @@
   "name": "only two moves",
   "find": "(1, 2, 3)",
   "replace": "(1, 2)"
+ },
+ {
+  "name": "nobody thought of 0 stones",
+  "find": "    # A move is good if the other player can't win after it. With 0 stones left, the player to move has lost.\n    return any(not can_win(stones - take) for take in (1, 2, 3) if take <= stones)\n\n\ndef best_move(stones):\n    for take in (1, 2, 3):\n        if take <= stones and not can_win(stones - take):\n            return take\n    return 1",
+  "replace": "    if stones <= 3:\n        return True\n    return any(not can_win(stones - take) for take in (1, 2, 3))\n\n\ndef best_move(stones):\n    if stones <= 3:\n        return stones\n    for take in (1, 2, 3):\n        if not can_win(stones - take):\n            return take\n    return 1"
  }
 ]

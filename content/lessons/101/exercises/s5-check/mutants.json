@@ -28,5 +28,10 @@
   "name": "changes the original",
   "find": "    return {name: with_question(name, tool) if name in ask_first else tool for name, tool in tools.items()}",
   "replace": "    for name in ask_first:\n        tools[name] = with_question(name, tools[name])\n    return tools"
+ },
+ {
+  "name": "any text counts as a yes",
+  "find": "if ask(name, inputs) is not True:",
+  "replace": "if not ask(name, inputs):"
  }
 ]

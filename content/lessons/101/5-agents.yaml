@@ -105,9 +105,9 @@ steps:
       | Surprises | It stops, or does the wrong thing | It can find another way |
       | Cost | Known | Depends on the number of steps |
       | Tests | Each path can be tested | Many paths are possible, so you test the result and the limits |
-      | Errors | Stay in one step | Can grow from step to step |
+      | Errors | Pass along a path that you know, so you can place a check there | Pass along a path that nobody planned |
 
-      The last line deserves a calculation. Suppose that each step is right 95% of the time, and a task needs 10 steps, each building on the last. Then all ten are right only 0.95 × 0.95 × … ten times, which is about **60%** of the time. That is why agents need checks on the way: tests, limits, and results that say clearly what went wrong.
+      In both, an error can be passed on to the next step. In the demo above, the workflow couldn't book and still sent "Your table is booked". A calculation shows how fast this grows. Suppose that each step is right 95% of the time, and a task needs 10 steps, each building on the last. Then all ten are right only 0.95 × 0.95 × … ten times, which is about **60%** of the time. The more steps, the worse it gets, and an agent can take many. That is why it needs checks on the way: tests, limits, and results that say clearly what went wrong.
 
       ### Where agents are used
 
@@ -147,6 +147,23 @@ steps:
       | Costs money, or can't be undone | A person says yes first |
 
       The last point is called **human approval**. It belongs in your code. A sentence such as "Please ask before you buy anything" in the instructions isn't enough, because a model can overlook it. A function that doesn't run without a yes can't be overlooked.
+
+      ### A function that wraps another one
+
+      To put a question in front of a tool, you need a function that **builds** a function. Here is one that writes a line before each call:
+
+      ```python
+      def with_note(name, tool):
+          def run(**inputs):
+              print("calling", name, "with", inputs)
+              return tool(**inputs)
+          return run
+
+      search = with_note("search", lambda word: f"3 results for {word}")
+      search(word="tent")   # calling search with {'word': 'tent'}
+      ```
+
+      `**inputs` in a `def` collects all the named values into a dictionary. In a call, it spreads them out again. `with_note` returns `run` without calling it, and `run` remembers which `name` and `tool` it was made for.
   - kind: read
     phase: Go deeper
     deeper: true

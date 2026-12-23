@@ -1,7 +1,7 @@
 [
  {
-  "name": "any successful booking",
-  "find": "if bookings and bookings[-1][\"result\"] == \"booked\":",
-  "replace": "if any(step[\"result\"] == \"booked\" for step in bookings):"
+  "name": "collected first",
+  "find": "if any(step[\"result\"] == \"booked\" for step in bookings):",
+  "replace": "if \"booked\" in [step[\"result\"] for step in bookings]:"
  }
 ]

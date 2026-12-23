@@ -44,3 +44,4 @@ def test_unchecked():
 def test_settings():
     """Both limits can be changed"""
     _is(1, "", [0.88, 0.90], 0.90, drop=0.01, in_a_row=1)
+    _is(6, "Three bad weeks in a row are reported in the third one.", [0.80, 0.80, 0.90, 0.80, 0.80, 0.80], 0.90, in_a_row=3)

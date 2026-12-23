@@ -28,5 +28,10 @@
   "name": "no answer for no examples",
   "find": " if labels else None",
   "replace": ""
+ },
+ {
+  "name": "a tie goes by the alphabet",
+  "find": "max(labels, key",
+  "replace": "max(sorted(labels), key"
  }
 ]

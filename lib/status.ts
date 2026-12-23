@@ -43,6 +43,10 @@ export function currentLesson(p: Work, lessons: LessonOutline[]): LessonOutline 
   const laterBegun = (l: LessonOutline) => lessons.some((x) => courseOrder(x.number, l.number) > 0 && lastWork(p, x) >= 0);
   return started[0] ?? open.find((l) => place(l.number) > 0 || !laterBegun(l));
 }
+/** The first of these lessons that still has work in it. */
+export const nextUnfinished = (p: Pick<Learning, "steps" | "evals">, lessons: LessonOutline[]) => lessons.find((l) => nextPart(p, l) || !passedEvaluation(p, l.number));
+/** A lesson that isn't suggested, because later ones were begun first, and that nobody has opened yet. */
+export const skipped = (p: Work, lessons: LessonOutline[]) => lessons.find((l) => lastWork(p, l) < 0 && !passedEvaluation(p, l.number));
 /** The skills to practise after an evaluation. A version can test other skills than the rest do. */
 export const practiseAfter = (lesson: Pick<LessonOutline, "practise" | "practiseIn">, version: string): Practise => ({ ...lesson.practise, ...lesson.practiseIn[version] });
 

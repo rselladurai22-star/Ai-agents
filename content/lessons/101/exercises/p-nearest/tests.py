@@ -33,6 +33,8 @@ def test_tie():
     """For a tie, the closest neighbour decides"""
     data = [((3, 0), "b"), ((1, 0), "a"), ((9, 0), "b")]
     _is(m.nearest(data, (0, 0), 2), "a", "One a and one b, and the a is closer.")
+    data = [((3, 0), "a"), ((1, 0), "b"), ((9, 0), "a")]
+    _is(m.nearest(data, (0, 0), 2), "b", "One a and one b, and now the b is closer.")
 
 
 def test_any_length():

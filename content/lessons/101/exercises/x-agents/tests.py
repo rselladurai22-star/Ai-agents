@@ -34,6 +34,8 @@ def test_exact():
     """Spending exactly the budget is fine"""
     got, _ = _run(3, prices={"look": 2}, budget=6)
     assert got["done"] is True and got["spent"] == 6, f"Got: {got}"
+    got, pages = _run(3, prices={"look": 0.1}, budget=0.3)
+    assert got["done"] is True and len(pages) == 3, f"Three steps at 0.1 fit into 0.3. The computer adds them up to 0.30000000000000004. Got: {got}"
 
 
 def test_steps():

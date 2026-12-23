@@ -9,7 +9,7 @@ SYSTEMS = {
 
 
 def kinds(system):
-    # A list with the words that fit, from the widest to the narrowest:
+    # A list with the words that fit, in this order:
     # "AI", "machine learning", "deep learning", "generative AI", "agent"
     pass
 

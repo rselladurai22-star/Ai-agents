@@ -85,7 +85,7 @@ function Pictures() {
       </fieldset>
       <div className="actions"><button className="primary" onClick={() => setDrawn(Array.from({ length: 8 }, () => d.drawPicture(looks, Math.random)))}>Draw eight pictures</button></div>
       {drawn.length > 0 && <ul className="pictures">{drawn.map((p, i) => <li key={i}><Picture at={p} label={where(p)} />{d.copyOf(p) ? "a copy" : d.fitsTogether(p) ? <b>new</b> : "broken"}</li>)}</ul>}
-      <p aria-live="polite">{drawn.length > 0 && <><b>{good} new</b> that make sense, {copies} {copies === 1 ? "copy" : "copies"}, {drawn.length - copies - good} broken. In a broken picture, a row doesn't fit the row above it.</>}</p>
+      <p aria-live="polite">{drawn.length > 0 && <><b>{good} new</b> that {good === 1 ? "makes" : "make"} sense, {copies} {copies === 1 ? "copy" : "copies"}, {drawn.length - copies - good} broken. In a broken picture, a row doesn't fit the row above it.</>}</p>
     </>
   );
 }

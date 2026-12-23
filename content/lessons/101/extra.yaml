@@ -169,10 +169,10 @@
       why: "Each layer sees only the outputs of the one before."
     - kind: quiz
       id: again-layers-2
-      body: "Judge 2 has a cold and always raises the same card. What happens in training after some time?"
-      options: ["The whole jury has to be replaced", "Judge 2 is given more and more importance to help with the cold", "The head of the jury pays less attention to judge 2"]
+      body: "Judge 2 has a cold and always raises the same card. What can the head of the jury learn about a cake from this card?"
+      options: ["That the cake is sweet", "That it is better than the last one, for which the card was the same", "Nothing, because it is the same for every cake"]
       answer: 2
-      why: "A number that is always the same says nothing about the cake. Training makes the weight of useful signals larger."
+      why: "A number that never changes can't tell one cake from another, whatever weight it gets. Useful inputs are those that differ when the answer differs."
   understand:
     - kind: quiz
       id: read-layers-1
@@ -313,6 +313,7 @@
       title: When does this loop end?
       body: |
         ```python
+        history = []
         for _ in range(5):
             step = decide(goal, history)
             if step["action"] == "finish":
@@ -327,7 +328,7 @@
       id: read-agents-2
       title: What does the decider see?
       body: |
-        In the program above, someone moves `history = []` **into** the loop, before `decide` is called. What happens?
+        In the program above, someone moves the first line, `history = []`, **into** the loop, before `decide` is called. What happens?
       options: ["The decider forgets everything before each step", "The program stops with an error", "Nothing changes, because the list is filled again"]
       answer: 0
       why: "It then always sees an empty history and will probably suggest the first step five times."
@@ -338,7 +339,7 @@
         This loop has a limit on steps, but none on money. Give `run_agent` two more parameters: `prices=None`, a dictionary with the price of each action, and `budget=float("inf")`.
 
         - An action without a price is free.
-        - **Before** each step, check whether it can still be paid for. If all the costs together would be more than the budget, don't run the tool. Stop with `"done": False`.
+        - **Before** each step, check whether it can still be paid for. If all the costs together would be more than the budget, don't run the tool. Stop with `"done": False`. Spending exactly the budget is fine. Computers round, so allow for a tiny difference.
         - The result has one more value in both cases: `"spent"`.
       hints:
         - "`price = (prices or {}).get(step[\"action\"], 0)`"

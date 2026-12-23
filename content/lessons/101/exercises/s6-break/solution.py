@@ -17,7 +17,7 @@ def by_group(results):
 def release(old, new):
     """Better overall, and no group is worse off."""
     before, after = by_group(old), by_group(new)
-    return share_right(new) > share_right(old) and all(after.get(group, 0) >= share for group, share in before.items())
+    return share_right(new) > share_right(old) and all(group in after and after[group] >= share for group, share in before.items())
 
 
 if __name__ == "__main__":

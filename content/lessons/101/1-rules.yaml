@@ -25,7 +25,7 @@ steps:
       "AI" is a very wide word. It covers every program that does something we would call clever in a person. Learning isn't required. The first program is real: in 1997 IBM's Deep Blue beat Garry Kasparov by searching through moves and judging positions with rules that people had set.
   - kind: read
     phase: The idea
-    title: Four words, one inside the other
+    title: Four words that people mix up
     body: |
       ### An everyday example
 
@@ -40,7 +40,7 @@ steps:
       | **Deep learning** | Machine learning with many layers, one after the other | Unlocking a phone with your face |
       | **Generative AI** | AI that learned to make new content | A chat assistant, a picture maker |
 
-      Read the table from top to bottom: each of the first three contains the next. Generative AI is a use of machine learning. Today nearly all of it is deep learning.
+      Read the first three from top to bottom: AI contains machine learning, and machine learning contains deep learning. Generative AI describes what a trained model is **for**: it makes something new. Today nearly all of it is deep learning, but it doesn't have to be.
 
       And an **agent**? That isn't a fifth kind of learning. It is a way to **use** AI: the program chooses its own next step until a goal is reached. You build one in Section 5.
 
@@ -109,11 +109,11 @@ steps:
 
       You could add `expensive` to rule 2. Tomorrow someone asks "Can I afford it?". People have more ways to say something than you have time to write rules. With each new rule it also gets harder to see what the others do.
 
-      But rules have three strengths that no other kind of AI has:
+      But rules have three strengths:
 
       - **You can read them.** If an answer is wrong, you find the rule and repair it.
       - **They always do the same.** The same message gives the same answer, today and in a year.
-      - **They need no examples and hardly any computing power.**
+      - **They need no examples.** Most also need hardly any computing power.
 
       So rules fit when the situation can be described completely: a tax table, a password check, a safety limit. They don't fit when even an expert can't put into words how they know. How do you recognise your friend's voice? Try to write that down.
   - kind: code
@@ -146,7 +146,18 @@ steps:
 
       This is called **search**. Chess computers won this way for decades. Your route planner does it too: it tries ways through the map and keeps the shortest. Nobody taught it your city from examples.
 
-      Search is perfect when three things are true: the rules are known, you can say exactly what a win is, and there aren't too many possibilities. In a moment you will build a player that can't be beaten, in about ten lines.
+      Search is perfect when three things are true: the rules are known, you can say exactly what a win is, and there aren't too many possibilities. In a moment you will build a player that never misses a win, in about ten lines.
+
+      It helps to know one trick for this: a function may **call itself** with a smaller number. This one counts the ways to climb stairs if you take 1 or 2 at a time:
+
+      ```python
+      def ways(stairs):
+          if stairs <= 1:
+              return 1
+          return ways(stairs - 1) + ways(stairs - 2)
+      ```
+
+      To climb 5 stairs, you first take 1 and have 4 left, or take 2 and have 3 left. The function asks itself about both. It ends because the number gets smaller each time, and for 1 or 0 it knows the answer.
 
       ### How big can this get?
 
@@ -180,11 +191,11 @@ steps:
   - kind: code
     phase: Section check
     id: s1-check
-    title: "On your own: a player that can't be beaten"
+    title: "On your own: a player that never misses a win"
     body: |
       A game for two: some stones lie on the table. In each turn, a player takes 1, 2 or 3 stones. **Whoever takes the last stone wins.**
 
-      Write a player that never learned anything and still can't be beaten. Let it look ahead:
+      Write a player that never learned anything and still wins whenever a win is possible. Let it look ahead:
 
       - `can_win(stones)` is `True` if the player whose turn it is can force a win. With 0 stones left, the other player has just taken the last one, so it is `False`.
       - `best_move(stones)` returns a winning move. If there is none, it returns any allowed move.

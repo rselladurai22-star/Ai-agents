@@ -2,7 +2,7 @@
 // They use the real Lesson 1, so they also check that its content fits the rules.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { advise, canRetry, codeHelp, nextMilestone, weakestOf } from "../lib/adapt.ts";
+import { advise, canRetry, codeHelp, nextMilestone, projectIdea, weakestOf } from "../lib/adapt.ts";
 import { type LearningEvent, type NewEvent, replay } from "../lib/learning.ts";
 import { getOutlines, getSkills } from "../lib/course.ts";
 import { nextPart, partDone } from "../lib/status.ts";
@@ -115,6 +115,17 @@ test("project unfinished: ask why, then small steps, another project, or later",
   assert.deepEqual(swap.advice(D2), [], "the replacement counts");
 });
 
+test("a stuck project suggests an idea that it uses, also when another skill is weaker", () => {
+  const l = new Learner();
+  for (const k of skills.filter((x) => x.lesson === 101)) l.section(k.id);
+  for (const project of ["101:project-a", "101:project-b", "101:project-c"]) {
+    const used = skills.filter((k) => k.steps.some((s) => s.key === project)), other = skills.find((k) => k.lesson === 101 && !used.includes(k))!;
+    const s = other.steps.find((x) => x.kind === "quiz")!.key;
+    wrong(s).forEach((e) => l.add(e));
+    assert.ok(used.includes(projectIdea(l.state, skills, project).idea), project);
+    assert.equal(projectIdea(new Learner().state, skills, project).idea, used[0]);
+  }
+});
 test("a replacement project also completes that part of the lesson", () => {
   const l = new Learner(), part = lessons.find((l) => l.number === 1)!.parts.find((p) => p.slug === "projects")!;
   for (const s of part.steps.filter((x) => x.counts && x.key !== "1:project-b")) l.add({ type: "answer", key: s.key, ok: true });

@@ -38,6 +38,12 @@ def test_not_better():
     assert got is False, f"Got: {got!r}"
 
 
+def test_missing_and_bad():
+    """That also holds for a group that was always wrong before"""
+    got = m.release([("english", True), ("english", False), ("dutch", False)], [("english", True)] * 2)
+    assert got is False, f"Dutch had 0% before, and nobody tried it with the new version. Got: {got!r}"
+
+
 def test_missing():
     """A group that wasn't tested can't be called safe"""
     got = m.release(m.RULES, _rows(english=(88, 2)))
