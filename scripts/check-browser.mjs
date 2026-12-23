@@ -328,14 +328,13 @@ async function faults({ page, open, saved, type, press }) {
   check("the way out of the editor is shown", await page.getByText("press Escape and then Tab").first().isVisible());
   check("code blocks can be reached by keyboard", await page.locator(".prose pre:not([tabindex])").count() === 0);
 
-  // Two tabs that change at the same moment
+  // Two tabs once froze each other, because every part of a page took in the other tab's text again
   const twin = await page.context().newPage();
+  await twin.addInitScript(() => { window.heard = 0; const add = window.addEventListener; window.addEventListener = function (type, ...rest) { if (type === "storage") window.heard++; return add.call(this, type, ...rest); }; });
   await twin.goto(`${site}/lessons/1/1-cannot-know`);
-  const both = [page, twin];
-  for (const p of both) await p.locator("#s1-build .cm-content").click();
-  await Promise.all(both.map((p) => p.keyboard.type("# typing in two tabs at the very same moment, as fast as a script can go", { delay: 15 })));
-  const awake = await Promise.all(both.map((p) => Promise.race([p.evaluate(() => true), new Promise((r) => setTimeout(r, 12000, false))])));
-  check("two tabs that change together don't freeze each other", awake.every(Boolean));
+  await twin.locator("#s1-build .cm-content").waitFor();
+  const heard = await twin.evaluate(() => window.heard);
+  check("a page listens once for changes in another tab", heard === 1, String(heard));
   await twin.close();
 
   // Another page holds the turn to save and never gives it back
