@@ -85,7 +85,7 @@ steps:
 
       The next step starts at 1.55, finds smaller misses, and moves by less. After about 20 steps it settles near **4.13**.
 
-      With the slider you could do slightly better: at 4.0 the average miss is 0.5, and at 4.13 it is 0.6. Training isn't aiming at exactly that number. In the nudge, a large miss counts for more than several small ones, and so does a miss on a long trip. The best number by that measure is 4.13. Both are good guesses for these trips.
+      With the slider you could do slightly better: at 4.0 the average miss is 0.5, and at 4.13 it is 0.6. Training isn't aiming at exactly that number. It makes the average of the **squared** misses small. Squared, one miss of 4 counts 16, and four misses of 1 count only 4 together. The best number by that measure is 4.13. Both are good guesses for these trips.
 
       In the last panel, big steps made things worse: each step jumped past the best number and landed further away on the other side.
   - kind: code

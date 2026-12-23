@@ -165,6 +165,11 @@ test("failed evaluation: practise what was missed in it", () => {
   }
 });
 
+test("failed evaluation: each version leads to the skill that it tested", () => {
+  const advice = (version: string) => new Learner().add(failed({ lesson: 0, version, explain: 0 })).advice()[0]?.skill;
+  assert.deepEqual([advice("A"), advice("B")], ["0:context", "0:prediction"]);
+});
+
 test("failed evaluation: when the extra practice is done, go back to the section", () => {
   const l = everySection().add(failed({ access: false }));
   for (const key of extra("1:failures").again) l.add({ type: "answer", key, ok: true });

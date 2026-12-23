@@ -1,7 +1,7 @@
 "use client";
 import { useSyncExternalStore } from "react";
 import { type Learning, type LearningEvent, type NewEvent, type SkillOutline, dayOf, replay } from "./learning";
-import { type Attempt, EMPTY, type ExamState, type Stored, asideCount, clean, merge, readExam, sameWork } from "./stored";
+import { type Attempt, EMPTY, type ExamState, type Stored, type OpenExam, asideCount, clean, merge, openExams, sameWork } from "./stored";
 import type { EvalScore, StepRecord } from "./types";
 import { MAX_CODE } from "./valid";
 
@@ -12,7 +12,7 @@ import { MAX_CODE } from "./valid";
  */
 /** Stored with the drafts, so that they are saved in the same way. */
 const EXAM = "$exam", MINUTES = "$minutes";
-export type Progress = Learning & Pick<Stored, "owner"> & { exam: ExamState | null; /** Length of a study session. */ minutes: number; drafts: Record<string, string>; lastReviewed?: string;
+export type Progress = Learning & Pick<Stored, "owner"> & { /** Evaluations that are not finished, the oldest first. */ exams: OpenExam[]; /** Length of a study session. */ minutes: number; drafts: Record<string, string>; /** When each draft was last changed. */ draftAt: Record<string, number>; lastReviewed?: string;
   /** How many things the database refused. */
   aside: number };
 
@@ -107,7 +107,13 @@ function withDrafts(s: Stored, changes: Record<string, string | null>): Stored {
 export const saveDrafts = (changes: Record<string, string | null>) => setStored((s) => withDrafts(s, changes));
 export const saveDraft = (key: string, text: string | null) => saveDrafts({ [key]: text });
 export const setMinutes = (minutes: number) => saveDraft(MINUTES, String(minutes));
-export const setExam = (exam: ExamState | null) => saveDraft(EXAM, exam && JSON.stringify(exam));
+/** Saves an evaluation in its own place. */
+export const saveExam = ({ key, ...exam }: OpenExam) => saveDraft(key, JSON.stringify(exam));
+/** Changes an evaluation, unless it was finished somewhere else in the meantime. */
+export function changeExam(key: string, change: Partial<ExamState>) {
+  const now = getProgress().exams.find((e) => e.key === key);
+  if (now) saveExam({ ...now, ...change });
+}
 
 // ---------- reading it ----------
 
@@ -121,9 +127,9 @@ export function getProgress(): Progress {
   const from = getStored();
   if (view?.from === from && view.skills === skills) return view.value;
   const learning = view?.from.events === from.events && view.skills === skills ? view.learning : replay(from.events, skills);
-  const drafts: Record<string, string> = {};
-  for (const [key, d] of Object.entries(from.drafts)) if (d.text !== null) drafts[key] = d.text;
-  view = { from, skills, learning, value: { ...learning, owner: from.owner, exam: readExam(drafts[EXAM]), aside: asideCount(from), minutes: Number(drafts[MINUTES]) || 60, drafts, lastReviewed: from.events.findLast((e) => e.type === "review")?.skill } };
+  const drafts: Record<string, string> = {}, draftAt: Record<string, number> = {};
+  for (const [key, d] of Object.entries(from.drafts)) if (d.text !== null) { drafts[key] = d.text; draftAt[key] = d.at; }
+  view = { from, skills, learning, value: { ...learning, owner: from.owner, exams: openExams(drafts), draftAt, aside: asideCount(from), minutes: Number(drafts[MINUTES]) || 60, drafts, lastReviewed: from.events.findLast((e) => e.type === "review")?.skill } };
   return view.value;
 }
 export function subscribe(l: () => void) {

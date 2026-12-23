@@ -11,6 +11,9 @@ const watchers = new Set<() => void>();
 const setStatus = (s: Status) => { status = s; watchers.forEach((w) => w()); };
 export const useSyncStatus = () => useSyncExternalStore((w) => { watchers.add(w); return () => { watchers.delete(w); }; }, () => status, () => "saved" as Status);
 
+/** Is it certain that this browser has what the learner's other devices saved? A guest has no other device. */
+export const upToDate = () => status === "saved" || !getStored().owner || !!getStored().owner?.guest;
+
 export class ApiError extends Error { constructor(public status: number, message: string) { super(message); } }
 /** A server that accepts a request and never answers must not look like one that is saving. */
 const WAIT_MS = 15_000, TURN_MS = 20_000, MAX_REFUSALS = 20;

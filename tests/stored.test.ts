@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { LearningEvent } from "../lib/learning.ts";
-import { type Stored, EMPTY, adopt, asideCount, batchSize, clean, fingerprint, have, madeAgain, merge, nextBatch, readExam, receive, retryAside, sameWork, sendAll, sent, setAside } from "../lib/stored.ts";
+import { type Stored, EMPTY, adopt, asideCount, batchSize, clean, fingerprint, have, madeAgain, examDraft, examKey, merge, nextBatch, openExams, readExam, receive, retryAside, sameWork, sendAll, sent, setAside } from "../lib/stored.ts";
 import { isDay, validEvent, wellFormed } from "../lib/valid.ts";
 
 const event = (id: string, at = 1): LearningEvent => ({ id, at, day: "2027-03-01", type: "check", key: "1:s1-build", ok: true });
@@ -130,4 +130,19 @@ test("what the database already has is not sent to it again", () => {
   const s = add(add({ ...EMPTY, owner }, "a"), "b", 2);
   const next = receive(s, { events: [], drafts: [], attempts: [] }, { lost: false, events: [event("a"), event("c", 3)], drafts: [], cursor: 7 });
   assert.deepEqual([next.unsent, next.events.map((e) => e.id), next.cursor], [["b"], ["a", "b", "c"], 7]);
+});
+
+test("two devices can't overwrite each other's evaluation", () => {
+  const start = (lesson: number, startedAt: number, note: string) => ({ key: examKey({ lesson, startedAt }), text: JSON.stringify({ lesson, version: "A", startedAt, quiz: {}, explain: { 0: note } }), at: startedAt });
+  const a = start(1, 100, "first"), b = start(1, 200, "second"), c = start(0, 300, "foundation");
+  const s = receive(draft({ ...EMPTY, owner }, a.key, a.text, a.at), { events: [], drafts: [], attempts: [] }, { lost: false, events: [], drafts: [b, c], cursor: 1 });
+  const texts = Object.fromEntries(Object.entries(s.drafts).map(([k, d]) => [k, d.text!]));
+  assert.deepEqual(openExams(texts).map((e) => e.explain[0]), ["first", "second", "foundation"]);
+  assert.equal(new Set([a, b, c].map((e) => examDraft(e.key, "1:eval-a-build"))).size, 3);
+});
+
+test("an evaluation from before each had its own place can still be finished", () => {
+  const old = JSON.stringify({ lesson: 1, version: "A", startedAt: 5, quiz: {}, explain: {} });
+  assert.deepEqual(openExams({ $exam: old, "$exam:1:9": "{", "exam:1:x": "code" }).map((e) => e.key), ["$exam"]);
+  assert.equal(examDraft("$exam", "1:eval-a-build"), "exam:1:eval-a-build");
 });

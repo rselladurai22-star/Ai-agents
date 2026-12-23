@@ -12,7 +12,7 @@ def test_average():
 
 def test_repeated():
     """A word that is there twice counts twice"""
-    got = m.meaning_of("red, red and blue", W)
+    got = m.meaning_of("red red and blue", W)
     assert got and [round(x, 2) for x in got] == [0.67, 0.33], f"Two times [1, 0] and once [0, 1] average to [0.67, 0.33]. Got: {got!r}"
 
 

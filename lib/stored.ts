@@ -205,6 +205,16 @@ export function adopt(s: Stored, account: NonNullable<Stored["owner"]>, how: { c
   return sendAll(s, account);
 }
 
+/** The first evaluations all shared one place, called $exam. Now each has its own, so that two devices can't overwrite each other's. */
+export type OpenExam = ExamState & { key: string };
+export const examKey = (e: Pick<ExamState, "lesson" | "startedAt">) => `$exam:${e.lesson}:${e.startedAt}`;
+/** Where an evaluation keeps the code for one of its tasks. */
+export const examDraft = (examKey: string, codeKey: string) => `${examKey.slice(1)}:${codeKey}`;
+/** Every evaluation that isn't finished, the oldest first. */
+export const openExams = (drafts: Record<string, string>): OpenExam[] =>
+  Object.keys(drafts).filter((k) => k === "$exam" || k.startsWith("$exam:")).flatMap((key) => { const e = readExam(drafts[key]); return e ? [{ ...e, key }] : []; })
+    .sort((a, b) => a.startedAt - b.startedAt || (a.key < b.key ? -1 : 1));
+
 /** An evaluation is stored as text, and may be damaged like anything else. */
 export function readExam(text: string | null | undefined): ExamState | null {
   try {

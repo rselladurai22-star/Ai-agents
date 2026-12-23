@@ -41,6 +41,15 @@ def test_other_word():
     assert near(weights[1], 0.997), f"The score of 'river' with itself is 0 * 0 + 3 * 3 = 9, and with 'bank' it is 3. So 'river' gets about 0.997. Got: {[round(w, 3) for w in weights]}"
 
 
+def test_unknown_word():
+    """A word without numbers of its own counts as [0, 0]"""
+    try:
+        weights, _ = m.attend("she", ["she", "sat"], m.MEANING)
+    except KeyError:
+        assert False, "'she' isn't in the list of meanings. Use meaning.get(word, [0, 0]) for the word itself as well."
+    assert near(weights[0], 0.5), f"Both scores are 0, so both get 0.5. Got: {[round(w, 3) for w in weights]}"
+
+
 def test_alone():
     """With nothing to look at, it keeps its own numbers"""
     weights, mixed = _attend("bank")

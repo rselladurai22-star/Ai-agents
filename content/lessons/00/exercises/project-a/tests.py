@@ -91,9 +91,11 @@ def test_write_every_word():
 
 
 def test_write_question():
-    """A question mark ends a reply as well"""
+    """A question mark and an exclamation mark end a reply as well"""
     got = m.write(m.train(["is it here ? yes"]), "is", 0, random.Random(1))
     assert got == "is it here ?", f"Got: {got!r}"
+    got = str(m.write(m.train(["oh no ! yes"]), "oh", 0, random.Random(1))).lower()
+    assert got == "oh no !", f"An exclamation mark ends a reply too. Got: {got!r}"
 
 
 def test_write_stops():

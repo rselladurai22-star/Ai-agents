@@ -14,14 +14,16 @@ export const lessonName = (number: number) => (number === 0 ? "Foundation" : `Le
 /** The first part with work left in it. */
 export const nextPart = (p: Pick<Learning, "steps">, lesson: LessonOutline) => lesson.parts.find((x) => { const d = partDone(p, x); return d.done < d.of; });
 
-type Work = Pick<Learning, "steps" | "evals"> & Partial<Pick<Learning, "evalOrder">> & { /** Unfinished code. */ drafts?: Record<string, string>; /** An evaluation that is still open. */ exam?: { lesson: number } | null };
-/** When a lesson was last worked on, as a place in the list of events. Code that was only typed counts as 0, and an untouched lesson as -1. */
+type Work = Pick<Learning, "steps" | "evals"> & Partial<Pick<Learning, "stepAt" | "evalAt">> & {
+  /** When each piece of unfinished code was last changed. */ draftAt?: Record<string, number>; /** Evaluations that are still open. */ exams?: { lesson: number; startedAt: number }[] };
+/** When a lesson was last worked on, or -1 if it is untouched. */
 export function lastWork(p: Work, lesson: LessonOutline): number {
   const keys = lesson.parts.flatMap((x) => x.steps.map((s) => s.key));
-  const orders = keys.flatMap((k) => (p.steps[k] ? [p.steps[k].order ?? 0] : p.drafts?.[k] !== undefined ? [0] : []));
-  if (p.evals.some((e) => e.lesson === lesson.number)) orders.push(p.evalOrder?.[lesson.number] ?? 0);
-  if (p.exam?.lesson === lesson.number) orders.push(Infinity);
-  return Math.max(-1, ...orders);
+  return Math.max(-1,
+    ...keys.filter((k) => p.steps[k]).map((k) => p.stepAt?.[k] ?? 0),
+    ...keys.map((k) => p.draftAt?.[k] ?? -1),
+    ...(p.evals.some((e) => e.lesson === lesson.number) ? [p.evalAt?.[lesson.number] ?? 0] : []),
+    ...(p.exams ?? []).filter((e) => e.lesson === lesson.number).map((e) => e.startedAt));
 }
 /**
  * The lesson to carry on with: the unfinished one that was worked on last, or else the next one that is new.
@@ -29,7 +31,7 @@ export function lastWork(p: Work, lesson: LessonOutline): number {
  */
 export function currentLesson(p: Work, lessons: LessonOutline[]): LessonOutline | undefined {
   const open = lessons.filter((l) => nextPart(p, l) || !passedEvaluation(p, l.number));
-  const started = open.filter((l) => lastWork(p, l) >= 0).sort((a, b) => (lastWork(p, b) > lastWork(p, a) ? 1 : -1));
+  const started = open.filter((l) => lastWork(p, l) >= 0).sort((a, b) => lastWork(p, b) - lastWork(p, a));
   const skipFoundation = lessons.some((l) => l.number > 0 && lastWork(p, l) >= 0);
   return started[0] ?? open.find((l) => l.number > 0 || !skipFoundation);
 }

@@ -158,6 +158,6 @@ textarea { width: 100%; font: inherit; color: inherit; padding: .75rem; border: 
   .lesson-nav { padding: .6rem 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
   .lesson-nav ul { display: flex; padding: 0 .6rem; position: static; width: max-content; } .lesson-nav a { white-space: nowrap; }
 }
-@media (max-width: 600px) { .demo svg text { font-size: 17px; } }
+@media (max-width: 600px) { .demo svg text { font-size: 17px; } table { min-width: 0; } }
 .which { color: var(--muted); font-size: .92rem; margin: 0 0 .4rem; }
 .demo table, .brief table { min-width: 0; }

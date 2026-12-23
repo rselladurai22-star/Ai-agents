@@ -2,10 +2,11 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { passedEvaluation } from "@/lib/learning";
-import { getProgress, getSkills, record, saveAttempt, saveDrafts, setExam, useProgress } from "@/lib/progress";
+import { getProgress, getSkills, changeExam, record, saveAttempt, saveDrafts, saveExam, useProgress } from "@/lib/progress";
 import { SetupError, runTests } from "@/lib/runner";
 import { WEIGHTS, finish as total, grade } from "@/lib/scoring";
-import type { ExamState } from "@/lib/stored";
+import { type OpenExam, examDraft, examKey } from "@/lib/stored";
+import { syncNow, upToDate } from "@/lib/sync";
 import type { Lesson, TestResult } from "@/lib/types";
 import { type LessonOutline, lessonName, practiseAfter } from "@/lib/status";
 import { CodeStep } from "./CodeStep";
@@ -20,10 +21,15 @@ const PARTS = [
 
 export function Evaluation({ lesson, outline, evaluation, base, nextLesson }: { /** The number of the lesson after this one, if it is ready. */ nextLesson?: number; lesson: number; outline: LessonOutline; evaluation: Lesson["evaluation"]; base: string }) {
   const p = useProgress();
-  const exam = p?.exam?.lesson === lesson ? p.exam : null;
+  // Two can be open when they were started on two devices. Stay with the one on this page, and take the oldest first otherwise.
+  const [shown, setShown] = useState("");
+  const mine = p?.exams.filter((e) => e.lesson === lesson && evaluation.versions.some((v) => v.id === e.version)) ?? [];
+  const exam: OpenExam | null = mine.find((e) => e.key === shown) ?? mine[0] ?? null;
+  if (exam && exam.key !== shown) setShown(exam.key);
   const evals = p?.evals.filter((e) => e.lesson === lesson) ?? [];
   const version = evaluation.versions.find((v) => v.id === exam?.version);
-  const elsewhere = (e: ExamState | null | undefined) => (e && e.lesson !== lesson ? e : null), other = elsewhere(p?.exam);
+  const other = p?.exams.find((e) => e.lesson !== lesson);
+  const [starting, setStarting] = useState(false), [found, setFound] = useState("");
   const [now, setNow] = useState(0);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
@@ -32,14 +38,14 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson }: { 
   const left = exam ? exam.startedAt + evaluation.minutes * 60_000 - now : 0;
 
   const submit = useCallback(async () => {
-    const { exam, drafts } = getProgress();
+    const { exams, drafts } = getProgress(), exam = exams.find((e) => e.key === shown);
     const v = evaluation.versions.find((x) => x.id === exam?.version);
     if (!exam || exam.lesson !== lesson || !v || exam.submitted || submitting.current) return;
     submitting.current = true;
     setBusy(true);
     setProblem("");
     const run = async (c: typeof v.build) => {
-      const code = drafts[`exam:${c.key}`] ?? c.starter;
+      const code = drafts[examDraft(exam.key, c.key)] ?? c.starter;
       const keep = (tests: Pick<TestResult, "name" | "label" | "ok">[]) => {
         saveAttempt("check", c.key, code, { evaluation: true, passed: tests.every((t) => t.ok), tests: tests.map((t) => ({ name: t.label, ok: t.ok })) });
         return tests;
@@ -54,12 +60,12 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson }: { 
     try {
       const build = await run(v.build);
       const debug = await run(v.debug);
-      setExam({ ...exam, submitted: true, result: grade({ lesson, version: v.id, at: Date.now(), build, debug, cause: v.cause, picked: exam.cause, quiz: v.quiz, answers: exam.quiz }) });
+      changeExam(exam.key, { submitted: true, result: grade({ lesson, version: v.id, at: Date.now(), build, debug, cause: v.cause, picked: exam.cause, quiz: v.quiz, answers: exam.quiz }) });
       window.scrollTo(0, 0);
     } catch (e) { setProblem((e as Error).message); }
     submitting.current = false;
     setBusy(false);
-  }, [evaluation, lesson]);
+  }, [evaluation, lesson, shown]);
 
   const running = !!exam && !exam.submitted;
   useEffect(() => {
@@ -74,15 +80,22 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson }: { 
 
   if (!p) return <p className="note">Loading…</p>;
 
-  function start() {
-    // One evaluation at a time. Another tab may have started one since this page was drawn.
-    if (elsewhere(getProgress().exam)) return;
+  async function start() {
+    // One evaluation at a time. Another tab or device may have started one since this page was drawn.
+    const open = () => getProgress().exams.find((e) => e.lesson !== lesson || evaluation.versions.some((v) => v.id === e.version));
+    setStarting(true);
+    await syncNow();
+    setStarting(false);
+    const already = open();
+    if (already) return already.lesson === lesson ? setFound(already.key) : undefined;
+    if (!upToDate() && !confirm("The database can’t be reached, so this page can’t see whether an evaluation is open on another device. If one is, both are kept, and both clocks run. Start anyway?")) return;
     const last = evals.at(-1)?.version;
     const i = evaluation.versions.findIndex((v) => v.id === last);
     const v = evaluation.versions[(i + 1) % evaluation.versions.length];
     setShowCause(false);
-    saveDrafts(Object.fromEntries(Object.keys(getProgress().drafts).filter((k) => k.startsWith("exam:")).map((k) => [k, null])));
-    setExam({ lesson, version: v.id, startedAt: Date.now(), quiz: {}, explain: {} });
+    const startedAt = Date.now(), key = examKey({ lesson, startedAt });
+    setShown(key);
+    saveExam({ key, lesson, version: v.id, startedAt, quiz: {}, explain: {} });
     window.scrollTo(0, 0);
   }
 
@@ -96,7 +109,8 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson }: { 
     // The id stops one evaluation, open on two devices, from counting twice.
     record({ type: "eval", score }, `eval-${lesson}-${exam!.startedAt}`);
     saveAttempt("evaluation", `${lesson}:evaluation-${r.version}`, "", { answers: { cause: exam!.cause, quiz: exam!.quiz, explain: exam!.explain }, marks: ticks, score });
-    setExam(null);
+    // Finished: its place and its code are no longer needed. What was submitted is in the attempts.
+    saveDrafts(Object.fromEntries([exam!.key, examDraft(exam!.key, version!.build.key), examDraft(exam!.key, version!.debug.key)].map((k) => [k, null])));
     window.scrollTo(0, 0);
   }
 
@@ -138,21 +152,27 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson }: { 
           <li>To pass you need 80% overall, and at least 60% in every part{outline.practise.privacy && ", with every privacy test passing"}.</li>
           <li>You mark the two explanations yourself against a list of points. Be strict: nobody else sees them.</li>
         </ul>
-        <button className={passed || other ? "" : "primary"} disabled={!!other} onClick={start}>{last ? "Start the other version" : "Start the evaluation"}</button>
+        <button className={passed || other ? "" : "primary"} disabled={!!other || starting} onClick={start}>{starting ? "Checking your other devices…" : last ? "Start the other version" : "Start the evaluation"}</button>
       </>
     );
   }
 
+  const both = <>
+    {found === exam.key && <p className="note">This evaluation was already open on another device, so you carry on with it here.</p>}
+    {mine.length > 1 && <p className="status">You started this evaluation twice, on two devices. This one began at {new Date(exam.startedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}. The other one is kept and comes next. Both clocks are running.</p>}
+  </>;
+
   // 2. Submitted: the learner marks the explanations
   if (exam.submitted) return (
     <>
+      {both}
       <h2>Mark your explanations</h2>
       <p>Your code and answers are graded. Mark these two to see your result.</p>
       {version.explain.map((e, i) => (
         <div className="step" key={i}>
           <Html html={e.body} />
           <blockquote>{exam.explain[i]?.trim() || "You left this blank, so it scores zero."}</blockquote>
-          {exam.explain[i]?.trim() && <RubricMarks item={e} ticks={ticks[i] ?? []} onChange={(t) => setExam({ ...getProgress().exam!, ticks: { ...ticks, [i]: t } })} />}
+          {exam.explain[i]?.trim() && <RubricMarks item={e} ticks={ticks[i] ?? []} onChange={(t) => changeExam(exam.key, { ticks: { ...ticks, [i]: t } })} />}
         </div>
       ))}
       <button className="primary" onClick={finish}>See my result</button>
@@ -161,15 +181,16 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson }: { 
 
   // 3. In progress
   const minutes = Math.max(0, Math.floor(left / 60_000)), seconds = Math.max(0, Math.floor(left / 1000) % 60);
-  const set = (change: Partial<typeof exam>) => setExam({ ...getProgress().exam!, ...change });
+  const set = (change: Partial<typeof exam>) => changeExam(exam.key, change);
   const blank = version.quiz.length - Object.keys(exam.quiz).length + (exam.cause === undefined ? 1 : 0) + version.explain.filter((_, i) => !exam.explain[i]?.trim()).length;
   return (
     <>
       <p className="clock" role="timer">{now ? `${minutes}:${String(seconds).padStart(2, "0")} left` : "…"}</p>
+      {both}
       <h2>Build (40%)</h2>
-      <CodeStep code={version.build} exam />
+      <CodeStep key={`build ${exam.key}`} code={version.build} exam={exam.key} />
       <h2>Diagnose (25%)</h2>
-      <CodeStep code={version.debug} exam />
+      <CodeStep key={`debug ${exam.key}`} code={version.debug} exam={exam.key} />
       <div className="step">{showCause || exam.cause !== undefined
         ? <Options item={version.cause} picked={exam.cause} onPick={(cause) => set({ cause })} />
         : <><p>Name the cause as well. It is worth 30% of this part. The answers could give the bug away, so look for it first.</p><button onClick={() => setShowCause(true)}>I’ve looked. Show the possible causes</button></>}</div>

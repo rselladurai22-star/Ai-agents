@@ -95,18 +95,18 @@ export type SkillReview = {
   longest: number;
 };
 export type Learning = { steps: Record<string, StepRecord>; evals: EvalScore[]; reviews: Record<string, SkillReview>; helpAsked: Record<string, boolean>; skipped: Record<string, string>;
-  /** The place in the list of events of the latest evaluation of each lesson. */
-  evalOrder: Record<number, number> };
+  /** When each step was last worked on, and each lesson's evaluation last finished. */
+  stepAt: Record<string, number>; evalAt: Record<number, number> };
 
 export function replay(events: LearningEvent[], skills: SkillOutline[]): Learning {
-  const s: Learning = { steps: {}, evals: [], reviews: {}, helpAsked: {}, skipped: {}, evalOrder: {} };
+  const s: Learning = { steps: {}, evals: [], reviews: {}, helpAsked: {}, skipped: {}, stepAt: {}, evalAt: {} };
   const bySkill = new Map(skills.map((k) => [k.id, k]));
   const begin = (id: string, day: string, due = addDays(day, STAGES[0].days)) => {
     s.reviews[id] ??= { stage: 0, since: day, due, round: [], seen: {}, results: [], retained: false, longest: 0 };
   };
 
   events.forEach((e, order) => {
-    const step = (key: string, change: (r: StepRecord) => StepRecord) => { s.steps[key] = { ...change(s.steps[key] ?? {}), day: e.day, order }; };
+    const step = (key: string, change: (r: StepRecord) => StepRecord) => { s.steps[key] = { ...change(s.steps[key] ?? {}), day: e.day, order }; s.stepAt[key] = e.at; };
     switch (e.type) {
       case "answer":
         // The first answer to a question counts. Marks on an explanation can be corrected.
@@ -126,7 +126,7 @@ export function replay(events: LearningEvent[], skills: SkillOutline[]): Learnin
       case "skip": s.skipped[e.key] = e.day; break;
       case "eval":
         s.evals.push(e.score);
-        s.evalOrder[e.score.lesson] = order;
+        s.evalAt[e.score.lesson] = e.at;
         // Passing the evaluation shows the skills, even if sections were skipped.
         if (e.score.passed) for (const k of skills) if (k.lesson === e.score.lesson) begin(k.id, e.day);
         break;

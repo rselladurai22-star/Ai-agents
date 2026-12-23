@@ -197,6 +197,8 @@ for path in sorted(root.glob("lessons/*/*.yaml")):
     part = read_yaml(path)
     if isinstance(part, dict) and "steps" in part:
         for i, step in enumerate(part["steps"]):
+            if step["kind"] == "code" and ("partly written version" in step["body"]) != bool(step.get("fillFirst")):
+                bad(step["id"], "a task that recommends the partly written version must offer it from the start (fillFirst), and the other way round")
             if "after" in step and step["after"] not in [x.get("id") for x in part["steps"][:i] if x["kind"] == "code"]:
                 bad(step["id"], "must come after a task on the same page")
 

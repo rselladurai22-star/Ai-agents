@@ -25,6 +25,11 @@
   "replace": "    known = [list(k) for k in dict.fromkeys(map(tuple, known))]\n    if not known:"
  },
  {
+  "name": "repeated words left out before the lookup",
+  "find": "text.split()",
+  "replace": "dict.fromkeys(text.lower().split())"
+ },
+ {
   "name": "only the dot product",
   "find": "similarity(asked, stored[q])",
   "replace": "sum(x * y for x, y in zip(asked, stored[q]))"

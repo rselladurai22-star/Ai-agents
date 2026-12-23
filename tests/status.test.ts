@@ -23,6 +23,13 @@ test("of two that were started, the one with the latest work", () => {
   assert.equal(current(state(step("1:1-cannot-know-0"), step("0:s1-p"))), 0);
   assert.equal(current(state(step("0:s1-p"), step("1:1-cannot-know-0"), score(0, false))), 0);
 });
+test("code that was only typed or run counts by its time", () => {
+  const both = state(step("1:1-cannot-know-0"), step("0:s1-p"));
+  assert.equal(current(both), 0);
+  assert.equal(current({ ...both, draftAt: { "1:s1-build": 9 } }), 1);
+  assert.equal(current({ ...state(), draftAt: { "1:s1-build": 9, "0:s1-build": 10 } }), 0);
+  assert.equal(current({ ...state(), draftAt: { "1:s1-build": 10, "0:s1-build": 9 } }), 1);
+});
 test("after a finished lesson, the next one", () => {
   assert.equal(current(state(...all(0))), 1);
   assert.equal(current(state(...all(0), ...all(1))), undefined);
@@ -33,10 +40,10 @@ test("an untouched foundation lesson isn't suggested to someone who began later"
 });
 test("an evaluation, one that is open, or saved code is a start as well", () => {
   assert.equal(current(state(score(1, false))), 1);
-  assert.equal(current({ ...state(), drafts: { "1:s1-build": "x = 1" } }), 1);
-  assert.equal(current({ ...state(), exam: { lesson: 1 } }), 1);
+  assert.equal(current({ ...state(), draftAt: { "1:s1-build": 5 } }), 1);
+  assert.equal(current({ ...state(), exams: [{ lesson: 1, startedAt: 5 }] }), 1);
   const one = lessons.find((l) => l.number === 1)!;
-  assert.equal(lessonStatus({ ...state(), drafts: { "1:s1-build": "x = 1" } }, one).name, "Learning");
+  assert.equal(lessonStatus({ ...state(), draftAt: { "1:s1-build": 5 } }, one).name, "Learning");
   assert.equal(lessonStatus(state(), one).name, "Not started");
 });
 test("a version of the evaluation can lead to a skill of its own", () => {

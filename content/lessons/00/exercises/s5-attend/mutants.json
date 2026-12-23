@@ -10,6 +10,11 @@
   "replace": "scores"
  },
  {
+  "name": "crashes for a word without numbers",
+  "find": "dot(meaning.get(word, [0, 0]), n)",
+  "replace": "dot(meaning[word], n)"
+ },
+ {
   "name": "the word itself is ignored",
   "find": "dot(meaning.get(word, [0, 0]), n)",
   "replace": "sum(n)"

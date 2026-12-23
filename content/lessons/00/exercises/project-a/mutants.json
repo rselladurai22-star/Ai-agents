@@ -30,6 +30,11 @@
   "replace": "share ** (1 / temperature)"
  },
  {
+  "name": "goes on after an exclamation mark",
+  "find": "if word in \".?!\":",
+  "replace": "if word in \".?\":"
+ },
+ {
   "name": "only three words can be written",
   "find": "how_many=1000",
   "replace": "how_many=3"

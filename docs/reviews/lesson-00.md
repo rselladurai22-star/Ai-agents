@@ -1,8 +1,10 @@
 # Foundation lesson review
 
-**Verdict: FAIL.** 2026-12-23, after round 3, on commit e43937f. Open: 1 critical, 10 major and 37 minor defects. A retest (round 4) follows the fixes.
+**Verdict: FAIL.** 2026-12-23, after the first retest in round 4, on commit 1b586a9. Open now: 1 critical, 1 major and 6 minor defects, listed under [Round 4: first retest](#round-4-first-retest). 46 of the 48 defects from the audit are fixed. Not tested: Safari itself, a screen reader, a real PostgreSQL server in this review, and the public site on Render.
 
-## Summary
+## Summary of the audit (rounds 1 to 3)
+
+This describes commit e43937f. The verdict then was FAIL.
 
 - **48 defects** from 65 findings, after merging duplicates.
 - **Critical:** starting the foundation evaluation deletes a Lesson 1 evaluation that is running (QA-1).
@@ -16,13 +18,13 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 ## Defects
 
-"Also" names the findings that were merged.
+"Also" names the findings that were merged. These 48 come from the audit, and each status is current. Defects found later are under [Round 4: first retest](#round-4-first-retest).
 
 ### Critical (1)
 
 #### QA-1: Starting the foundation evaluation deletes a Lesson 1 evaluation that is running
 
-**Severity:** critical. **Status:** open.
+**Severity:** critical. **Status:** fixed.
 
 - **Where:** components/Evaluation.tsx, start() and the single exam slot
 - **Steps:** Start the evaluation of Lesson 1 and write an explanation. Open /lessons/0/evaluation and press Start. Go back to /lessons/1/evaluation.
@@ -35,7 +37,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### BA-1: One answer in the foundation lesson takes Lesson 1 off Today (also PO-2, AR-1, QA-12)
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** lib/status.ts, currentLesson
 - **Steps:** Answer the first prediction in Lesson 1, then the first one in the foundation lesson, then one more in Lesson 1. Open Today after each.
@@ -46,7 +48,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### PO-1: Two tasks recommend a partly written version that isn't there
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** content/lessons/00/1-learning.yaml (s1-build), 5-meaning.yaml (s5-attend); components/CodeStep.tsx
 - **Steps:** Open either task and look for the partly written version. Press Check twice on code that fails.
@@ -57,7 +59,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### PO-R3-1: Project A tests its model on replies that it learned from (also QA-R3-1)
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** content/support/replies.py (NEWER); exercises/project-a/tests.py, test_score; projects.yaml, projects-1
 - **Steps:** Compare NEWER with SENT. Train on SENT and score each newer reply.
@@ -68,7 +70,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### QA-2: Evaluation B refuses a correct repair of the drinks machine
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** content/lessons/00/exercises/eval-b-debug/tests.py, test_sum
 - **Steps:** In the starter, add `r = r * sum(options.values())` at the top of pick. Run the tests.
@@ -79,7 +81,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### QA-3: Project A refuses a reply that keeps the typed capital
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** content/lessons/00/exercises/project-a/tests.py, test_write_zero
 - **Steps:** Write `write` with the loop from s3-check: start with the typed text and add words.
@@ -90,7 +92,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### QA-4: s6-break passes code that destroys the caller's chat
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** content/lessons/00/exercises/s6-break/tests.py and mutants.json
 - **Steps:** In the solution use `kept = messages`, and save the newest message first for the empty check.
@@ -101,7 +103,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### QA-5: s5-break accepts the sum of the numbers in place of the length
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** content/lessons/00/exercises/s5-break/tests.py
 - **Steps:** Divide by `sum(a) * sum(b)`.
@@ -112,7 +114,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### QA-6: s2-check accepts code that leaves out a word in the middle
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** content/lessons/00/exercises/s2-check/tests.py
 - **Steps:** Add each word that still fits, without stopping at the first that doesn't.
@@ -123,7 +125,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### QA-7: Projects B and C pass without the minimum of 0.6
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** content/lessons/00/exercises/project-b/tests.py and project-c/tests.py
 - **Steps:** Change the default to `minimum=0` or 0.5, refuse a confidence equal to the minimum, or let reasons() list words that every label uses.
@@ -134,7 +136,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### QA-10: s4-build refuses the right shares when their order differs
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** content/lessons/00/exercises/s4-build/tests.py, _is
 - **Steps:** Return the right shares sorted by share.
@@ -147,7 +149,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### BA-2: The first demo ends with a larger miss than the learner's own best number (also PO-3, QA-11)
 
-**Severity:** minor. **Status:** open.
+**Severity:** major, raised from minor in round 4. **Status:** open. The gap is now explained, but the reason is false: see [Open from the audit](#open-from-the-audit).
 
 - **Where:** content/lessons/00/1-learning.yaml, first "try" step; components/Demos.tsx, Learning
 - **Steps:** Move the slider to 4.0. Then start again and take 20 small training steps.
@@ -158,7 +160,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### BA-3: Failing "Explain" in version B leads to the wrong skill
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/00/evaluation.yaml, practise
 - **Steps:** Look at a version B result with 0% for Explain.
@@ -169,7 +171,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### BA-4: The practice after version A gives away the bug in version B
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/00/extra.yaml, read-sampling-2; evaluation.yaml, eval-b-debug
 - **Steps:** Fail Diagnose in version A and follow "Show me". Compare the question there with version B.
@@ -180,7 +182,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### BA-5: The lesson promises less maths than it uses (also PO-6, AR-7, QA-17)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** app/lessons/[lesson]/page.tsx; content/lessons/00/practice.yaml, p-surprise; docs/PLAN.md
 - **Steps:** Read the first line of /lessons/0. Then look at s4-build, s5-build and p-surprise.
@@ -191,7 +193,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### BA-6: "Ten draws won't give you exactly 6, 3 and 1" is false
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/00/extra.yaml, "The bag of marbles"
 - **Steps:** Work out the chance.
@@ -202,7 +204,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### BA-7: The token counts in Section 6 are invented, and the text doesn't say so
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/00/6-assistant.yaml, demo and table; lib/demos.ts, CHAT
 - **Steps:** Apply "about four characters for each token" to the six messages.
@@ -213,7 +215,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### BA-8: "Length" means two things in Section 5 (also AR-6)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/00/5-meaning.yaml, "Questions, labels and contents"
 - **Steps:** Compare it with "How close are two meanings?".
@@ -224,7 +226,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### BA-9: Negative similarity is never mentioned
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/00/5-meaning.yaml, "How close are two meanings?"
 - **Steps:** Work out the similarity of [1, 0] and [-1, 0].
@@ -235,7 +237,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### BA-10: The attention demo uses numbers for "paid" that the table leaves out
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/00/5-meaning.yaml, table in "Attention is looking around"
 - **Steps:** Choose "she paid money into the bank" and check it against the table.
@@ -246,7 +248,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### BA-R3-1: Lesson 1 rejects the message format from Section 6, and neither lesson says that APIs differ
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/00/6-assistant.yaml, "A chat is one long text"; content/lessons/01/1-cannot-know.yaml, first request
 - **Steps:** Send Lesson 1's model a list that begins with a `system` message, as built in s6-check.
@@ -257,7 +259,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### BA-R3-2: The 30-token example keeps an answer without its question
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/00/6-assistant.yaml, "What fits in 30 tokens?"
 - **Steps:** See which two messages are kept, then read the last paragraph.
@@ -268,7 +270,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### BA-R3-3: The attention text and two questions ignore that a writing model sees only earlier tokens (also PO-R3-5, AR-R3-3)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/00/5-meaning.yaml, transformer table and s5-q2; extra.yaml, again-meaning-2
 - **Steps:** Read the table row "Every token looks around at once", answer both questions, then open "Questions, labels and contents".
@@ -279,7 +281,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### BA-R3-4: Passing the foundation lesson leads nowhere (also PO-R3-2, QA-R3-2)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** components/Evaluation.tsx; components/Overview.tsx
 - **Steps:** Finish and pass the foundation lesson. Open its evaluation page and its overview.
@@ -290,7 +292,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### BA-R3-5: "Why does one capital letter change so much?" is never answered (also AR-R3-4)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/00/2-tokens.yaml, "Watch text fall into pieces"
 - **Steps:** Change strawberry to Strawberry, then look for the reason.
@@ -301,7 +303,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### PO-4: The token demo contradicts the table above it (also AR-8, QA-16)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** lib/demos.ts, PIECES; content/lessons/00/2-tokens.yaml
 - **Steps:** Type "the order", then "the unbelievable order".
@@ -312,7 +314,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### PO-5: Small tables are cut off on phones, and one also at 1280 pixels
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** app/globals.css, table min-width; components/Demos.tsx, Attention; p-surprise
 - **Steps:** Open the attention demo and p-surprise at 360 and 390 pixels, and p-surprise at 1280.
@@ -323,7 +325,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### PO-7: Usual terms are missing: probability, training data, test data, prompt
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/00/1-learning.yaml, 3-next-word.yaml, 6-assistant.yaml
 - **Steps:** Search the lesson for these words.
@@ -334,7 +336,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### PO-8: The Project A reflection asks for a baseline that nobody has taught
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/00/projects.yaml, projects-1; debug.yaml, debug-6
 - **Steps:** Search the sections and the practice set for "baseline".
@@ -345,7 +347,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### PO-9: The name model in the evaluation can't make "Minara"
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/00/evaluation.yaml, version A, first explanation
 - **Steps:** Train the solution on Mira, Mina, Nora and Rina, and read what follows "a".
@@ -356,7 +358,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### PO-10: With big steps, the guess line leaves the chart
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** components/Demos.tsx, Learning
 - **Steps:** Choose Big steps and take six.
@@ -367,7 +369,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### PO-R3-3: Practice, debug lab, projects and evaluation don't say which lesson they belong to
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** app/lessons/[lesson]/[part]/page.tsx; components/LessonNav.tsx
 - **Steps:** Open these four pages in both lessons.
@@ -378,7 +380,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### PO-R3-4: "Everything from this lesson will come back there" isn't true of Lesson 1
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/00/6-assistant.yaml, "What comes next"
 - **Steps:** Search Lesson 1 for embedding, attention, softmax, sampling and temperature.
@@ -389,7 +391,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### PO-R3-6: The next-word demo stops at 40 words without saying why
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** components/Demos.tsx, NextWord
 - **Steps:** Keep choosing the first word, as the task asks.
@@ -400,7 +402,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### AR-2: Today ignores a Lesson 1 that has only an evaluation or saved code
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** lib/status.ts, currentLesson
 - **Steps:** Open Today with only a failed Lesson 1 evaluation, or with only typed code in s1-build.
@@ -411,7 +413,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### AR-3: The s6-break solution crashes when the instructions alone don't fit
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/00/exercises/s6-break/solution.py
 - **Steps:** Call prepare with instructions of five words and a limit of 3.
@@ -422,7 +424,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### AR-4: The d-chop solution does what Section 6 forbids
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/00/exercises/d-chop/solution.py; debug.yaml, ticket 3
 - **Steps:** Print the roles for the third question of its own example. Then send one question that is too long.
@@ -433,7 +435,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### AR-5: Project A's solution crashes just above temperature 0
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/00/exercises/project-a/solution.py, guided.py and starter.py
 - **Steps:** Call write with a temperature of 0.001.
@@ -444,7 +446,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### AR-R3-1: Section 6 says the reply needs room, then leaves none
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/00/6-assistant.yaml, demo, 30-token example, s6-build and s6-break; components/Demos.tsx, Window
 - **Steps:** Read "Room in the script is limited", then use the demo at 80.
@@ -455,7 +457,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### AR-R3-2: A review asks about top-p, which only an optional part explains
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/00/reviews.yaml, sampling-6; 4-choosing.yaml, s4-check
 - **Steps:** Skip "Go deeper" in Section 4 and read sampling-6.
@@ -466,7 +468,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### QA-8: s5-attend passes when the word is ignored
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/00/exercises/s5-attend/tests.py
 - **Steps:** Use `sum(n)` as the score.
@@ -477,7 +479,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### QA-9: Six more wrong versions pass
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** open. Five of the six are caught. For the sixth, see [Open from the audit](#open-from-the-audit).
 
 - **Where:** content/lessons/00/exercises: s4-build, p-faq, project-a, x-learning
 - **Steps:** Try s4-build with `r <= reached`; p-faq with repeated words counted once, or the plain dot product; project-a with three options only, or stopping only at a full stop; x-learning returning `step`.
@@ -488,7 +490,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### QA-13: No test protects Today's choice of lesson
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** tests/; lib/status.ts, currentLesson
 - **Steps:** In a copy, change currentLesson to return open[0] and run npm test.
@@ -499,7 +501,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### QA-14: check:engines never runs a foundation exercise
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** scripts/check-engines.mjs, dir
 - **Steps:** Run it and read the first lines.
@@ -510,7 +512,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### QA-15: The temperature demo says that answers change when they don't
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** components/Demos.tsx, Temperature
 - **Steps:** Set 0.1 and ask 20 times, three times over.
@@ -521,7 +523,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### QA-18: The s5-break solution doesn't always put an empty page last
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/00/exercises/s5-break/solution.py; third hint in 5-meaning.yaml
 - **Steps:** Search [1, 0] in {"empty": [0, 0], "other": [0, 1]}.
@@ -532,7 +534,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### QA-R3-3: Today sends someone who passed Lesson 1 to the beginners' lesson
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** lib/status.ts, currentLesson; components/Today.tsx
 - **Steps:** Open Today with all of Lesson 1 done and passed, and nothing from the foundation.
@@ -543,7 +545,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 #### QA-R3-4: The code book question has two right answers
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/00/extra.yaml, again-tokens-1
 - **Steps:** Read the three options.
@@ -558,7 +560,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 - Step ids are permanent. Keep the id when you change a question.
 - The four trips are in lib/demos.ts, deliveries.py, the lesson's table and the tests. A note is the smaller fix for BA-2.
 
-## Findings rejected or changed
+## Findings rejected or changed in the audit
 
 No finding was rejected completely.
 
@@ -574,7 +576,7 @@ No finding was rejected completely.
 | BA-R3-3, s5-q2 | Accepted in part. The answer key is right, because "trophy" comes before "it". Only the reason leans on a later word |
 | PO-1 | Offering help after two failed checks is a known limit in README and not a defect. The text that contradicts it is one |
 
-## Coverage
+## Coverage in the audit
 
 The evidence comes from the reviewer named, unless it says "Lead". A FAIL points to defects.
 
@@ -630,7 +632,7 @@ The evidence comes from the reviewer named, unless it says "Lead". A FAIL points
 | False test coverage | QA | FAIL | QA-4, QA-13, QA-14 |
 | Mutation testing | QA | FAIL | 6 of 14 changes to the site were caught by unit tests. Lead: QA-13 repeated, and it survives |
 
-## Requirement traceability
+## Requirement traceability in the audit
 
 From the business analyst's evidence, with the open defects.
 
@@ -650,3 +652,179 @@ From the business analyst's evidence, with the open defects.
 | Skills become Demonstrated | All 6 in the browser run | Met |
 | About 10 hours | The page says about 12. The planned share of practice was not measured | Met |
 | Lesson 1 keeps its number and its saved work | No change to its content. Older progress is carried over | Met, except QA-1 |
+
+## Round 4: first retest
+
+2026-12-23, on commit 1b586a9. **Verdict: FAIL.** One critical, one major and six minor defects are open.
+
+All four reviewers retested the 48 defects of the audit. **46 are fixed and 2 are open** (BA-2 and QA-9). They also found 6 new ones after merging duplicates. I reproduced both open defects and all 6 new ones on my own copy. For most of the 46 I rely on the reviewers, who worked separately and agree. I reran QA-2, QA-3, QA-8, AR-5, PO-R3-1, PO-1's offer and parts of QA-7 myself, and the automatic checks below cover many others.
+
+| Check | My result |
+|---|---|
+| Unit tests | 110 of 110 |
+| Content check | 87 exercises, 311 deliberate mistakes, 207 right answers in other words, 31 partly written versions, 0 problems |
+| Browser check, Chromium | 152 of 152 in one full run |
+| Main path in Firefox 162 and WebKit | All checks passed. In both, 44 foundation solutions and 43 from Lesson 1 pass |
+
+Lesson 1 is unharmed. Its only content change is one sentence, and its journey passes. Saved work from the first version of the site is carried over.
+
+### What has to happen before a PASS
+
+1. **Evaluations on two devices** (QA-R4-1): starting one must never delete another that is still open.
+2. **The first training step** (BA-2): give the true reason for 4.13.
+
+The six minor defects don't block a PASS, but each has a small fix.
+
+### Open from the audit
+
+**BA-2, major, raised from minor. Status: open.** The page now admits the gap between 4.0 and 4.13, but gives a false reason.
+
+- **Where:** content/lessons/00/1-learning.yaml, "One training step, with real numbers", the paragraph "With the slider you could do slightly better"
+- **Steps:** Use the table above that paragraph. Compare one trip of 1 km missed by 4 with four trips of 1 km missed by 1 each.
+- **Expected:** A true reason.
+- **Actual:** "In the nudge, a large miss counts for more than several small ones". The nudge is the average of miss × km, so both cases add 4. The learner has just calculated this.
+- **Cause:** It is the squared miss, which training makes small, that gives a large miss more weight. The text says this of the nudge.
+- **Proposed fix:** Write: "Training makes the average of the **squared** misses small. Squared, one miss of 4 counts 16, and four misses of 1 count only 4 together. The best number by that measure is 4.13." The number itself is right.
+
+**QA-9, minor. Status: open.** Five of the six wrong versions now fail. p-faq still accepts one that counts a repeated word once.
+
+- **Where:** content/lessons/00/exercises/p-faq/tests.py, test_repeated
+- **Steps:** In the solution, replace `text.split()` with `dict.fromkeys(text.lower().split())`. Run the tests.
+- **Expected:** It fails. The test is called "A word that is there twice counts twice".
+- **Actual:** 8 of 8 pass. When the repeats are removed after the signs, 7 of 8 pass, as intended.
+- **Cause:** The test uses "red, red and blue". The comma makes the two words different.
+- **Proposed fix:** Use "red red and blue", and add this version to mutants.json.
+
+### New: critical (1)
+
+#### QA-R4-1: Starting an evaluation on a second device deletes one that is running on the first (also AR)
+
+**Severity:** critical. **Status:** open.
+
+- **Where:** components/Evaluation.tsx, start(); the single `$exam` record
+- **Steps:**
+  1. Sign in to one account in two browsers, A and B. In B, open /lessons/0/evaluation and leave it visible.
+  2. In A, start the Lesson 1 evaluation, write an explanation and wait until it is saved.
+  3. In B, press Start. Wait a few seconds, then reload A.
+- **Expected:** B refuses, as a second tab does. The page promises: "Only one evaluation can be open at a time, so that no answers get lost."
+- **Actual:** B shows no warning and starts. A then shows "Before you start". The evaluation and its explanation are gone, also from the download at /api/export, and no result is recorded. Code that was typed stays until the next start.
+- **Also:** The same happens when B is offline, even after switching back to its page, and when both devices use the same lesson.
+- **Not affected:** Two tabs in one browser, and a page in B that is opened, or returned to, while online after A has started.
+- **Cause:** start() checks only this browser's copy. The newest `$exam` record replaces the older one.
+- **Proposed fix:** In start(), wait for syncNow() and check again, for any open evaluation and not only another lesson's. If the database can't be reached, say that other devices can't be checked. When two different open evaluations meet, never drop one silently: keep the older one, or save its answers as an attempt. Add browser checks with two devices, one of them offline.
+
+### New: minor (5)
+
+#### BA-R4-1: After Reset, the partly written version is gone, but the page still asks to fill in its blanks (also AR)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** components/CodeStep.tsx, both offers, reset() and the note; lib/adapt.ts, codeHelp
+- **Steps:** In s1-build or s5-attend, press "Start from the partly written version", then Reset. Press Check three times.
+- **Expected:** The version can be opened again. The task already counts as completed with help, and its text still recommends it.
+- **Actual:** The editor holds the starter without blanks, and no offer returns. The note still says "Replace each ___ with your own code."
+- **Cause:** Both offers disappear once the version was used. That is older, but the version is now offered from the start.
+- **Proposed fix:** Keep the button until the task is done. Show the note only while the code contains `___`.
+
+#### PO-R4-1: Tables in the reading steps are cut off on phones, although they would fit
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** app/globals.css, lines 93 and 163
+- **Steps:** Open "What fits in 30 tokens?" in Section 6 at 360 or 390 pixels.
+- **Expected:** Both columns are visible, as in the demos since PO-5.
+- **Actual:** The Tokens column is off the screen, and nothing shows that the table scrolls. The calculation below needs it. In the reading steps of the six sections, all 18 tables that I measured are 480 pixels wide in a box of 294.
+- **Cause:** PO-5 was fixed only inside .demo and .brief.
+- **Proposed fix:** Set min-width: 0 for lesson tables below 600 pixels. All 18 then fit. Add a check at 360 pixels.
+
+#### AR-R4-1: Today ignores newer work in a lesson if the code was only typed or run
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** lib/status.ts, lastWork and currentLesson
+- **Steps:** Answer a question in Lesson 1, then one in the foundation lesson. Go back to s1-build in Lesson 1, type code and press Run, but not Check. Open Today.
+- **Expected:** Lesson 1, the lesson that was worked on last.
+- **Actual:** "Carry on with 'Learning from examples'", Foundation. When both lessons hold only typed code, Lesson 1 is offered whichever is newer.
+- **Cause:** Typed code counts as place 0, although each draft is stored with its time.
+- **Proposed fix:** Compare times, and return 0 for equal values. Add both cases to tests/status.test.ts.
+
+#### QA-R4-2: s5-attend and project-a pass code that breaks a stated rule
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/00/exercises/s5-attend/tests.py, test_other_word; project-a/tests.py, test_write_question
+- **Steps:** In the s5-attend solution, use `meaning[word]` in the scores. In the project-a solution, use `if word in ".?"`. Run the tests.
+- **Expected:** Both fail. The first task says "Other words count as [0, 0]". The second says that a reply ends at a full stop, ? or !.
+- **Actual:** 6 of 6 and 15 of 15 pass. The first then stops with a KeyError for "she".
+- **Cause:** The tests ask only about words in the table, and no text contains "!".
+- **Proposed fix:** Ask about "she" in "she sat", and train on "oh no ! yes". Add both mistakes to mutants.json.
+
+#### QA-R4-3: No test notices when the fixes for PO-1 and BA-3 are undone
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** tests/, scripts/check-browser.mjs, scripts/check_content.py
+- **Steps:** In a copy, set fillFirst to false in lib/course.ts, and use the lesson's own practise list in place of practiseAfter in lib/adapt.ts and Evaluation.tsx. Build it and run the tests.
+- **Expected:** Something fails.
+- **Actual:** 110 of 110 unit tests and 152 of 152 browser checks pass, although s1-build no longer offers the version that its text recommends. With `fillFirst: true` removed from the lesson file, the content check passes too.
+- **Cause:** practiseAfter is tested only by itself. The browser check opens a partly written version only in s2-build, after failed checks.
+- **Proposed fix:** Check in the browser that s1-build and s5-attend offer it at once. Test the advice after version B with 0% for Explain. Let the content check require fillFirst wherever a task's text recommends the version.
+
+### Decisions in round 4
+
+No finding was rejected.
+
+| Finding | Decision |
+|---|---|
+| Two devices, reported as minor by QA and the architect | Raised to critical. Answers are lost for good and without a warning, which is this team's definition. It needs a page left open or offline on another device, but the page promises that no answers get lost. AR-R5-1 in the Lesson 1 review was raised for the same reason |
+| QA-1 | Fixed. Its own steps, in one browser, now work. The case with two devices is QA-R4-1 |
+| BA-2: three reviewers passed it, the business analyst failed it | Open, and raised to major. The three checked that a reason is given, not whether it is true. The lesson's own table disproves it. BA-3 in the Lesson 1 review, a false reason for a right practice, was major too. It isn't critical, because 4.13 is right and no task or answer key depends on the reason |
+| QA-9: three reviewers passed it, the architect failed it | Open. The others removed the repeats after the signs, which is caught. Removing them before is just as natural |
+| PO-1 | Fixed. The version is there where the text recommends it. Losing it after Reset is BA-R4-1 |
+| PO-5 | Fixed for the tables it named. The reading steps are PO-R4-1. The product owner counted 19 tables and I count 18. All are cut off |
+| BA-1 | Fixed. Its steps use answers. Code that was not checked is AR-R4-1 |
+| Browser checks that timed out for three reviewers | Not a defect. The machine was overloaded. In my run, all 152 passed at once |
+
+### Coverage in round 4
+
+The evidence is the named reviewer's, unless it says "Lead".
+
+| Area | Reviewer | Status | Evidence |
+|---|---|---|---|
+| Facts and answer keys | Business analyst | FAIL | BA-2. Every changed statement and key was checked |
+| Requirements traced to evidence, business logic, end-to-end, requirement drift | Business analyst | PASS | 68 foundation steps and 61 in Lesson 1 completed. 80% overall with a part at 0% doesn't pass |
+| Mock data leakage, data simulation is admitted | Business analyst | PASS | The round numbers are now admitted. Practice and test lists no longer overlap, and the content check guards this |
+| Incomplete implementation | Business analyst | FAIL | BA-R4-1 |
+| Depth and practical value, UI, UX, navigation | Product owner | PASS | 23 pages at three widths, with a sample looked at |
+| Wording and clarity | Product owner | FAIL | Lead: changed from PASS because of BA-2 |
+| Responsive | Product owner | FAIL | PO-R4-1. No page scrolls sideways |
+| Accessibility | Product owner | PASS | axe on 23 pages found only the two known items. No screen reader |
+| Compatibility | Product owner | PASS | Firefox and WebKit. Lead: same result. Safari not tested |
+| API, database, integration, security, performance | Architect | PASS | Bad input and other learners' data are refused. PostgreSQL not tested |
+| State management | Architect | FAIL | AR-R4-1, BA-R4-1, QA-R4-1 |
+| Concurrency, silent failures | Architect | FAIL | QA-R4-1. Two tabs in one browser are safe |
+| Load, recovery, reliability | Architect | PASS | 200 of 200 syncs. After the site was killed, 158 of 158 confirmed saves were kept |
+| Stress | Architect | NOT TESTED | Not repeated. It passed in the audit, and the fixes don't touch the server |
+| Deployment | Architect | PASS | The existing build starts. The public site was not tested |
+| Data lifecycle | Architect | FAIL | Older saved work loads. Lead: changed from PASS because of QA-R4-1 |
+| Duplicate implementation, dead code, hardcoded values, architecture, dependencies, technical debt | Architect | PASS | Read the whole diff. No new package, format or key |
+| Functional, negative, boundary, regression | QA | PASS | All 15 journeys pass |
+| Exploratory, false success messages | QA | FAIL | QA-R4-1 |
+| Exercise tests accept right answers | QA | PASS | About 20 more right versions pass |
+| Exercise tests refuse wrong answers, test bias | QA | FAIL | QA-9, QA-R4-2 |
+| Fake functionality, broken integrations | QA | PASS | Buttons, notes and links act on stored data |
+| False test coverage, mutation testing | QA | FAIL | QA-R4-3. 9 of 14 changes were caught |
+
+### Requirement traceability in round 4
+
+Requirements that were only partly met in the audit:
+
+| Requirement in docs/PLAN.md | Result now |
+|---|---|
+| Code to complete in each idea | Met. s1-build and s5-attend offer it from the start. BA-R4-1 after Reset |
+| No maths beyond averages and square roots without an explanation | Met |
+| Who knows the basics may start at Lesson 1 | Met. AR-R4-1 for code that wasn't checked |
+| Projects A, B and C | Met. QA-R4-2 in the tests of Project A |
+| Evaluation: 60 minutes, two versions, unseen | Partly met: QA-R4-1 |
+| Anything missed creates targeted practice | Met |
+| Lesson 1 keeps its number and its saved work | Partly met: QA-R4-1 can delete an open Lesson 1 evaluation |

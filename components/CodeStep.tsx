@@ -5,6 +5,7 @@ import { canRetry, codeHelp } from "@/lib/adapt";
 import { getProgress, record as save, saveAttempt, saveDraft, tooLong, useProgress, useToday } from "@/lib/progress";
 import { MAX_CODE } from "@/lib/valid";
 import { SetupError, runCode, runTests } from "@/lib/runner";
+import { examDraft } from "@/lib/stored";
 import type { Code, RunResult, TestResult } from "@/lib/types";
 import { Attempts } from "./Attempts";
 import { Conversation } from "./Conversation";
@@ -17,15 +18,15 @@ type Output = { run?: RunResult; tests?: TestResult[]; problem?: string; setup?:
 const CHECKS_BEFORE_SOLUTION = 3;
 
 /**
- * exam: tests stay hidden and there is no help. Drafts are kept separately.
+ * exam: the key of the evaluation. Tests stay hidden and there is no help. Drafts are kept separately.
  * review: the result goes to the review schedule. Each review starts afresh.
  */
 type Review = { due: string; done: boolean; onResult: (ok: boolean) => void };
-export function CodeStep({ code, exam, review, other }: { code: Code; exam?: boolean; review?: Review; other?: Other }) {
+export function CodeStep({ code, exam, review, other }: { code: Code; exam?: string; review?: Review; other?: Other }) {
   const progress = useProgress(), today = useToday();
   const [busy, setBusy] = useState("");
   const [out, setOut] = useState<Output>({});
-  const draftKey = exam ? `exam:${code.key}` : review ? `${code.key}@${review.due}` : code.key;
+  const draftKey = exam ? examDraft(exam, code.key) : review ? `${code.key}@${review.due}` : code.key;
   if (!progress) return <p className="note" id={code.id}>Loading the editor…</p>;
 
   const source = progress.drafts[draftKey] ?? code.starter;
@@ -33,6 +34,7 @@ export function CodeStep({ code, exam, review, other }: { code: Code; exam?: boo
   const record = (lesson && progress.steps[code.key]) || {};
   const shown = record.hints ?? 0;
   const attempts = record.attempts ?? 0;
+  const gaps = (code.guided?.split("___").length ?? 1) - 1;
 
   async function go(kind: "run" | "check") {
     if (busy) return;
@@ -109,19 +111,20 @@ export function CodeStep({ code, exam, review, other }: { code: Code; exam?: boo
             )}
           </div>
         )}
-        {lesson && code.guided && !codeHelp(progress, code.key) && code.fillFirst && !record.guided && !record.done && !record.retry && (
+        {lesson && code.guided && !source.includes("___") && (!record.done || record.retry) && (codeHelp(progress, code.key) ? (
           <div className="offer">
-            <p><b>Fill in the gaps first?</b> A partly written version leaves {code.guided.split("___").length - 1} blanks for you. It is recorded as completed with help, and from tomorrow you can do it alone.</p>
+            <p><b>Would a partly written version help?</b> The structure is there, and you fill in the {gaps} blanks that matter.</p>
             <button onClick={startGuided}>Start from the partly written version</button>
           </div>
-        )}
-        {lesson && code.guided && codeHelp(progress, code.key) && (
+        ) : record.guided ? (
+          <p><button className="quiet" onClick={startGuided}>Open the partly written version again</button></p>
+        ) : code.fillFirst && !record.retry && (
           <div className="offer">
-            <p><b>Would a partly written version help?</b> The structure is there, and you fill in the {code.guided.split("___").length - 1} blanks that matter.</p>
+            <p><b>Fill in the gaps first?</b> A partly written version leaves {gaps} blanks for you. It is recorded as completed with help, and from tomorrow you can do it alone.</p>
             <button onClick={startGuided}>Start from the partly written version</button>
           </div>
-        )}
-        {lesson && record.guided && !record.done && <p className="note">Replace each <code>___</code> with your own code.</p>}
+        ))}
+        {lesson && record.guided && source.includes("___") && <p className="note">Replace each <code>___</code> with your own code.</p>}
         {lesson && code.milestones && (!record.done || record.retry) && <ProjectHelp code={code} milestones={code.milestones} record={record} other={other} today={today} />}
         {lesson && code.stuck && <details><summary>Not getting anywhere?</summary><Html html={code.stuck} /></details>}
         {lesson && (!record.done || record.retry) && (attempts >= CHECKS_BEFORE_SOLUTION
