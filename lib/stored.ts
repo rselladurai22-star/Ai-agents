@@ -180,7 +180,7 @@ export type Answer = { lost: boolean; events: LearningEvent[]; drafts: { key: st
 export function receive(s: Stored, batch: Batch, got: Answer): Stored {
   const known = new Set(s.events.map((e) => e.id)), there = new Set(got.events.map((e) => e.id));
   const added = got.events.filter((e) => validEvent(e) && !known.has(e.id));
-  // Two devices finished the same evaluation without a connection. The database keeps the first result, and so does every device.
+  // Two devices finished the same evaluation at almost the same moment. The database keeps the first result, and so does every device.
   const results = new Map(got.events.filter((e) => e.type === "eval" && validEvent(e) && known.has(e.id)).map((e) => [e.id, e]));
   const drafts = { ...s.drafts };
   for (const d of got.drafts) if (validDraft(d) && d.at > (drafts[d.key]?.at ?? -1)) drafts[d.key] = { text: d.text, at: d.at };
@@ -265,21 +265,24 @@ export function openExams(drafts: Record<string, string>, draftAt: Record<string
 }
 /**
  * What was written for an evaluation but isn't part of what was submitted: on another device without a connection, say. Nothing of an
- * evaluation is ever deleted, so the page can show it.
+ * evaluation is ever deleted, so the page can show it. `graded` is the time of the submission that the result is for. When it is another
+ * one than the one that is stored, it is the stored one that doesn't count.
  */
-export function leftOut(drafts: Record<string, string>, e: Start): { explain: Record<number, string>; code: Record<string, string>; options: number } {
+export function leftOut(drafts: Record<string, string>, e: Start, graded?: number): { explain: Record<number, string>; code: Record<string, string>; options: number } {
   const key = readExam(drafts.$exam)?.startedAt === e.startedAt ? "$exam" : examKey(e);
   const out: ReturnType<typeof leftOut> = { explain: {}, code: {}, options: 0 }, sent = readExam(drafts[submission(e, 0).key]);
   if (!sent?.submitted) return out;
+  const swap = graded !== undefined && graded !== sent.result?.at;
   for (const [k, text] of Object.entries(drafts)) {
     if (k.startsWith(answers(e))) {
       const [what, i] = k.slice(answers(e).length).split("/"), n = Number(i);
-      if (what === "explain" && text.trim() && text.trim() !== sent.explain[n]?.trim()) out.explain[n] = text;
+      const theirs = sent.explain[n] ?? "", unused = swap ? theirs : text;
+      if (what === "explain" && unused.trim() && text.trim() !== theirs.trim()) out.explain[n] = unused;
       if (what === "quiz" && text !== JSON.stringify(sent.quiz[n])) out.options++;
       if (what === "cause" && text !== JSON.stringify(sent.cause)) out.options++;
     } else if (sent.code && isCodeOf({ ...e, key }, k)) {
       const task = k.slice(key.length);
-      if (text !== sent.code[task]) out.code[task] = text;
+      if (text !== sent.code[task]) out.code[task] = swap ? sent.code[task] ?? "" : text;
     }
   }
   return out;

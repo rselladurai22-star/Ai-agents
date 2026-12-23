@@ -88,7 +88,7 @@ dt { font-weight: 600; } dd { margin: 0 0 .8rem; }
 code { font-family: var(--mono); font-size: .9em; background: #eaeff5; border-radius: 3px; padding: .1em .3em; }
 pre { font: .875rem/1.55 var(--mono); background: #eef2f7; border-radius: 6px; padding: .9rem 1rem; margin: 0 0 1rem; overflow: auto; max-height: 34rem; }
 pre code { background: none; padding: 0; font-size: 1em; }
-blockquote { margin: 0 0 1rem; padding: .75rem 1rem; background: #eef2f7; border-radius: 6px; } blockquote > :last-child { margin: 0; }
+blockquote { overflow-wrap: anywhere; margin: 0 0 1rem; padding: .75rem 1rem; background: #eef2f7; border-radius: 6px; } blockquote > :last-child { margin: 0; }
 .scroll { position: relative; overflow-x: auto; margin-bottom: 1rem; }
 table { border-collapse: collapse; width: 100%; font-size: .97rem; min-width: 30rem; overflow-wrap: normal; }
 th, td { text-align: left; vertical-align: top; padding: .55rem .9rem .55rem 0; border-bottom: 1px solid var(--line); }

@@ -41,7 +41,7 @@ Then open http://localhost:3000. No API key is needed: the models in the lessons
 
 ## Accounts and data
 
-Everything a learner does is saved in a database, from the first click and without signing in: every answer, every run and check with the code as it was, evaluation answers, review results and unfinished work. A copy in the browser keeps the site working offline. Choosing a name and password lets the learner reach the same work from another device. The Account page has a link that downloads it all.
+Everything a learner does is saved in a database, from the first click and without signing in: every answer, every run and check with the code as it was, evaluation answers, review results and unfinished work. A copy in the browser keeps the site working offline. The one exception: someone who is signed in needs a connection to submit an evaluation and to see its result, so that two devices can't each submit their own. Choosing a name and password lets the learner reach the same work from another device. The Account page has a link that downloads it all.
 
 The database is created the first time it is needed, in the `.data` folder, with nothing to install. Back that folder up while the site is stopped. After you restore an older copy, each browser notices that newer answers and code are missing and sends its own copy again. Someone whose account is newer than the copy can create it again on the Account page, with the work in their browser. The history of runs and checks since the backup is lost, because browsers don't keep it. To use a PostgreSQL server instead, set `DATABASE_URL` before you start the site. Do that for any host that does not keep files between restarts. Tables are created on first use.
 

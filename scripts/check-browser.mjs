@@ -478,6 +478,8 @@ async function accounts({ page, shot, type, press }) {
   await page.getByRole("link", { name: /not synced/ }).waitFor({ timeout: 10000 });
   await page.context().setOffline(false);
   await page.getByRole("link", { name, exact: true }).waitFor({ timeout: 10000 });
+  // The other device fetches once when it opens, so everything has to be there by then.
+  await page.waitForFunction(() => { const s = JSON.parse(localStorage.getItem("course-progress-v2")); return !s.unsentDrafts.length && Object.values(s.drafts).some((d) => d.text?.includes("written offline")); }, null, { timeout: 30000 });
   await other.page.reload();
   check("work done offline is sent later", await other.page.getByText("written offline").waitFor({ timeout: 10000 }).then(() => true, () => false));
 
@@ -639,7 +641,7 @@ async function evaluationsOnTwoDevices({ page, open, shot, type }) {
   await page.getByRole("heading", { name: /Not passed yet/ }).waitFor();
   check("answers given just before on the other device are graded", await share(page, "Questions") === "100%", await share(page, "Questions"));
   await phone.locator("textarea").first().fill("Too late", { timeout: 1000 }).catch(() => {});
-  check("the other device says that the evaluation is finished", await phone.getByText("This evaluation was finished on another device.").waitFor({ timeout: 20000 }).then(() => true, () => false));
+  check("the other device says that the evaluation is finished", await phone.getByText("This evaluation was finished in another window or on another device.").waitFor({ timeout: 20000 }).then(() => true, () => false));
   await phone.waitForTimeout(2500);
   await page.reload();
   check("a finished evaluation stays finished", await seen(page.getByRole("button", { name: "Start the other version" })) && await page.locator("textarea").count() === 0);
@@ -659,7 +661,7 @@ async function evaluationsOnTwoDevices({ page, open, shot, type }) {
   await allSaved(phone);
   // This page still shows its result and hasn't been told.
   await begin(page, "Start the other version");
-  check("it says that the evaluation was already open", await seen(page.getByText("This evaluation was already open on another device")));
+  check("it says that the evaluation was already open", await seen(page.getByText("This evaluation was already open in another window or on another device")));
   await submit(page);
   await begin(page, "See my result");
   await page.getByRole("heading", { name: /Not passed yet/ }).waitFor();
@@ -804,7 +806,7 @@ async function submittedTwice({ page, open }) {
   check("the first submission is the one that is graded", await share(phone, "Questions") === "100%", await share(phone, "Questions"));
   await idle(phone);
   if (await page.getByRole("button", { name: "See my result" }).count()) await press(page, "See my result").catch(() => {});
-  check("a device that finishes second shows the first result", await says(page, "This evaluation was finished on another device.") && await share(page, "Explain") === await share(phone, "Explain"));
+  check("a device that finishes second shows the first result", await says(page, "This evaluation was finished in another window or on another device.") && await share(page, "Explain") === await share(phone, "Explain"));
   await phone.reload();
   check("what wasn't submitted is kept after the result", await says(phone, "Not part of what you submitted"));
   const all = await exported();
@@ -857,9 +859,167 @@ async function submittedTwice({ page, open }) {
   await page.clock.install();
   await page.clock.fastForward("01:01:00");
   check("when time runs out without a connection, it waits", await says(page, "They are submitted as soon as there is a connection."));
+  await page.evaluate(() => { window.said = 0; new MutationObserver(() => { if (document.body.innerText.includes("Running the hidden tests")) window.said++; }).observe(document.body, { childList: true, subtree: true }); });
+  for (let i = 0; i < 3; i++) { await page.clock.fastForward("00:06"); await page.waitForTimeout(300); }
+  check("while it waits, it doesn't say that tests run", await page.evaluate(() => window.said) === 0);
   await page.context().setOffline(false);
   await page.clock.fastForward("00:10");
   check("it is submitted as soon as there is one", await marking(page).then(() => true, () => false) && await page.locator("blockquote").first().innerText() === "Until the end");
+}
+
+/** The connection goes at the worst moments, for someone who is signed in. */
+async function connectionLost({ page, open, press: pressIn }) {
+  const name = `lost-${Date.now().toString(36)}`, other = await learner(), phone = other.page;
+  const signIn = async (p, title) => {
+    await p.goto(`${site}/account`);
+    const f = p.locator("form").filter({ has: p.getByRole("heading", { name: title }) });
+    await f.getByLabel("Name").fill(name);
+    await f.getByLabel("Password").fill("a long password");
+    await f.getByRole("button").click();
+    await p.getByText("Everything is saved to your account.").waitFor({ timeout: 15000 });
+  };
+  await signIn(page, "Create an account");
+  await signIn(phone, "Sign in");
+  const press = (p, button) => p.getByRole("button", { name: button }).click();
+  const says = (p, text) => p.getByText(text).first().waitFor({ timeout: 30000 }).then(() => true, () => false);
+  const marking = (p) => p.getByRole("heading", { name: "Mark your explanations" }).waitFor({ timeout: 60000 });
+  const result = (p) => p.getByRole("heading", { name: /^(Passed|Not passed)/ }).waitFor();
+  const idle = (p) => p.waitForFunction(() => { const s = JSON.parse(localStorage.getItem("course-progress-v2")); return !s.unsent.length && !s.unsentDrafts.length; }, null, { timeout: 30000 });
+  const submitted = (p) => p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("course-progress-v2")).drafts).some((k) => k.endsWith("/submitted")));
+  const share = (p, part) => p.getByRole("row", { name: new RegExp(`^${part}`) }).locator("td").nth(2).innerText();
+
+  await open("evaluation", 0);
+  check("someone who is signed in reads that a connection is needed", await says(page, "You need a connection to submit and to see your result."));
+  await press(page, /^Start the/);
+  await page.locator("#explain-0").fill("Laptop");
+  await page.locator("#explain-1").fill("Laptop too");
+  await pressIn("eval-a-build", "Run");
+  await idle(page);
+  await other.open("evaluation", 0);
+  await phone.locator("#explain-0").waitFor();
+
+  // It goes while the hidden tests run.
+  let tests = false;
+  await page.route("**/api/sync", (r) => (tests ? r.abort() : r.continue()));
+  await page.evaluate(() => { const post = Worker.prototype.postMessage; Worker.prototype.postMessage = function (m, ...rest) { window.tests = true; return post.call(this, m, ...rest); }; });
+  page.waitForFunction(() => window.tests, null, { polling: 5 }).then(() => { tests = true; });
+  await press(page, "Submit");
+  check("a connection that goes while the tests run stops the submission", await says(page, "To submit them, this page needs a connection.") && !(await submitted(page)));
+  tests = false;
+  await page.unroute("**/api/sync");
+  await page.reload();
+  await page.locator("#explain-0").waitFor();
+
+  // It goes with the request that carries the submission. The other device submits its own meanwhile.
+  await page.route("**/api/sync", (r) => (tests ||= r.request().postData().includes("/submitted")) ? r.abort() : r.continue());
+  await press(page, "Submit");
+  check("a submission that isn't saved yet can't be marked", await says(page, "Saving what you submitted") && await says(page, "To see your result, this page needs a connection.") && await page.getByRole("button", { name: "See my result" }).count() === 0);
+  await phone.locator("#explain-0").fill("Phone");
+  await phone.locator("#explain-1").fill("Phone too");
+  await press(phone, "Submit");
+  await marking(phone);
+  for (const tick of await phone.locator(".why input").all()) await tick.check();
+  await press(phone, "See my result");
+  await result(phone);
+  await idle(phone);
+  await page.unroute("**/api/sync");
+  await page.reload();
+  await result(page);
+  await idle(page);
+  const kept = await page.locator(".panel").filter({ hasText: "Not part of what you submitted" }).innerText();
+  check("what wasn't graded is named, and not what was", await share(page, "Explain") === "100%" && kept.includes("Laptop too") && !kept.includes("Phone"), kept);
+
+  // Slow, while the result is asked for
+  await press(phone, /^Start the/);
+  await phone.locator("#explain-0").fill("https://platform.example.com/docs/en/build-with-models/context-windows");
+  await press(phone, "Submit");
+  await marking(phone);
+  await phone.setViewportSize({ width: 320, height: 700 });
+  check("a long address doesn't make the page scroll sideways", await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  for (const tick of await phone.locator(".why input").all()) await tick.check();
+  await idle(phone);
+  let asked = 0;
+  await phone.route("**/api/sync", async (r) => { asked++; await new Promise((ok) => setTimeout(ok, 1500)); await r.continue().catch(() => {}); });
+  await press(phone, "See my result");
+  // Once the result is there, no marks are left on the page.
+  const locked = () => phone.evaluate(() => [...document.querySelectorAll(".why")].every((w) => w.closest("[inert]")));
+  const states = [];
+  while (!(await phone.getByRole("heading", { name: /^(Passed|Not passed)/ }).count()) && states.length < 200) { states.push(await locked()); await phone.waitForTimeout(100); }
+  check("the marks can't change while the result is asked for", states.length > 5 && states.every(Boolean));
+  await phone.unroute("**/api/sync");
+
+  // The question about missing marks stands there while the connection goes.
+  await idle(phone);
+  await press(phone, /^Start the/);
+  await phone.locator("#explain-0").fill("Unmarked");
+  await press(phone, "Submit");
+  await marking(phone);
+  await idle(phone);
+  phone.removeAllListeners("dialog");
+  let down = false;
+  await phone.route("**/api/sync", (r) => (down ? r.abort() : r.continue()));
+  phone.on("dialog", (d) => { down = true; d.accept(); });
+  await press(phone, "See my result");
+  check("a connection that goes during the question stops the result", await says(phone, "To see your result, this page needs a connection.") && await phone.getByRole("button", { name: "See my result" }).count() === 1);
+  down = false;
+  phone.removeAllListeners("dialog");
+  phone.on("dialog", (d) => d.accept());
+  await phone.getByText("this page needs a connection").waitFor({ state: "detached", timeout: 30000 });
+  await press(phone, "See my result");
+  await result(phone);
+  await idle(phone);
+
+  // Signed out in another tab
+  const tab = await phone.context().newPage();
+  tab.on("dialog", (d) => d.accept());
+  await tab.goto(`${site}/account`);
+  await tab.getByRole("button", { name: "Sign out" }).click();
+  await phone.getByRole("button", { name: "Start the evaluation" }).waitFor();
+  check("signing out in another tab doesn't bring up another result", await phone.getByText(/in two places|another device/).count() === 0);
+  await phone.close();
+}
+
+/** A guest has one browser, and needs no connection. */
+async function guestEvaluation({ page, open, press: pressIn, shot }) {
+  const press = (button) => page.getByRole("button", { name: button }).click();
+  const says = (text) => page.getByText(text).first().waitFor({ timeout: 60000 }).then(() => true, () => false);
+  await open("evaluation", 0);
+  await press(/^Start the/);
+  await page.locator("#explain-0").fill("A guest");
+  await pressIn("eval-a-build", "Run");
+  await page.context().setOffline(true);
+  await press("Submit");
+  check("a guest submits without a connection", await says("Mark your explanations"));
+  await press("See my result");
+  check("a guest finishes without a connection", await page.getByRole("heading", { name: /^Not passed/ }).waitFor({ timeout: 20000 }).then(() => true, () => false));
+  await page.context().setOffline(false);
+
+  // Python can't be loaded when time runs out. Today is open in another tab meanwhile.
+  await page.context().route("**/py-worker.mjs", (r) => r.abort());
+  await page.reload();
+  await press(/^Start the/);
+  await page.locator("#explain-0").fill("Out of time");
+  const today = await page.context().newPage();
+  await today.goto(`${site}/today`);
+  await today.locator("#exam").getByText("Its clock is running.").waitFor();
+  // Once everything is saved, no other tab makes this one draw itself again.
+  await today.waitForFunction(() => { const s = JSON.parse(localStorage.getItem("course-progress-v2")); return !s.unsentDrafts.length && !s.unsent.length && !s.unsentAttempts.length; });
+  await today.waitForTimeout(1500);
+  await today.clock.install();
+  await today.clock.fastForward("01:01:00");
+  check("Today notices by itself that time has run out", await today.locator("#exam").getByText("Its time has run out.").waitFor({ timeout: 10000 }).then(() => true, () => false));
+  await today.goto(`${site}/lessons/1/evaluation`);
+  await today.clock.fastForward("01:01:00");
+  await today.reload();
+  check("the page of the other lesson says that the time is over", await today.getByText(/evaluation is over\. Open it to submit/).waitFor({ timeout: 10000 }).then(() => true, () => false));
+  await today.close();
+  await page.clock.install();
+  await page.clock.fastForward("01:01:00");
+  check("without Python the page keeps trying when time is over", await says("This page keeps trying to submit them.") && await says("Time is over. Waiting to submit"));
+  await shot("evaluation-no-python");
+  await page.context().unroute("**/py-worker.mjs");
+  await page.clock.fastForward("00:06");
+  check("it is submitted once Python loads", await says("Mark your explanations") && await page.locator("blockquote").first().innerText() === "Out of time");
 }
 
 /** An evaluation from before each had its own place, beside a newer one, and long over. */
@@ -1141,7 +1301,7 @@ async function stuckProjectThenSetup({ page, open, type, press, shot, saved }) {
 }
 
 // The journeys do not depend on each other, so they run at the same time.
-await Promise.all([exercises, sectionOne, projectsAndEvaluation, layout, reviews, oldProgress, accounts, twoEvaluations, evaluationsOnTwoDevices, submittedTwice, oldEvaluation, partlyWritten, foundation, lessonOne, demos, wrongAnswerThenCode, weakExplanationThenTwoMisses, stuckProjectThenSetup, faults].map(async (journey) => {
+await Promise.all([exercises, sectionOne, projectsAndEvaluation, layout, reviews, oldProgress, accounts, twoEvaluations, evaluationsOnTwoDevices, submittedTwice, connectionLost, guestEvaluation, oldEvaluation, partlyWritten, foundation, lessonOne, demos, wrongAnswerThenCode, weakExplanationThenTwoMisses, stuckProjectThenSetup, faults].map(async (journey) => {
   try { await journey(await learner(journey === faults ? ["status of 400", "could not be read"] : [])); } catch (e) { check(`${journey.name} finished`, false, String(e)); }
 }));
 check("no errors in the browser console", errors.length === 0, errors.join("\n"));

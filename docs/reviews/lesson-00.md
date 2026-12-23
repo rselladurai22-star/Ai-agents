@@ -1,6 +1,6 @@
 # Foundation lesson review
 
-**Verdict: FAIL.** 2026-12-23, after the fourth retest in round 4, on commit 56bd477. Open now: 1 critical, 2 major and 8 minor defects, listed under [Round 4: fourth retest](#round-4-fourth-retest). All 69 earlier defects are fixed. Not tested: Safari itself, a screen reader, a real PostgreSQL server in this review, and the public site on Render.
+**Verdict: FAIL.** 2026-12-23, after the fifth retest in round 4, on commit b40a58e. Open now: 1 major and 8 minor defects, listed under [Round 4: fifth retest](#round-4-fifth-retest). All 80 earlier defects are fixed. Not tested: Safari itself, a screen reader, a real PostgreSQL server in this review, and the public site on Render.
 
 ## Summary of the audit (rounds 1 to 3)
 
@@ -18,7 +18,7 @@ I reproduced all the findings in this report on my own copy: in Chromium on port
 
 ## Defects
 
-"Also" names the findings that were merged. These 48 come from the audit, and each status is current. Defects found later are under [Round 4: first retest](#round-4-first-retest), [Round 4: second retest](#round-4-second-retest), [Round 4: third retest](#round-4-third-retest) and [Round 4: fourth retest](#round-4-fourth-retest).
+"Also" names the findings that were merged. These 48 come from the audit, and each status is current. Defects found later are under [Round 4: first retest](#round-4-first-retest), [Round 4: second retest](#round-4-second-retest), [Round 4: third retest](#round-4-third-retest), [Round 4: fourth retest](#round-4-fourth-retest) and [Round 4: fifth retest](#round-4-fifth-retest).
 
 ### Critical (1)
 
@@ -1268,7 +1268,7 @@ The eight minor defects don't block a PASS. Four of the messages about two devic
 
 #### QA-R7-1: Answers and code that weren't in the first submission are deleted without a word
 
-**Severity:** critical, raised from major. **Status:** open.
+**Severity:** critical, raised from major. **Status:** fixed.
 
 - **Where:** lib/stored.ts, openExams(); lib/progress.ts, clearExam(); components/Evaluation.tsx, "Mark your explanations"
 - **Steps:**
@@ -1286,7 +1286,7 @@ The eight minor defects don't block a PASS. Four of the messages about two devic
 
 #### AR-R7-1: A first submission worth 100% still loses to a later one, if the second device also finishes offline
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** components/Evaluation.tsx, finish(); lib/progress.ts, record() with resultId(); lib/stored.ts, receive()
 - **Steps:**
@@ -1301,7 +1301,7 @@ The eight minor defects don't block a PASS. Four of the messages about two devic
 
 #### QA-R7-2: The device whose result counts is told that its result does not count (also BA, PO, AR)
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** lib/stored.ts, receive() and have(); lib/server/sync.ts, differs(); components/Evaluation.tsx, the sentence for replacedKey
 - **Steps:**
@@ -1318,7 +1318,7 @@ The eight minor defects don't block a PASS. Four of the messages about two devic
 
 #### PO-R7-1: "The other device was first" is false when the offline device finished first
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** components/Evaluation.tsx, the sentence "You finished this evaluation on two devices"
 - **Steps:** The steps of QA-R7-2. B finishes offline, and A finishes after that. Connect B.
@@ -1329,7 +1329,7 @@ The eight minor defects don't block a PASS. Four of the messages about two devic
 
 #### BA-R7-1: "You submitted this evaluation on two devices" appears when that did not happen (also PO, AR, QA)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** components/Evaluation.tsx, sentAt
 - **Steps:**
@@ -1342,7 +1342,7 @@ The eight minor defects don't block a PASS. Four of the messages about two devic
 
 #### BA-R7-2: After a reload, nothing says that a submission was replaced
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** components/Evaluation.tsx, sentAt
 - **Steps:** Open one evaluation on A and B. Take B offline and write "B long". Submit on A, and then on B. Close B's page, connect B and open the evaluation again.
@@ -1353,7 +1353,7 @@ The eight minor defects don't block a PASS. Four of the messages about two devic
 
 #### BA-R7-3: Marks made for one text count for another (also AR, QA)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** lib/stored.ts, openExams(), ticks
 - **Steps:** On A, write two short explanations. Open the evaluation on B and go offline. On B, write two other explanations. Submit on A, and then on B. On B, tick all points and connect. After 10 seconds, press "See my result" on A.
@@ -1364,7 +1364,7 @@ The eight minor defects don't block a PASS. Four of the messages about two devic
 
 #### BA-R7-4: Answers can still change while the hidden tests run
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** components/Evaluation.tsx, submit(); lib/progress.ts, submitExam()
 - **Steps:** Start the foundation evaluation and don't press Run. Choose the five right options, write "before" and submit. While it says "Running the hidden tests…", choose a wrong option for question 1 and change the explanation. Then finish.
@@ -1375,7 +1375,7 @@ The eight minor defects don't block a PASS. Four of the messages about two devic
 
 #### PO-R7-2: Two places still say that a clock is running when the time is over (also QA)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** components/Evaluation.tsx, the note `both`; components/Today.tsx, section #exam
 - **Steps:**
@@ -1388,7 +1388,7 @@ The eight minor defects don't block a PASS. Four of the messages about two devic
 
 #### QA-R7-3: No test notices when the messages about another device are shown to everyone
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** scripts/check-browser.mjs, submittedTwice, evaluationsOnTwoDevices and oldEvaluation; tests/stored.test.ts
 - **Steps:** In a copy, set the mark in receive() for every result, show the sentence about two submissions whenever sentAt is above 0, and use "running" for every evaluation in both panels of the evaluation page. Build it. Run the unit tests and the journeys projectsAndEvaluation, twoEvaluations, evaluationsOnTwoDevices, submittedTwice and oldEvaluation.
@@ -1400,7 +1400,7 @@ The eight minor defects don't block a PASS. Four of the messages about two devic
 
 #### AR-R7-2: The download dates every submission in the year 255422 (also QA)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** lib/server/sync.ts, everything(); lib/stored.ts, submission()
 - **Steps:** Submit an evaluation while signed in, and open /api/export.
@@ -1454,5 +1454,213 @@ The evidence is the named reviewer's, unless it says "Lead".
 |---|---|
 | Evaluation: 60 minutes, two versions, unseen | Partly met: on one device it works. On two devices, QA-R7-1, AR-R7-1 and QA-R7-2 |
 | Lesson 1 keeps its number and its saved work | Partly met: QA-R7-1 can delete late answers of a Lesson 1 evaluation. All other saved work is unharmed |
+
+All other requirements are met, as before.
+
+## Round 4: fifth retest
+
+2026-12-23, on commit b40a58e, which holds the fixes for the fourth retest. **Verdict: FAIL.** One major and eight minor defects are open, all of them new in this report. No critical defect is open.
+
+**All 11 defects of the fourth retest are fixed.** Their own steps now work, or can't happen any more because the page refuses them. The other 69 were fixed before, and no reviewer saw one come back. The four reviewers reported 19 findings, which are 9 defects after merging. I reproduced all 9.
+
+| Check | My result |
+|---|---|
+| Type check and unit tests | Clean, and 124 of 124 |
+| Content check | 87 exercises, 316 deliberate mistakes, 207 right answers in other words, 31 partly written versions, 0 problems |
+| Browser check, Chromium | 203 of 203 in one full run |
+| Main path in Firefox 162 and WebKit | All checks passed, one after the other. In both, 44 foundation solutions and 43 from Lesson 1 pass |
+
+The special questions about the simpler design:
+
+| Question | Result |
+|---|---|
+| Do evaluations in progress from before survive? | Yes. In both lessons, four older formats kept their text, options, code and marks, could be finished, and stayed finished after a reload |
+| Two tabs in one browser | No answer is lost, also when the time runs out in both |
+| Two devices | No answer is lost. What isn't part of the submission is shown after the submission and after the result, and is in /api/export |
+| Does the first submission count? | Yes, when the second device was offline before it submitted or finished. One gap is left, one request long (BA-R8-2) |
+| Lesson 1 and saved work | Unharmed. No content file changed, and its journey passes. Its evaluation uses the same page, so BA-R8-1 is there too |
+
+### What has to happen before a PASS after the fifth retest
+
+**An evaluation is submitted when its time runs out, also when Python couldn't load at first** (BA-R8-1). Either the page tries again, or the learner can press Submit, as the page says. A browser check should cover it.
+
+The eight minor defects don't block a PASS.
+
+### How the 11 defects of the fourth retest were checked
+
+All of this is the lead's own evidence.
+
+| Defect | Status | Evidence |
+|---|---|---|
+| QA-R7-1 | Fixed | Its steps in both lessons. B shows "Not part of what you submitted" with the text and the typed code, also after the result and a reload. /api/export holds both. In the second case, B can't submit offline any more |
+| AR-R7-1 | Fixed | Its steps in both lessons. B offline: "To submit them, this page needs a connection.", and there is no "See my result". After reconnecting, B quotes A's text |
+| QA-R7-2 | Fixed | B can't finish offline. After a reload, A has no sentence about a replaced result. There is no `$replaced` key in either browser or in the export, and the resends counter stays at 0 |
+| PO-R7-1 | Fixed | The sentence now says "The other result was saved first". The browser check for it passes, and it fails in a copy that always shows the sentence |
+| BA-R7-1 | Fixed | Both cases. No sentence about a second submission on A, or in either tab of a guest. Two other sentences are AR-R8-1 and PO-R8-1 |
+| BA-R7-2 | Fixed | B's page was closed and opened again. It quotes A's texts and lists "B long" and "B two" as not submitted |
+| BA-R7-3 | Fixed | A is asked about 2 explanations without marks, and gets 0% for Explain. Without the new rule for marks, two unit tests fail |
+| BA-R7-4 | Fixed | During the hidden tests, the text field and the options refuse clicks. The quote stays "before" |
+| PO-R7-2 | Fixed | Case 1: "This one began on December 22 … The other one, begun on December 23 …, is kept and comes next. It is still open, and its clock is running." Case 2: Today changes by itself to "is over" |
+| QA-R7-3 | Fixed | In a built copy, showing either message to everyone fails a browser check. Leaving result.at out of changedAt fails a unit test. Architect and product owner: so does ignoring refused events in merge(). The stage texts are still not covered, which is now part of QA-R8-1 |
+| AR-R7-2 | Fixed | /api/export gives the submission the time 2026-12-23T16:28:03.990Z |
+
+### Fifth retest, major (1)
+
+#### BA-R8-1: When time runs out and Python can't load, the page says "Submit again", but Submit is switched off (also PO, AR, QA)
+
+**Severity:** major. **Status:** open.
+
+- **Where:** components/Evaluation.tsx, `disabled={busy || expired}` on Submit, and the two effects for `expired`
+- **Steps:**
+  1. As a guest, start the foundation evaluation and write an explanation. Don't press Run, so that Python isn't loaded.
+  2. Go offline and let the 60 minutes run out.
+  3. Go online again and wait 40 seconds.
+- **Expected:** The start page promises that "your work is submitted when time runs out". So the page tries again, or the learner can press Submit.
+- **Actual:** "Python could not start here. (the worker did not load) Your answers are saved. Submit again." Submit is switched off, nothing can be changed, and nothing is tried again. Only a reload submits the work, and the page doesn't say so. No answer is lost.
+- **Also:** It is the same for someone who is signed in and online, if only the Python files fail to load.
+- **Cause:** b40a58e added `|| expired` to the button. The retry every 5 seconds runs only when there is no connection to the database. When Python fails, the page sets `problem` and not `offline`.
+- **Proposed fix:** Use `disabled={busy || (expired && !problem)}`. Better, also try again on the same timer while time is over and `problem` is set. Add a browser check that blocks Python while the time runs out and then allows it.
+
+### Fifth retest, minor (8)
+
+#### BA-R8-2: If the connection drops while a submission is being saved, a later one is graded, and the page says that it doesn't count (also AR)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** components/Evaluation.tsx, submit(), the syncNow() after submitExam(); lib/stored.ts, leftOut()
+- **Steps:**
+  1. Open one evaluation on A and B, signed in to one account. On A, write both explanations.
+  2. Let A's requests fail from the one that carries the submission. Submit on A. It shows "Mark your explanations".
+  3. On B, rewrite both explanations, choose the five right options, submit, tick all points and finish. Connect A.
+- **Expected:** The first submission counts, or A isn't told that it was submitted. The panel names what was not graded.
+- **Actual:** B's result counts, with 100% for Explain and Questions. On both devices, the panel "Not part of what you submitted" then says that exactly these answers don't count: B's two texts and "5 chosen options were different." A's own submission isn't shown. It is still in /api/export.
+- **Cause:** The connection is checked before the submission is stored, but nobody waits for it to reach the database. leftOut() compares with the earliest submission, and not with the one that the result was made from.
+- **Proposed fix:** After submitExam(), wait for connected(), and show the marking page only once the submission is in the database. In leftOut(), compare with the submission that belongs to the score's `at`.
+
+#### BA-R8-3: The page says "Running the hidden tests…" while it only looks for a connection (also PO, AR, QA)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** components/Evaluation.tsx, submit() with setBusy(true) before connected(), and the text for `busy`
+- **Steps:** Sign in, start an evaluation, go offline and let the time run out. Watch the messages for 30 seconds.
+- **Expected:** Only the message that the page is waiting for a connection.
+- **Actual:** "Running the hidden tests…" appears six times in 30 seconds. No test runs. The text is in an aria-live region, so a screen reader may read it out each time. No screen reader was used.
+- **Cause:** `busy` stands for the connection check and for the tests, and the page tries again every 5 seconds.
+- **Proposed fix:** Show the text only once connected() has succeeded.
+
+#### BA-R8-4: Nothing says beforehand that an evaluation needs a connection (also AR)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** components/Evaluation.tsx, the list under "Before you start"; README.md, "Accounts and data"; docs/PLAN.md; the comment in receive() in lib/stored.ts
+- **Steps:** Search these places for "connection" and "offline".
+- **Expected:** Someone who is signed in reads the rule before starting, and a developer finds it in the README.
+- **Actual:** The list promises only that "your work is submitted when time runs out". The README says "A copy in the browser keeps the site working offline." The rule appears after Submit was pressed. The comment in receive() still explains two devices that finished "without a connection".
+- **Cause:** b40a58e changed the behaviour and not these texts.
+- **Proposed fix:** Add to the list, for signed-in learners: "You need a connection to submit and to see your result. Without one, your answers wait in this browser." Add one sentence to the README, and correct the comment.
+
+#### PO-R8-1: A second tab says that the evaluation "was finished on another device" (also QA)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** components/Evaluation.tsx, the sentence for doneElsewhere
+- **Steps:** As a guest, open one evaluation in two tabs. Submit and finish it in the first. Look at the second.
+- **Expected:** A true sentence. A guest has only one browser.
+- **Actual:** "This evaluation was finished on another device. This is its result."
+- **Cause:** The page knows only that it didn't finish the evaluation itself. The sentence is older than b40a58e.
+- **Proposed fix:** Write "in another window or on another device", and adjust the checks that look for the old text.
+
+#### PO-R8-2: A long web address in an explanation makes the marking page scroll sideways on a phone
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** app/globals.css, blockquote
+- **Steps:** At 320 pixels, submit an evaluation whose first explanation is "See https://platform.example.com/docs/en/build-with-models/context-windows".
+- **Expected:** The text wraps.
+- **Actual:** The page is 76 pixels wider than the window.
+- **Cause:** blockquote has no overflow-wrap. This is older than b40a58e, and the new panel uses the same element.
+- **Proposed fix:** Add `overflow-wrap: anywhere` to blockquote.
+
+#### AR-R8-1: After signing out in another tab, the page says "You finished this evaluation in two places"
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** components/Evaluation.tsx, `p.finished.get(recorded.id)?.total !== recorded.total`
+- **Steps:** Sign in, finish an evaluation and leave its result open. Open Account in a second tab and press Sign out. Look at the first tab.
+- **Expected:** The start page of the evaluation, without this sentence.
+- **Actual:** "You finished this evaluation in two places. The other result was saved first, so that one counts and not the one that you saw here." There is only one result.
+- **Cause:** After signing out there is no result in the browser, and "no result" isn't equal to the total.
+- **Proposed fix:** Show the sentence only when there is another result with a different total. Add a check.
+
+#### AR-R8-2: Marks that change while "See my result" is waiting are ignored
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** components/Evaluation.tsx, finish(), the second connected()
+- **Steps:** Submit two explanations and tick all points. Delay each /api/sync by 3 seconds. Press "See my result". When the button is active again, after about 3 seconds, untick all points.
+- **Expected:** The marks can't be changed, or the ones on the page count.
+- **Actual:** The page shows 0 ticks, and the result gives 100% for Explain.
+- **Cause:** The marks are read before the second connection check, and nothing is switched off during that check.
+- **Proposed fix:** Keep `busy` set until the end, and make the marks inert meanwhile.
+
+#### QA-R8-1: No test notices when parts of the connection rule or of the stage texts are undone (also BA)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** scripts/check-browser.mjs, submittedTwice, evaluationsOnTwoDevices, twoEvaluations and oldEvaluation
+- **Steps:** Build a copy with one of these changes at a time. Run projectsAndEvaluation, twoEvaluations, evaluationsOnTwoDevices, submittedTwice and oldEvaluation.
+  1. A guest also needs a connection.
+  2. submit() doesn't check the connection again after the hidden tests.
+  3. finish() doesn't check it a second time.
+  4. All three stage texts on the evaluation page always say "its clock is running".
+  5. Today isn't drawn again when the time ends.
+- **Expected:** At least one check fails for each change.
+- **Actual:** All 51 checks pass for each. In the copy, an offline guest can't submit (1), a device that goes offline during the tests still submits (2), and Today still says "Its clock is running" after the end (5).
+- **Cause:** The checks take the connection away only before Submit, and only from someone who is signed in. The stage is checked only where "running" is right.
+- **Proposed fix:** Add checks: a guest submits and finishes offline, a signed-in learner loses the connection during the hidden tests, the page names an evaluation that is over, and Today stays open while the time ends.
+
+### Decisions in the fifth retest
+
+No finding was rejected.
+
+| Finding | Decision |
+|---|---|
+| BA-R8-1: major for three reviewers, minor for QA | Major. The learner is stuck and is told to press a button that is switched off, and the promise to submit when time runs out isn't kept. It isn't critical: nothing is lost, and a reload helps |
+| BA-R8-2, the same outcome as AR-R7-1, which was major | Minor. It needs a connection that drops during one single request, and a second device that submits after that. A's submission is kept in the record |
+| Is QA-R7-3 fixed? The business analyst says no, the other three say yes | Fixed. Its title and its steps are about the messages, and those are covered now. The business analyst is right that the stage texts aren't. I confirmed that and put it into QA-R8-1, so that one defect holds all the missing checks |
+| Browser checks that timed out for the business analyst, the architect and QA | Not a defect. The shared machine had a load of about 20 to 60. On the calm machine, all 203 passed in one run |
+
+### Coverage in the fifth retest
+
+The evidence is the named reviewer's, unless it says "Lead".
+
+| Area | Reviewer | Status | Evidence |
+|---|---|---|---|
+| Facts and answer keys, end-to-end, mock data leakage, data simulation is admitted | Business analyst | PASS | No content file changed. Read the lesson and recomputed its examples. Lead: read all lesson texts too, and found nothing new |
+| Requirements traced to evidence, business logic, requirement drift, incomplete implementation | Business analyst | FAIL | BA-R8-1, BA-R8-2, BA-R8-4 |
+| Depth and practical value | Product owner | PASS | Read the lesson, but not the test harness or the simulated model |
+| UI, navigation | Product owner | PASS | Marking, result and time-over states, Back and Forward, reloads |
+| Wording and clarity, UX | Product owner | FAIL | BA-R8-1, BA-R8-3, PO-R8-1 |
+| Responsive | Product owner | FAIL | PO-R8-2. Otherwise no sideways scrolling on 12 pages from 320 to 1280 pixels |
+| Accessibility | Product owner | FAIL | BA-R8-3. axe: only the two known items. No screen reader |
+| Compatibility | Product owner | PASS | Firefox and WebKit. Lead: same result. Safari not tested |
+| API, database, integration, security | Architect | PASS | Four submissions at once for each of 30 learners: the earliest was kept 30 times. Bad times get 400. PostgreSQL not tested |
+| Performance, load | Architect | PASS | 120 of 120 syncs answered at the same moment, 95% within 0.6 s |
+| Recovery, deployment, data lifecycle | Architect | PASS | Killed during saves: 420 of 420 confirmed submissions were kept. A copy builds and starts. The public site was not tested |
+| Stress | Architect | NOT TESTED | Not repeated. It passed in the audit, and the saving code on the server didn't change |
+| State management, concurrency, reliability, silent failures | Architect | FAIL | BA-R8-1, BA-R8-2, BA-R8-3, AR-R8-1, AR-R8-2 |
+| Duplicate or dead code, hardcoded values, architecture, dependencies | Architect | PASS | Read the whole diff. The design is simpler than before |
+| Technical debt | Architect | FAIL | BA-R8-4 |
+| Functional, boundary, fake functionality, broken integrations | QA | PASS | All journeys pass. Time running out while signed out or in two tabs, and a connection lost during the tests, lose nothing |
+| Negative, exploratory, regression, false success messages | QA | FAIL | BA-R8-1, BA-R8-3, PO-R8-1 |
+| Exercise tests accept right answers and refuse wrong ones, test bias | QA | PASS | Three more right versions pass, eleven wrong ones fail, and all 316 mistakes are caught |
+| False test coverage, mutation testing | QA | FAIL | QA-R8-1. In the browser, 6 of 15 changes were caught, and 9 of 11 in the unit tests |
+
+### Requirement traceability in the fifth retest
+
+| Requirement in docs/PLAN.md | Result now |
+|---|---|
+| Evaluation: 60 minutes, two versions, unseen | Partly met: it isn't submitted at the end of the time if Python can't load then (BA-R8-1) |
+| Lesson 1 keeps its number and its saved work | Met. Nothing of an evaluation is deleted any more |
 
 All other requirements are met, as before.

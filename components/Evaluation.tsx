@@ -5,7 +5,7 @@ import { passedEvaluation } from "@/lib/learning";
 import { getProgress, getSkills, answerExam, examNow, record, saveAttempt, startExam, submitExam, useProgress } from "@/lib/progress";
 import { SetupError, runTests } from "@/lib/runner";
 import { WEIGHTS, finish as total, grade } from "@/lib/scoring";
-import { type OpenExam, examDraft, examStage, leftOut, resultId } from "@/lib/stored";
+import { type OpenExam, examDraft, examStage, leftOut, resultId, submission } from "@/lib/stored";
 import { connected, hasDevices, outOfDate, syncNow, useSyncStatus } from "@/lib/sync";
 import type { Lesson, TestResult } from "@/lib/types";
 import { type LessonOutline, lessonName, practiseAfter } from "@/lib/status";
@@ -38,7 +38,7 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson, leng
   const here = useRef(true);
   useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
   const [now, setNow] = useState(0);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false), [testing, setTesting] = useState(false);
   const [problem, setProblem] = useState("");
   /** The evaluation whose possible causes were opened. */
   const [causesOf, setCausesOf] = useState("");
@@ -55,7 +55,6 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson, leng
     if (submitting.current) return;
     submitting.current = true;
     setBusy(true);
-    setProblem("");
     // First fetch what was answered on another device.
     const lost = await connected();
     setOffline(lost);
@@ -76,17 +75,19 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson, leng
         return keep([{ name: "test_access", label: `${c.title}: ${(e as Error).message}`, ok: false }]);
       }
     };
+    setTesting(true);
     try {
       const build = await run(v.build);
       const debug = await run(v.debug);
+      setProblem("");
       // Another device may have submitted it meanwhile, or the connection may be gone.
       const gone = await connected();
       setOffline(gone);
       if (!gone) submitExam(exam, { [v.build.key]: codeOf(v.build), [v.debug.key]: codeOf(v.debug) }, grade({ lesson, version: v.id, at: Date.now(), build, debug, cause: v.cause, picked: exam.cause, quiz: v.quiz, answers: exam.quiz }));
-      syncNow();
-      if (!gone) window.scrollTo(0, 0);
+      if (!gone) { window.scrollTo(0, 0); setOffline(await connected()); }
     } catch (e) { setProblem((e as Error).message); }
     submitting.current = false;
+    setTesting(false);
     setBusy(false);
   }, [evaluation, lesson, shown]);
 
@@ -107,12 +108,13 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson, leng
   }, [anyOpen]);
   const expired = running && now > 0 && left <= 0;
   useEffect(() => { if (expired && !offline) submit(); }, [expired, offline, submit]);
-  // Time ran out without a connection: try again until there is one.
+  // Time ran out without a connection, or Python didn't load: try again until it works.
+  const again = expired && (!!offline || !!problem);
   useEffect(() => {
-    if (!expired || !offline) return;
+    if (!again) return;
     const t = setInterval(submit, 5000);
     return () => clearInterval(t);
-  }, [expired, offline, submit]);
+  }, [again, submit]);
 
   if (!p) return <p className="note">Loading…</p>;
 
@@ -143,8 +145,10 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson, leng
   const ticks = exam?.ticks ?? {};
   async function finish() {
     setBusy(true);
+    try { await toResult(); } finally { setBusy(false); }
+  }
+  async function toResult() {
     const lost = await connected();
-    setBusy(false);
     setOffline(lost);
     if (lost) return;
     const exam = examNow(shown);
@@ -181,8 +185,8 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson, leng
           <p><b>Your other evaluation is {STAGES[examStage(mine[0], evaluation.minutes, Date.now())]}.</b> The result below is for the one that is finished.</p>
           <button className="primary" onClick={() => { setShown(""); window.scrollTo(0, 0); }}>Go on with the other evaluation</button>
         </div>}
-        {doneElsewhere && <p className="status">This evaluation was finished on another device. This is its result.</p>}
-        {recorded.id && p.finished.get(recorded.id)?.total !== recorded.total && <p className="status">You finished this evaluation in two places. The other result was saved first, so that one counts and not the one that you saw here.</p>}
+        {doneElsewhere && <p className="status">This evaluation was finished in another window or on another device. This is its result.</p>}
+        {(p.finished.get(recorded.id)?.total ?? recorded.total) !== recorded.total && <p className="status">You finished this evaluation in two places. The other result was saved first, so that one counts and not the one that you saw here.</p>}
         {last && (
           <section className="panel">
             <h2>{last.passed ? `Passed: ${pct(last.total)}` : passed ? "Passed" : `Not passed yet: ${pct(last.total)}`}</h2>
@@ -201,7 +205,7 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson, leng
             {passed && nextLesson !== undefined && <p><Link className="button primary" href={`/lessons/${nextLesson}`}>Go on to {lessonName(nextLesson)}</Link></p>}
           </section>
         )}
-        {lastExam && <LeftOut {...leftOut(p.drafts, lastExam)} />}
+        {lastExam && <LeftOut {...leftOut(p.drafts, lastExam, last?.at)} />}
         {last && !passed && <LessonAdvice lesson={outline} title="Before you try again" />}
         <h2>{last ? "Take the other version" : "Before you start"}</h2>
         {blocked && <div className="panel" role="alert">
@@ -214,6 +218,7 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson, leng
         </div>}
         <ul>
           <li>You have {evaluation.minutes} minutes. The clock keeps running if you leave the page, and your work is submitted when time runs out.</li>
+          {hasDevices() && <li>You need a connection to submit and to see your result. Without one, your answers wait in this browser.</li>}
           <li>There are no hints, and the tests stay hidden until you submit. You can run your code as often as you like.</li>
           <li>To pass you need 80% overall, and at least 60% in every part{outline.practise.privacy && ", with every privacy test passing"}.</li>
           <li>You mark the two explanations yourself against a list of points. Be strict: nobody else sees them.</li>
@@ -227,9 +232,19 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson, leng
   const began = (e: OpenExam) => new Date(e.startedAt).toLocaleString([], { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
   const second = mine.find((e) => e.key !== exam.key);
   const both = <>
-    {found === exam.key && <p className="note">This evaluation was already open on another device, so you carry on with it here.</p>}
+    {found === exam.key && <p className="note">This evaluation was already open in another window or on another device, so you carry on with it here.</p>}
     {second && <p className="status">You started this evaluation twice, on two devices. This one began on {began(exam)}. The other one, begun on {began(second)}, is kept and comes next. It is {STAGES[examStage(second, evaluation.minutes, Date.now())]}.</p>}
   </>;
+
+  // Until the database has it, another device can still submit its own.
+  if (exam.submitted && hasDevices() && p.unsentDrafts.includes(submission(exam, 0).key)) return (
+    <>
+      {both}
+      <h2>Saving what you submitted</h2>
+      <p>You can mark your explanations as soon as it is saved. If this evaluation is submitted on another device before that, the result there counts.</p>
+      <div aria-live="polite">{noConnection}</div>
+    </>
+  );
 
   // 2. Submitted: the learner marks the explanations
   if (exam.submitted) return (
@@ -237,6 +252,7 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson, leng
       {both}
       <h2>Mark your explanations</h2>
       <p>Your code and answers are graded. Mark these two to see your result.</p>
+      <div inert={busy}>
       {version.explain.map((e, i) => (
         <div className="step" key={i}>
           <Html html={e.body} />
@@ -244,6 +260,7 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson, leng
           {exam.explain[i]?.trim() && <RubricMarks item={e} ticks={ticks[i] ?? []} onChange={(t) => answerExam(exam.key, `ticks/${i}/${exam.result!.at}`, t)} />}
         </div>
       ))}
+      </div>
       <LeftOut {...leftOut(p.drafts, exam)} />
       <div aria-live="polite">{noConnection}</div>
       <button className="primary" disabled={busy} onClick={finish}>See my result</button>
@@ -255,7 +272,7 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson, leng
   const blank = version.quiz.length - Object.keys(exam.quiz).length + (exam.cause === undefined ? 1 : 0) + version.explain.filter((_, i) => !exam.explain[i]?.trim()).length;
   return (
     <>
-      <p className="clock" role="timer">{now ? `${minutes}:${String(seconds).padStart(2, "0")} left` : "…"}</p>
+      <p className="clock" role="timer">{expired ? `Time is over. ${again ? "Waiting to submit" : "Submitting"}` : now ? `${minutes}:${String(seconds).padStart(2, "0")} left` : "…"}</p>
       {both}
       {/* Nothing can change once it is submitted, or when the time is over. */}
       <div inert={busy || expired}>
@@ -278,11 +295,11 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson, leng
       </div>
       <div aria-live="polite">
         {noConnection}
-        {busy && <p className="note">Running the hidden tests…</p>}
-        {problem && <p className="status bad">{problem} Your answers are saved. Submit again.</p>}
+        {testing && !problem && <p className="note">Running the hidden tests…</p>}
+        {problem && <p className="status bad">{problem} Your answers are saved. {expired ? "This page keeps trying to submit them." : "Submit again."}</p>}
       </div>
       <button className="primary" disabled={busy || expired} onClick={() => {
-        if (confirm(blank ? `${blank} ${blank === 1 ? "question is" : "questions are"} still blank. Submit anyway?` : "Submit your evaluation? You can't change it afterwards.")) submit();
+        if (confirm(blank ? `${blank} ${blank === 1 ? "question is" : "questions are"} still blank. Submit anyway?` : "Submit your evaluation? You can't change it afterwards.")) { setProblem(""); submit(); }
       }}>Submit</button>
     </>
   );
@@ -295,7 +312,7 @@ function LeftOut({ explain, code, options }: ReturnType<typeof leftOut>) {
   return (
     <section className="panel">
       <h2>Not part of what you submitted</h2>
-      <p>This was written on another device or after the evaluation was submitted, so it doesn’t count. It is kept here for you.</p>
+      <p>This was written in another place or after the evaluation was submitted, so it doesn’t count. It is kept here for you.</p>
       {texts.map(([i, text]) => <div key={i}><p><b>Explanation {Number(i) + 1}</b></p><blockquote>{text}</blockquote></div>)}
       {files.map(([key, text]) => <details key={key}><summary>Code: {key.includes("debug") ? "Diagnose" : "Build"}</summary><pre tabIndex={0}>{text}</pre></details>)}
       {options > 0 && <p>{options} chosen {options === 1 ? "option was" : "options were"} different.</p>}

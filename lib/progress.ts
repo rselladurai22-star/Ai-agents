@@ -12,7 +12,7 @@ import { MAX_CODE } from "./valid";
  */
 /** Stored with the drafts, so that they are saved in the same way. */
 const EXAM = "$exam", MINUTES = "$minutes";
-export type Progress = Learning & Pick<Stored, "owner"> & { /** Evaluations that are not finished, the oldest first. */ exams: OpenExam[]; /** The results of evaluations, by id. */ finished: Map<string, EvalScore>; /** Length of a study session. */ minutes: number; drafts: Record<string, string>; /** When each draft was last changed. */ draftAt: Record<string, number>; lastReviewed?: string;
+export type Progress = Learning & Pick<Stored, "owner"> & { /** Drafts that the database doesn't have yet. */ unsentDrafts: string[]; /** Evaluations that are not finished, the oldest first. */ exams: OpenExam[]; /** The results of evaluations, by id. */ finished: Map<string, EvalScore>; /** Length of a study session. */ minutes: number; drafts: Record<string, string>; /** When each draft was last changed. */ draftAt: Record<string, number>; lastReviewed?: string;
   /** How many things the database refused. */
   aside: number };
 
@@ -141,7 +141,7 @@ export function getProgress(): Progress {
   const drafts: Record<string, string> = {}, draftAt: Record<string, number> = {};
   for (const [key, d] of Object.entries(from.drafts)) if (d.text !== null) { drafts[key] = d.text; draftAt[key] = d.at; }
   const finished = new Map(from.events.flatMap((e) => (e.type === "eval" ? [[e.id, e.score] as const] : [])));
-  view = { from, skills, learning, value: { ...learning, owner: from.owner, exams: openExams(drafts, draftAt, finished), finished, draftAt, aside: asideCount(from), minutes: Number(drafts[MINUTES]) || 60, drafts, lastReviewed: from.events.findLast((e) => e.type === "review")?.skill } };
+  view = { from, skills, learning, value: { ...learning, owner: from.owner, unsentDrafts: from.unsentDrafts, exams: openExams(drafts, draftAt, finished), finished, draftAt, aside: asideCount(from), minutes: Number(drafts[MINUTES]) || 60, drafts, lastReviewed: from.events.findLast((e) => e.type === "review")?.skill } };
   return view.value;
 }
 export function subscribe(l: () => void) {

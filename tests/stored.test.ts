@@ -230,5 +230,7 @@ test("what wasn't submitted is found, in both formats", () => {
     assert.deepEqual(leftOut({ ...same, ...sentText }, e), { explain: {}, code: {}, options: 0 }, "nothing is missing");
     const more = { ...same, ...sentText, [answerDraft(e, "explain/1")]: "late", [answerDraft(e, "quiz/1")]: "0", [examDraft(key, "1:x")]: "more code" };
     assert.deepEqual(leftOut(more, e), { explain: { 1: "late" }, code: { "1:x": "more code" }, options: 1 });
+    assert.deepEqual(leftOut(more, e, 9), leftOut(more, e), "the result is for this submission");
+    assert.deepEqual(leftOut({ ...more, [answerDraft(e, "explain/0")]: "graded" }, e, 12), { explain: { 0: "same" }, code: { "1:x": "code" }, options: 1 }, "the result is for another one, so this one is left out");
   }
 });
