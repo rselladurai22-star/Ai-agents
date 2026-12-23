@@ -78,5 +78,25 @@
   "name": "frequent words shout",
   "find": "count / sum(counts.values())",
   "replace": "count * sum(counts.values())"
+ },
+ {
+  "name": "other facts are ignored",
+  "find": "draft(message, facts[topic], write)",
+  "replace": "draft(message, FACTS[topic], write)"
+ },
+ {
+  "name": "a draft must repeat all the numbers",
+  "find": "numbers_in(text) <= numbers_in(fact)",
+  "replace": "numbers_in(text) == numbers_in(fact)"
+ },
+ {
+  "name": "the writer doesn't see the message",
+  "find": "write(message, fact)",
+  "replace": "write(\"\", fact)"
+ },
+ {
+  "name": "one writer for all messages",
+  "find": "    right = 0\n    for message, wanted in examples:\n        got = handle(message, model, make_writer())",
+  "replace": "    right, writer = 0, make_writer\n    for message, wanted in examples:\n        got = handle(message, model, writer)"
  }
 ]

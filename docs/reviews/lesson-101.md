@@ -1,10 +1,10 @@
 # F1 review: Understanding AI
 
-**Verdict: FAIL.** 2026-12-23, after round 4, on commit cd82300. Open now: 0 critical, 1 major and 11 minor defects. 36 of the 38 earlier defects are fixed. The major one is QA-R4-1: the tests of Projects B and C still accept wrong programs. See [Round 4](#round-4). Fixing and another retest follow. F1 is lesson 101 in the code.
+**Verdict: FAIL.** 2026-12-23, after the second retest, on commit 5e5d5d2. Open now: 0 critical, 1 major and 4 minor defects. All 12 defects that were open before are fixed. The major one is QA-R5-1: Projects B and C pass although the program ignores a safety limit. See [Second retest](#round-4-second-retest). Fixing and another retest follow. F1 is lesson 101 in the code.
 
 ## Summary of the audit (rounds 1 to 3)
 
-This describes commit 3a85081. The status of each defect below is that of round 4.
+This describes commit 3a85081. The status of each defect below is that of the second retest.
 
 - **What fails:** a learner who asks for small steps in Project B or C gets stuck at step 2 (QA-R3-1). The tests of the evaluation and of all three projects accept wrong programs (QA-1, QA-4). One answer key in the extra practice isn't generally true (BA-1). One task refuses a right solution (QA-11).
 - **What works:** all 66 steps of F1 can be completed, the evaluation can be passed, and reviews are due the next day. The content adds up to 625 minutes, about the 10 hours that were agreed. Nobody has timed a beginner.
@@ -54,7 +54,7 @@ For QA-15 and the part of QA-16 that needs changed code, I searched the checks a
 
 #### QA-4: Projects A, B and C pass without some of what they ask for
 
-**Severity:** major. **Status:** fixed. All the versions below now fail. Similar gaps are in QA-R4-1.
+**Severity:** major. **Status:** fixed. All the versions below now fail. Similar gaps were found later: QA-R4-1 (fixed), and QA-R5-1, BA-R5-1, BA-R5-2 and QA-R5-3 (open).
 
 - **Where:** content/lessons/101/exercises/project-a, project-b and project-c (tests.py, mutants.json)
 - **Steps:** B and C: let the last of equally good lines win (`<=`), and always add the repair when a person is asked. A, one at a time: `score` ignores which topic it was, `draft` ignores `tries`, `handle` ignores `rules`.
@@ -254,7 +254,7 @@ For QA-15 and the part of QA-16 that needs changed code, I searched the checks a
 
 #### QA-10: Four practice tasks accept wrong solutions
 
-**Severity:** minor. **Status:** open, partly fixed. p-nearest, p-watch and d-agent now refuse the wrong versions. p-which still accepts one: see [Round 4](#round-4).
+**Severity:** minor. **Status:** fixed. The last part, in p-which, was fixed after [Round 4](#round-4).
 
 - **Where:** content/lessons/101/exercises/p-which, p-nearest, p-watch and d-agent (tests.py)
 - **Steps:** p-which: look only whether a fact is present. p-nearest: break ties by the alphabet. p-watch: handle only 1 or 2 weeks in a row. d-agent: accept any result that contains "booked".
@@ -276,7 +276,7 @@ For QA-15 and the part of QA-16 that needs changed code, I searched the checks a
 
 #### BA-6: The player "that can't be beaten" loses from 4, 8 and 12 stones
 
-**Severity:** minor. **Status:** fixed in the lesson. The plan still says it: BA-R4-3.
+**Severity:** minor. **Status:** fixed, in the plan too (BA-R4-3).
 
 - **Where:** content/lessons/101/1-rules.yaml, s1-check and "Rules that beat a champion"
 - **Steps:** Run the reference solution for 1 to 13 stones.
@@ -419,7 +419,7 @@ For QA-15 and the part of QA-16 that needs changed code, I searched the checks a
 
 #### QA-16: Some faults in the F1 demos aren't caught
 
-**Severity:** minor. **Status:** open, partly fixed. The free seats and the two kinds of mistake are now checked. The curly apostrophe still isn't: see [Round 4](#round-4).
+**Severity:** minor. **Status:** fixed. The last part, the curly apostrophe, was fixed after [Round 4](#round-4).
 
 - **Where:** tests/demos.test.ts; journey `demos` in scripts/check-browser.mjs; lib/demos-f1.ts
 - **Steps:** In a copy: swap the two kinds of mistake in the line demo, use `<=` for the free seats, or drop the curly apostrophe.
@@ -546,14 +546,14 @@ From the business analyst's evidence, with the lead's additions.
 
 ## Round 4
 
-2026-12-23, on commit cd82300, which fixes the defects of rounds 1 to 3. **Verdict: FAIL**, because one major defect is open.
+2026-12-23, on commit cd82300, which fixes the defects of rounds 1 to 3. **Verdict then: FAIL**, because one major defect was open. The text describes that commit. The status lines are those of the [second retest](#round-4-second-retest), in which all of these defects were found fixed.
 
 - **Fixed:** 36 of 38. The small steps of Projects B and C can now be followed. My own code, written from the text of steps 1 to 3, passes exactly the tests of those steps in both projects. check:content now guards this with steps.json.
 - **Still open from before:** QA-10 and QA-16, each in one part.
 - **New:** 10 defects. Five come from the fixes themselves (QA-R4-3, QA-R4-7, BA-R4-1, BA-R4-2 and BA-R4-3). Four are weak or missing tests (QA-R4-2, QA-R4-4, QA-R4-5 and QA-R4-6). QA-R4-1 was there before and wasn't found in rounds 1 to 3.
 - **Why QA-R4-1 is major:** it is the same kind of fault as QA-4. The project page tells a learner that the work is right although written requirements are missing. Only QA found it. I reproduced it, so one voice is enough.
 
-### Open from earlier rounds
+### Open from earlier rounds (now fixed)
 
 **QA-10, p-which.** Replace `system.get("makes_new_content")` with `"makes_new_content" in system`. Expected: it fails for a trained system where this is False. Actual: 8 of 8 tests pass. The new case sets every fact to False, so this check is never reached. Fix: add a system with `learned_from_examples` True and `makes_new_content` False, and the mistake to mutants.json.
 
@@ -563,7 +563,7 @@ From the business analyst's evidence, with the lead's additions.
 
 #### QA-R4-1: Projects B and C pass without four things that they ask for (the rest of QA-4)
 
-**Severity:** major. **Status:** open.
+**Severity:** major. **Status:** fixed.
 
 - **Where:** content/lessons/101/exercises/project-b and project-c: tests.py (test_cost, test_report, test_margin, test_close) and mutants.json
 - **Steps:** In the Project B solution, make four changes: `cost` gives "stop" no price, `false_alarms` counts only "repair", `best_margin` ignores its `prices`, and `decide` always looks at "shaking". Press Check. In Project C, make the first three.
@@ -574,7 +574,7 @@ From the business analyst's evidence, with the lead's additions.
 
 #### QA-R4-2: Projects B and C don't test the new rule that `learn` leaves out values that aren't numbers (also found by BA, AR)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/101/exercises/project-b/tests.py and project-c/tests.py (test_learn_gaps); content/lessons/101/projects.yaml, first small step
 - **Steps:** In `learn`, leave out only absent values and None. Run the tests. Then learn from the readings (1, 1) fine, (5, 9) broken, (8, nan) fine and (9, nan) fine.
@@ -585,7 +585,7 @@ From the business analyst's evidence, with the lead's additions.
 
 #### QA-R4-3: The second hint of x-agents gives a check that the new test refuses (also found by BA, PO)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/101/extra.yaml, x-agents, second hint
 - **Steps:** Use the check from the hint: `spent + price > budget`, then `break`. Press Check.
@@ -596,7 +596,7 @@ From the business analyst's evidence, with the lead's additions.
 
 #### QA-R4-4: s5-break accepts a loop that doesn't look at which action was repeated
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/101/exercises/s5-break/tests.py and mutants.json
 - **Steps:** Count repeats by input and result only, without the action. Run the tests.
@@ -607,7 +607,7 @@ From the business analyst's evidence, with the lead's additions.
 
 #### QA-R4-5: The new unit test for the project help passes when its fix is undone (also found by PO, AR)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** tests/adapt.test.ts, "a stuck project suggests an idea that it uses, also when another skill is weaker"
 - **Steps:** In a copy, let `projectIdea` look at all skills of the lesson again. Run node --test tests/adapt.test.ts.
@@ -618,7 +618,7 @@ From the business analyst's evidence, with the lead's additions.
 
 #### QA-R4-6: No check notices when the fix for AR-2 is undone
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** scripts/check-browser.mjs, evaluationsOnTwoDevices; components/Evaluation.tsx
 - **Steps:** Search the check for the message "The database can’t be reached". QA also built a copy without the new line and ran the check.
@@ -629,7 +629,7 @@ From the business analyst's evidence, with the lead's additions.
 
 #### QA-R4-7: On the narrowest phones, the amounts and bars of the cost demo stick out of their box (also found by PO)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** app/globals.css, `.bars` below 600 pixels; the demo in Section 6
 - **Steps:** Open Section 6 at 320 pixels. Then choose 100,000 messages and 5 euros for a mistake.
@@ -640,7 +640,7 @@ From the business analyst's evidence, with the lead's additions.
 
 #### BA-R4-1: The picture maker's Run ends with an unexplained StopIteration when no picture is new
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** content/lessons/101/exercises/s4-build: starter.py, guided.py and solution.py, last line
 - **Steps:** Write `draw` so that it always takes the first row. Press Run.
@@ -651,7 +651,7 @@ From the business analyst's evidence, with the lead's additions.
 
 #### BA-R4-2: Today says "Look at Short tour" (also found by PO)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** components/Today.tsx, the branch `unopened`; lib/status.ts, `lessonName`
 - **Steps:** Open /today with F1 and Lesson 1 finished, but not the short tour.
@@ -662,7 +662,7 @@ From the business analyst's evidence, with the lead's additions.
 
 #### BA-R4-3: The plan still promises a game player that can't be beaten (also found by AR)
 
-**Severity:** minor. **Status:** open.
+**Severity:** minor. **Status:** fixed.
 
 - **Where:** docs/PLAN.md, line 73
 - **Steps:** Compare the row "Clever without learning" with s1-check.
@@ -709,6 +709,137 @@ No finding of this round was rejected. Reports of the same fault were merged.
 | Tests that guard the fixes | FAIL | QA-R4-5, QA-R4-6, QA-16 |
 | Deployment | NOT TESTED | The build in the repository starts and works. Render was left alone |
 
-### Before the next retest
+### Advice for the second retest
 
 Fix QA-R4-1 first, because it alone keeps the verdict at FAIL. For each new test, undo the fix once in a copy and see the test fail. Three of the open defects would have been found that way.
+
+## Round 4, second retest
+
+2026-12-23, on commit 5e5d5d2, which fixes the 12 defects that round 4 left open. **Verdict: FAIL**, because one major defect is open.
+
+- **Fixed:** all 12, QA-10 and QA-16 among them. I repeated the steps of each one.
+- **New:** 5 defects, 1 major and 4 minor. QA-R5-2 comes from this round's fixes. The other four are gaps in the tests of the three projects that no earlier round found.
+- **What a learner notices:** correct work passes. The danger is the other way round: a program with a mistake is also called right.
+- **Why QA-R5-1 is major:** the brief is about a pump that must stop above its limit. An ordinary loop mistake lets it go on, and the page says that all tests passed. Only QA found it. I reproduced it in the browser.
+- **Rejected:** nothing. Reports of the same fault were merged. All severities stay as reported.
+
+R5 in a number means that the defect was found in this retest.
+
+### New defects
+
+#### QA-R5-1: Projects B and C pass although a safety limit is ignored for the measurement that the model learned
+
+**Severity:** major. **Status:** open.
+
+- **Where:** content/lessons/101/exercises/project-b and project-c: tests.py (test_limit, test_limit_first, test_real) and mutants.json
+- **Steps:** In `decide` of Project B, set `stop = False`, let the loop over the limits do `stop = known(value) and value > limit`, and return "stop" after the loop `if stop`. So only the last limit counts. Press Check, then Run. In the Project C solution, add `name != model["name"] and` in front of `known(value) and value > limit`. Press Check.
+- **Expected:** The check fails. Requirement 2: a value above its limit gives "stop", by "rule", before anything else.
+- **Actual:** "19 of 19 tests passed" in both, and both passes are stored in the database. In B, Run prints `{'shaking': 12.5, 'heat': 70} -> {'action': 'repair', 'by': 'model', ...}`, although the limit for shaking is 11. The second change also passes in B. The first one is caught in C, by test_real only.
+- **Cause:** Both limit tests put the high value into the second measurement, and the model there looks at the first. In test_real, "repair" and "stop" count the same for the pump with 12.5.
+- **Proposed fix:** In test_limit, also check that `_decide(_reading(101))` gives "stop" by "rule". I ran this case in both projects: the solutions pass, and both wrong versions fail. Add both mistakes to both mutants.json.
+
+#### QA-R5-2: The new browser check for the cost demo passes when its fix is undone (also found by AR)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** scripts/check-browser.mjs, layout, "at 320 pixels, the amounts stay in their box"
+- **Steps:** In a copy of the built site, remove `.bars small{display:block}`, the fix for QA-R4-7. Run the layout journey against it.
+- **Expected:** The check fails.
+- **Actual:** It says "ok", although the text ends 33.1 pixels outside the box at 5 euros for a mistake.
+- **Cause:** The check looks only at 50 euros. There the cheapest way has a short name, and everything fits (17.6 pixels inside).
+- **Proposed fix:** After End on the second slider, press ArrowLeft twice, which gives 5 euros. I ran this: it passes on the real site and fails on the copy with 33.125 pixels.
+
+#### BA-R5-1: Projects B and C don't test five smaller points of requirements 2 and 6 (also found by PO, AR, QA)
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/101/exercises/project-b and project-c: tests.py (test_close, test_missing, test_margin) and mutants.json
+- **Steps:** Make one change at a time in the solution and run the tests:
+  1. `best_margin` uses `min(margins, ...)` without `sorted`.
+  2. `decide` returns by "model" for a value close to the line.
+  3. `decide` has the default margin 7.
+  4. `decide` looks for missing values in `LIMITS` instead of `limits`.
+  5. Only C: `best_margin` passes `LIMITS` to `cost` instead of `limits`.
+- **Expected:** Each fails. The smallest of equally cheap margins is wanted, a close call is by "person", the default is 0.5 (1 in C), and `limits` is a parameter.
+- **Actual:** 19 of 19 tests pass each time. B refuses the fifth.
+- **Cause:** In test_margin, 5 stands before the equally cheap 10. test_close reads only the action. No test leaves out the margin or gives fewer limits than `LIMITS`. In C, all values in test_margin are below the real limit of 95.
+- **Why minor:** no dangerous decision passes, and the results with the project's own limits are right, apart from a tie that costs the same and the default margin.
+- **Proposed fix:** I ran these cases in both projects, and each wrong version fails while the solutions pass. Use the margins `[30, 10, 5, 0]`. Add a case of best_margin with a limit of 40 for the first measurement, where 0 is best. Check `by` for a value of 51. Call `decide` once without a margin, just inside and just outside the default. Call it once with a limit and a value for only the first measurement, which must give "run". Add the mistakes to mutants.json, and keep each case in a small step that has already taught it.
+
+#### BA-R5-2: Project A passes when `handle` ignores the facts that it is given
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/101/exercises/project-a: tests.py and mutants.json
+- **Steps:** Replace `draft(message, facts[topic], write)` with `draft(message, FACTS[topic], write)`. Run the tests.
+- **Expected:** A test fails, because `facts` is a parameter of `handle`. For `rules` there is such a test.
+- **Actual:** 16 of 16 tests pass.
+- **Cause:** The only test with its own facts gives an empty dictionary.
+- **Proposed fix:** Call `handle` with `facts={"breakfast": "Breakfast is from 6 to 9."}` and look for "6 to 9" in the answer. I ran it: the solution passes, and the wrong version fails. Add the mistake to mutants.json.
+
+#### QA-R5-3: Project A accepts a draft check that also throws good drafts away
+
+**Severity:** minor. **Status:** open.
+
+- **Where:** content/lessons/101/exercises/project-a: tests.py (test_draft, test_first_good) and mutants.json
+- **Steps:** In `draft`, replace `numbers_in(text) <= numbers_in(fact)` with `==`. Run the tests.
+- **Expected:** It fails. TODO 3 wants the first text whose numbers are all in the fact, so a text may leave a number out.
+- **Actual:** 16 of 16 tests pass. This version throws such a text away and pays for more calls.
+- **Cause:** Every good draft in the tests repeats the whole fact.
+- **Proposed fix:** Test a writer that returns "Breakfast starts at 7." for the fact "Breakfast is from 7 to 10.", and expect this text after one call. I ran it: the solution passes, and the wrong version fails. Add the mistake to mutants.json.
+
+### The 12 defects that were open
+
+All checked by the lead, and by all four reviewers.
+
+| Defect | Evidence that it is fixed |
+|---|---|
+| QA-R4-1 | Each of the four wrong versions fails in B and in C |
+| QA-R4-2 | `learn` that leaves out only None, or also drops zeros, fails in both. The small step names values that aren't numbers |
+| QA-R4-3 | The check from the new hint passes 5 of 5 tests |
+| QA-R4-4 | Repeats counted without the action: 7 of 8, test_other_tools fails |
+| QA-R4-5 | Fix undone in a copy: the test fails (23 pass, 1 fails) |
+| QA-R4-6 | Fix undone in a copy of the built site: "FAIL the message goes away once saving works again" |
+| QA-R4-7 | At 320, 340 and 360 pixels, in all 35 slider positions, everything ends 17.6 pixels inside the box. Its check is QA-R5-2 |
+| BA-R4-1 | In the browser: "of these, new: 0", "a new one:", "none" |
+| BA-R4-2 | Today says "The short tour, “How AI models work”, is there as well." and "Look at the short tour" |
+| BA-R4-3 | The plan says "a game player that never misses a win" |
+| QA-10 | The wrong version of p-which: 7 of 8, test_learned fails |
+| QA-16 | Fix undone in a copy: the test fails (13 pass, 1 fails) |
+
+The 36 defects that were already closed weren't repeated one by one. The checks below cover them again in part.
+
+### What was run in the second retest
+
+| Check | By | Result |
+|---|---|---|
+| Unit tests and types | Lead | 136 of 136, no type errors |
+| check:content | Lead | 130 exercises, 598 deliberate mistakes, 217 right answers in other words, 0 problems |
+| Browser check, Chromium | Lead | layout, foundation, demos, evaluationsOnTwoDevices, stuckProjectThenSetup and projectsAndEvaluation passed, with no console errors |
+| Browser check, Chromium | QA | 11 of the 22 journeys passed, 176 checks |
+| Main path in Firefox and WebKit | Lead | 59 of 59 and 58 of 58 |
+| 40 learners at once, 200 saves | Architect | 0 failures |
+| Server killed while saving | Architect | None of 1,001 confirmed saves was lost |
+
+### Areas in the second retest
+
+| Area | Status | Evidence |
+|---|---|---|
+| Facts and answer keys | PASS | Business analyst. No wrong key, and no fact changed |
+| Requirements traced to evidence | FAIL | QA-R5-1, BA-R5-1, BA-R5-2, QA-R5-3 |
+| Requirement drift | PASS | The plan and the lesson agree |
+| Business logic, UX, navigation | PASS | Several histories on Today, and two devices with a broken connection |
+| Wording and clarity | PASS | The product owner and the lead read all changed texts |
+| Responsive | PASS | 16 pages at three widths, and the cost demo down to 320 pixels |
+| Accessibility | PASS | axe-core found no contrast or name problems on 16 pages. Screen reader and a full lesson by keyboard: NOT TESTED |
+| Compatibility | PASS | Chromium, Firefox and WebKit. Safari and real phones: NOT TESTED |
+| API, security, load, recovery | PASS | Architect. The server's code is unchanged. PostgreSQL and heavier load weren't repeated |
+| Exercise tests accept right answers | PASS | All 217 known ones, and QA's own variants in B and C |
+| Exercise tests refuse wrong answers | FAIL | QA-R5-1, BA-R5-1, BA-R5-2, QA-R5-3 |
+| Tests that guard the fixes | FAIL | QA-R5-2 |
+| Full browser check, all 22 journeys | NOT TESTED | No reviewer ran all of them on this commit. Eleven or more were run |
+| Deployment | NOT TESTED | The build in the repository starts and works. Render was left alone |
+
+### Before the next retest
+
+This is the third time that the project tests turned out to have gaps (QA-4, QA-R4-1, QA-R5-1). Go through the requirements of Projects A, B and C sentence by sentence. Write at least one deliberate mistake into mutants.json for each rule and each parameter, and for both measurements where a rule holds for both. Then run check:content. For QA-R5-2, undo the CSS fix once and see the check fail. After that, run all browser journeys once.

@@ -68,6 +68,17 @@ def test_draft():
     assert got and "12" in got and "5 euros" not in got and "lovely" in got and writer.calls == 3, f"The first two drafts hold a 5 that isn't in the fact. Calls: {writer.calls}. Got: {got!r}"
 
 
+def test_fewer_numbers():
+    """3. A draft may leave a number out. It only may not invent one"""
+    calls = []
+    def short(message, fact):
+        calls.append((message, fact))
+        return "Breakfast starts at 7."
+    got = m.draft("From when?", FACTS["breakfast"], short)
+    assert got == "Breakfast starts at 7.", f"7 is in the fact, so the draft is good. Got: {got!r}"
+    assert calls == [("From when?", FACTS["breakfast"])], f"The writer needs the message and the fact, once. It got: {calls}"
+
+
 def test_fallback():
     """3. If no draft is good, the plain fact is used"""
     writer = Writer(wrong=99)
@@ -104,6 +115,13 @@ def test_other_rules():
     """4. It uses the rules that it is given"""
     got = m.handle("Do you have a spa?", m.learn(PRACTICE), Writer(0), rules=[({"spa"}, "The spa is closed.")])
     assert got["by"] == "rule" and got["answer"] == "The spa is closed.", f"This hotel has a rule for its spa. Got: {got}"
+
+
+def test_other_facts():
+    """4. It uses the facts that it is given"""
+    writer = Writer(0)
+    got = m.handle("When does breakfast start?", m.learn(PRACTICE), writer, facts={"breakfast": "Breakfast is from 6 to 9."})
+    assert got["by"] == "model" and "6 to 9" in (got["answer"] or "") and writer.calls == 1, f"This hotel has breakfast from 6 to 9. Calls: {writer.calls}. Got: {got}"
 
 
 def test_no_fact():

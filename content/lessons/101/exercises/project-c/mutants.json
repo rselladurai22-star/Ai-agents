@@ -148,5 +148,40 @@
   "name": "the cost ignores the limits",
   "find": "        action = decide(model, reading, margin, limits)[\"action\"]",
   "replace": "        action = decide(model, reading, margin)[\"action\"]"
+ },
+ {
+  "name": "the learned measurement has no limit",
+  "find": "if known(value) and value > limit:",
+  "replace": "if name != model[\"name\"] and known(value) and value > limit:"
+ },
+ {
+  "name": "only the last limit counts",
+  "find": "        if known(value) and value > limit:\n            return",
+  "replace": "        if known(value) and value > limit and name == list(limits)[-1]:\n            return"
+ },
+ {
+  "name": "margins in the given order",
+  "find": "min(sorted(margins)",
+  "replace": "min(list(margins)"
+ },
+ {
+  "name": "another margin if none is given",
+  "find": "def decide(model, reading, margin=1,",
+  "replace": "def decide(model, reading, margin=7,"
+ },
+ {
+  "name": "missing values looked up in LIMITS",
+  "find": "for name in limits:",
+  "replace": "for name in LIMITS:"
+ },
+ {
+  "name": "the best margin ignores the limits",
+  "find": "cost(model, readings, margin, limits, prices))",
+  "replace": "cost(model, readings, margin, LIMITS, prices))"
+ },
+ {
+  "name": "a close call by the model",
+  "find": "\"ask\", \"by\": \"person\", \"why\": f\"{name} is {value}, close",
+  "replace": "\"ask\", \"by\": \"model\", \"why\": f\"{name} is {value}, close"
  }
 ]

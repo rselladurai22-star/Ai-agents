@@ -232,6 +232,8 @@ async function layout({ page, shot, saved, open, type, press }) {
   check("at 320 pixels, the bars have room", bar > 180, `${bar}px`);
   await page.locator(".demo").getByRole("slider").first().press("End");
   await page.locator(".demo").getByRole("slider").nth(1).press("End");
+  // 5 euros for a mistake has the longest amounts.
+  for (let i = 0; i < 2; i++) await page.locator(".demo").getByRole("slider").nth(1).press("ArrowLeft");
   const out = await page.locator(".demo").evaluate((d) => Math.max(...[...d.querySelectorAll(".bars, .bars *")].map((e) => e.getBoundingClientRect().right)) - d.getBoundingClientRect().right);
   check("at 320 pixels, the amounts stay in their box", out <= 0, `${out}px`);
   await shot("narrow-bars");

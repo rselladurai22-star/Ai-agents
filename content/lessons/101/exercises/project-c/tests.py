@@ -2,6 +2,7 @@ def near(a, b, by=0.005):
     return isinstance(a, (int, float)) and abs(a - b) <= by
 
 import copy
+import random
 
 import your_code as m
 from trucks import LIMITS, PRACTICE, UNSEEN
@@ -21,8 +22,37 @@ def _decide(reading, margin=5, model=MODEL):
     return got
 
 
+def _mixed(seed, count):
+    """The same mixed cases each time: a model, a reading, a margin and limits."""
+    rng = random.Random(seed)
+    pick = lambda *options: options[int(rng.random() * len(options))]
+    cases = []
+    for _ in range(count):
+        name = pick("noise", "power")
+        limits = {n: pick(45, 60, 100, 130) for n in ("noise", "power", "third") if n == name or rng.random() < 0.7}
+        reading = {n: pick(0, 10, 19.5, 30, 41, 45, 50, 51, 55, 59, 61, 90, 101, 120) for n in ("noise", "power", "third")}
+        if rng.random() < 0.3:
+            gone = pick("noise", "power", "third")
+            reading[gone] = pick(None, "?", float("nan"))
+            if rng.random() < 0.4:
+                del reading[gone]
+        cases.append(({"name": name, "line": pick(30, 50, 55)}, reading, pick(0, 1, 5, 9, 25), limits))
+    return cases
+
+
+def _groups(seed, count):
+    """Readings that belong together, each with what really happened."""
+    rng, groups = random.Random(seed), []
+    number = lambda value: value if isinstance(value, (int, float)) else 0
+    for model, _, margin, limits in _mixed(seed, count):
+        groups.append((model, [(reading, rng.random() < (0.8 if number(reading.get(model["name"])) >= model["line"] - 6 else 0.1)) for _, reading, _, _ in _mixed(int(rng.random() * 1e6), 6)], margin, limits))
+    return groups
+
+
 def test_limit():
     """Above a safety limit, everything stops, by a rule"""
+    got = _decide(_reading(101))
+    assert (got["action"], got["by"]) == ("stop", "rule"), f"noise is above its limit of 100. Got: {got}"
     got = _decide(_reading(10, 101))
     assert (got["action"], got["by"]) == ("stop", "rule"), f"power is above its limit of 100, although the model looks only at noise. Got: {got}"
 
@@ -64,6 +94,15 @@ def test_learn_zero():
     assert got == {"name": "power", "line": 5}, f"Got: {got!r}"
 
 
+def test_mixed_learning():
+    """It learns the right thing from 20 other sets of readings"""
+    rng = random.Random(4)
+    for name, line in [('noise', 1), ('noise', 6), ('noise', 0), ('noise', 1), ('noise', 6), ('noise', 0), ('noise', 2), ('noise', 2), ('noise', 4), ('power', 6), ('power', 4), ('noise', 4), ('noise', 7), ('power', 4), ('noise', 1), ('noise', 2), ('noise', 8), ('noise', 6), ('noise', 0), ('power', 2)]:
+        history = [({"noise": int(rng.random() * 9), "power": int(rng.random() * 9)}, rng.random() < 0.5) for _ in range(6)]
+        got = m.learn(history)
+        assert got == {"name": name, "line": line}, f"From {history} it must learn {name} with a line at {line}. Got: {got!r}"
+
+
 def test_model():
     """Away from the line, the model decides"""
     assert _decide(_reading(70.5))["action"] == "repair", "Values can have decimals."
@@ -77,6 +116,10 @@ def test_model():
 
 def test_close():
     """Close to the line, a person decides"""
+    got = [m.decide({"name": "noise", "line": 50}, _reading(n), limits=WIDE)["action"] for n in (50.9, 51)]
+    assert got == ["ask", "repair"], f"Without a margin in the call, it is 1: for 50.9 and 51, with a line at 50. Got: {got}"
+    got = _decide(_reading(51))
+    assert got["by"] == "person", f"Got: {got}"
     got = [_decide(_reading(n))["action"] for n in (45, 46, 54, 55)]
     assert got == ["run", "ask", "ask", "repair"], f"For 45, 46, 54 and 55, with a line at 50 and a margin of 5. Got: {got}"
     got = _decide(_reading(50), 0)["action"]
@@ -88,6 +131,14 @@ def test_missing():
     for reading in (_reading(None), _reading(10, None), {"noise": 10}, _reading("?"), _reading(float("nan")), _reading(10, float("nan"))):
         got = _decide(reading)
         assert (got["action"], got["by"]) == ("ask", "person"), f"For {reading}. Got: {got}"
+
+
+def test_mixed_decisions():
+    """150 mixed readings all get the right decision"""
+    actions = {"s": ("stop", "rule"), "a": ("ask", "person"), "r": ("repair", "model"), "-": ("run", "model")}
+    for (model, reading, margin, limits), letter in zip(_mixed(1, 150), "s-ssaaasss---srsa-aasssssa-a-s-a-aassssssrs-ssrss--sa-a-a--ss-asrsr-sa-r-asrarsssas--aas-sr-s-srsssasasss-r-assssrsas-srrr-s-r-sasss-rsaasasaa-sss-s-s"):
+        got = m.decide(model, reading, margin, limits)
+        assert (got["action"], got["by"]) == actions[letter], f"decide({model}, {reading}, {margin}, {limits}) must be {actions[letter]}. Got: {got}"
 
 
 def test_why():
@@ -119,6 +170,13 @@ def test_report_settings():
     assert (got[0]["asked"], got[0]["false_alarms"]) == (0.5, 0) and (got[1]["asked"], got[1]["false_alarms"]) == (0, 2), f"With a margin of 10, one is asked. With a margin of 0 and a limit of 20 for the second measurement, one is repaired and one is stopped. Got: {got}"
 
 
+def test_mixed_reports():
+    """20 mixed groups of readings all get the right report"""
+    for (model, readings, margin, limits), numbers in zip(_groups(2, 20), [(0.333, 0, 0.167, 0.5), (1.0, 0, 0.333, 0.333), (1.0, 2, 0.333, 0.333), (1.0, 1, 0.167, 0.333), (1.0, 1, 0.333, 0.333), (1.0, 3, 0.0, 0.5), (1.0, 1, 0.333, 0.333), (1.0, 2, 0.167, 0.833), (1.0, 1, 0.167, 0.167), (1.0, 1, 0.167, 0.5), (1.0, 2, 0.333, 0.667), (1.0, 2, 0.0, 0.5), (1.0, 0, 0.167, 0.167), (1.0, 0, 0.667, 0.667), (1.0, 0, 0.0, 0.0), (1.0, 1, 0.167, 0.333), (1.0, 0, 0.167, 0.167), (0.8, 1, 0.167, 0.167), (1.0, 1, 0.167, 0.833), (1.0, 1, 0.0, 0.333)]):
+        got, wanted = m.report(model, readings, margin, limits), dict(zip(("found", "false_alarms", "asked", "baseline"), numbers))
+        assert all(got[k] is None if v is None else near(got[k], v) for k, v in wanted.items()), f"report({model}, {readings}, {margin}, {limits}) must be about {wanted}. Got: {got}"
+
+
 def test_no_breakdown():
     """Without a single breakdown, found is None"""
     got = m.report(MODEL, [(_reading(10), False)], 5, WIDE)
@@ -145,6 +203,16 @@ def test_cost_stop():
     """Stopping a machine costs a repair"""
     got = m.cost(MODEL, [(_reading(10, 101), False), (_reading(10, 95), False)], 5, WIDE, PRICES)
     assert got == 100, f"One machine was stopped, which costs as much as a repair (100). The other is within the limits of this test, and ran well. Got: {got!r}"
+
+
+def test_mixed_costs():
+    """20 mixed groups of readings all get the right cost and the right margin"""
+    for i, ((model, readings, margin, limits), (total, best)) in enumerate(zip(_groups(3, 20), [(620, 0), (115, 0), (453, 5), (410, 0), (70, 0), (682, 0), (340, 5), (120, 0), (453, 25), (500, 0), (125, 0), (274, 25), (520, 0), (115, 0), (861, 25), (510, 0), (110, 0), (95, 0), (530, 25), (75, 0)])):
+        prices = [PRICES, {"breakdown": 30, "repair": 20, "person": 15}, {"breakdown": 500, "repair": 90, "person": 1}][i % 3]
+        got = m.cost(model, readings, margin, limits, prices)
+        assert got == total, f"cost({model}, {readings}, {margin}, {limits}, {prices}) must be {total}. Got: {got!r}"
+        got = m.best_margin(model, readings, [25, 5, 9, 0, 1], limits, prices)
+        assert got == best, f"best_margin({model}, {readings}, [25, 5, 9, 0, 1], {limits}, {prices}) must be {best}. Got: {got!r}"
 
 
 def test_margin():
