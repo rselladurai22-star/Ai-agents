@@ -914,7 +914,12 @@ async function connectionLost({ page, open, press: pressIn }) {
   await page.route("**/api/sync", (r) => (tests ||= r.request().postData().includes("/submitted")) ? r.abort() : r.continue());
   await press(page, "Submit");
   check("a submission that isn't saved yet can't be marked", await says(page, "Saving what you submitted") && await says(page, "To see your result, this page needs a connection.") && await page.getByRole("button", { name: "See my result" }).count() === 0);
+  await page.reload();
+  check("after a reload it still says why it isn't saved", await says(page, "The database can’t be reached.") && await says(page, "Saving what you submitted"));
   await phone.locator("#explain-0").fill("Phone");
+  for (const [i, q] of lessonFile("evaluation", 0).versions[0].quiz.entries()) await phone.locator("fieldset").nth(i).locator(option(q.answer)).click();
+  await phone.locator("#eval-a-build .cm-content").click();
+  await phone.keyboard.type("only_on_phone = 1");
   await phone.locator("#explain-1").fill("Phone too");
   await press(phone, "Submit");
   await marking(phone);
@@ -927,7 +932,7 @@ async function connectionLost({ page, open, press: pressIn }) {
   await result(page);
   await idle(page);
   const kept = await page.locator(".panel").filter({ hasText: "Not part of what you submitted" }).innerText();
-  check("what wasn't graded is named, and not what was", await share(page, "Explain") === "100%" && kept.includes("Laptop too") && !kept.includes("Phone"), kept);
+  check("what wasn't graded is named, and not what was", await share(page, "Explain") === "100%" && kept.includes("Laptop too") && !kept.includes("Phone") && !/options? w|Code:/.test(kept), kept);
 
   // Slow, while the result is asked for
   await press(phone, /^Start the/);
@@ -943,6 +948,7 @@ async function connectionLost({ page, open, press: pressIn }) {
   await press(phone, "See my result");
   // Once the result is there, no marks are left on the page.
   const locked = () => phone.evaluate(() => [...document.querySelectorAll(".why")].every((w) => w.closest("[inert]")));
+  check("it says at once that it checks the connection", await phone.getByText("Checking your connection…").waitFor({ timeout: 1000 }).then(() => true, () => false));
   const states = [];
   while (!(await phone.getByRole("heading", { name: /^(Passed|Not passed)/ }).count()) && states.length < 200) { states.push(await locked()); await phone.waitForTimeout(100); }
   check("the marks can't change while the result is asked for", states.length > 5 && states.every(Boolean));
@@ -998,6 +1004,26 @@ async function guestEvaluation({ page, open, press: pressIn, shot }) {
   await page.context().route("**/py-worker.mjs", (r) => r.abort());
   await page.reload();
   await press(/^Start the/);
+  await press("Submit");
+  await says("Submit again.");
+  const second = await page.context().newPage();
+  second.on("dialog", (d) => d.accept());
+  await page.context().unroute("**/py-worker.mjs");
+  await second.goto(`${site}/lessons/0/evaluation`);
+  await second.getByRole("button", { name: "Submit" }).click();
+  await second.getByRole("button", { name: "See my result" }).click({ timeout: 60000 });
+  await second.getByRole("heading", { name: /^Not passed/ }).waitFor();
+  await second.close();
+  await press(/^Start the/);
+  await page.locator("#explain-0").waitFor();
+  check("a new evaluation starts without the old message", await page.getByText("Submit again.").count() === 0);
+  await press("Submit");
+  await says("Mark your explanations");
+  await press("See my result");
+  await page.context().route("**/py-worker.mjs", (r) => r.abort());
+  await page.getByRole("heading", { name: /^Not passed/ }).waitFor();
+  await page.reload();
+  await press(/^Start the/);
   await page.locator("#explain-0").fill("Out of time");
   const today = await page.context().newPage();
   await today.goto(`${site}/today`);
@@ -1017,6 +1043,7 @@ async function guestEvaluation({ page, open, press: pressIn, shot }) {
   await page.clock.fastForward("01:01:00");
   check("without Python the page keeps trying when time is over", await says("This page keeps trying to submit them.") && await says("Time is over. Waiting to submit"));
   await shot("evaluation-no-python");
+  check("nothing can be changed when time is over", await page.evaluate(() => !!document.querySelector("#explain-0").closest("[inert]")));
   await page.context().unroute("**/py-worker.mjs");
   await page.clock.fastForward("00:06");
   check("it is submitted once Python loads", await says("Mark your explanations") && await page.locator("blockquote").first().innerText() === "Out of time");

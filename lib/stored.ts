@@ -278,8 +278,8 @@ export function leftOut(drafts: Record<string, string>, e: Start, graded?: numbe
       const [what, i] = k.slice(answers(e).length).split("/"), n = Number(i);
       const theirs = sent.explain[n] ?? "", unused = swap ? theirs : text;
       if (what === "explain" && unused.trim() && text.trim() !== theirs.trim()) out.explain[n] = unused;
-      if (what === "quiz" && text !== JSON.stringify(sent.quiz[n])) out.options++;
-      if (what === "cause" && text !== JSON.stringify(sent.cause)) out.options++;
+      if (what === "quiz" && text !== JSON.stringify(sent.quiz[n]) && !(swap && sent.quiz[n] === undefined)) out.options++;
+      if (what === "cause" && text !== JSON.stringify(sent.cause) && !(swap && sent.cause === undefined)) out.options++;
     } else if (sent.code && isCodeOf({ ...e, key }, k)) {
       const task = k.slice(key.length);
       if (text !== sent.code[task]) out.code[task] = swap ? sent.code[task] ?? "" : text;

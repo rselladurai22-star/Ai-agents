@@ -49,6 +49,11 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson, leng
   const [offline, setOffline] = useState<Awaited<ReturnType<typeof connected>>>(null);
   const status = useSyncStatus();
   if (offline && status === "saved") setOffline(null);
+  /** Without code that is still as it was given: nobody wrote that. */
+  const notSubmitted = (e: { lesson: number; startedAt: number }, graded?: number) => {
+    const all = leftOut(p!.drafts, e, graded), given = evaluation.versions.flatMap((v) => [v.build.starter, v.debug.starter]);
+    return { ...all, code: Object.fromEntries(Object.entries(all.code).filter(([, code]) => !given.includes(code))) };
+  };
   const left = exam ? exam.startedAt + evaluation.minutes * 60_000 - now : 0;
 
   const submit = useCallback(async () => {
@@ -122,6 +127,7 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson, leng
     // One evaluation at a time. Another tab or device may have started one since this page was drawn.
     const open = () => getProgress().exams.find((e) => e.lesson !== lesson || evaluation.versions.some((v) => v.id === e.version));
     setStarting(true);
+    setProblem("");
     setBlocked(null);
     await syncNow();
     // Leaving the page while it checks cancels the start.
@@ -183,7 +189,7 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson, leng
       <>
         {mine.length > 0 && <div className="panel">
           <p><b>Your other evaluation is {STAGES[examStage(mine[0], evaluation.minutes, Date.now())]}.</b> The result below is for the one that is finished.</p>
-          <button className="primary" onClick={() => { setShown(""); window.scrollTo(0, 0); }}>Go on with the other evaluation</button>
+          <button className="primary" onClick={() => { setShown(""); setProblem(""); window.scrollTo(0, 0); }}>Go on with the other evaluation</button>
         </div>}
         {doneElsewhere && <p className="status">This evaluation was finished in another window or on another device. This is its result.</p>}
         {(p.finished.get(recorded.id)?.total ?? recorded.total) !== recorded.total && <p className="status">You finished this evaluation in two places. The other result was saved first, so that one counts and not the one that you saw here.</p>}
@@ -205,7 +211,7 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson, leng
             {passed && nextLesson !== undefined && <p><Link className="button primary" href={`/lessons/${nextLesson}`}>Go on to {lessonName(nextLesson)}</Link></p>}
           </section>
         )}
-        {lastExam && <LeftOut {...leftOut(p.drafts, lastExam, last?.at)} />}
+        {lastExam && <LeftOut {...notSubmitted(lastExam, last?.at)} />}
         {last && !passed && <LessonAdvice lesson={outline} title="Before you try again" />}
         <h2>{last ? "Take the other version" : "Before you start"}</h2>
         {blocked && <div className="panel" role="alert">
@@ -228,7 +234,11 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson, leng
     );
   }
 
-  const noConnection = offline && <p className="status bad">{offline === "expired" ? <>You have been signed out. <Link href="/account">Sign in</Link> to go on.</> : "The database can’t be reached."} Your answers are saved in this browser. {exam.submitted ? "To see your result, this page needs a connection." : expired ? "They are submitted as soon as there is a connection." : "To submit them, this page needs a connection."}</p>;
+  // After a reload, only the state of saving tells why a submission isn't saved.
+  const saving = exam.submitted && hasDevices() && p.unsentDrafts.includes(submission(exam, 0).key);
+  const why = offline ?? (saving && (status === "offline" || status === "expired") ? status : null);
+  const checking = busy && !testing && !expired && hasDevices() && <p className="note">Checking your connection…</p>;
+  const noConnection = why && <p className="status bad">{why === "expired" ? <>You have been signed out. <Link href="/account">Sign in</Link> to go on.</> : "The database can’t be reached."} Your answers are saved in this browser. {exam.submitted ? "To see your result, this page needs a connection." : expired ? "They are submitted as soon as there is a connection." : "To submit them, this page needs a connection."}</p>;
   const began = (e: OpenExam) => new Date(e.startedAt).toLocaleString([], { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
   const second = mine.find((e) => e.key !== exam.key);
   const both = <>
@@ -237,11 +247,11 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson, leng
   </>;
 
   // Until the database has it, another device can still submit its own.
-  if (exam.submitted && hasDevices() && p.unsentDrafts.includes(submission(exam, 0).key)) return (
+  if (saving) return (
     <>
       {both}
       <h2>Saving what you submitted</h2>
-      <p>You can mark your explanations as soon as it is saved. If this evaluation is submitted on another device before that, the result there counts.</p>
+      <p>You can mark your explanations as soon as it is saved. If this evaluation is finished on another device before that, the result there counts.</p>
       <div aria-live="polite">{noConnection}</div>
     </>
   );
@@ -261,8 +271,8 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson, leng
         </div>
       ))}
       </div>
-      <LeftOut {...leftOut(p.drafts, exam)} />
-      <div aria-live="polite">{noConnection}</div>
+      <LeftOut {...notSubmitted(exam)} />
+      <div aria-live="polite">{checking || noConnection}</div>
       <button className="primary" disabled={busy} onClick={finish}>See my result</button>
     </>
   );
@@ -294,7 +304,7 @@ export function Evaluation({ lesson, outline, evaluation, base, nextLesson, leng
       {version.quiz.map((q, i) => <div className="step" key={i}><Options item={q} picked={exam.quiz[i]} onPick={(n) => answerExam(exam.key, `quiz/${i}`, n)} /></div>)}
       </div>
       <div aria-live="polite">
-        {noConnection}
+        {checking || noConnection}
         {testing && !problem && <p className="note">Running the hidden tests…</p>}
         {problem && <p className="status bad">{problem} Your answers are saved. {expired ? "This page keeps trying to submit them." : "Submit again."}</p>}
       </div>
