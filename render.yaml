@@ -1,0 +1,27 @@
+# The public site on Render (https://render.com): one web service and its database, both on free plans.
+# A free service sleeps after 15 idle minutes. A free database expires after 30 days, and is deleted 14 days
+# later unless it is moved to a paid plan. New commits are not deployed by themselves.
+services:
+  - type: web
+    name: agentic-ai-engineer
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: claude/trusting-pascal-7howlt
+    autoDeployTrigger: "off"
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: 22.24.0
+      - key: DATABASE_URL
+        fromDatabase:
+          name: agentic-ai-engineer-db
+          property: connectionString
+
+databases:
+  - name: agentic-ai-engineer-db
+    plan: free
+    region: frankfurt
+    ipAllowList: [] # only the site can reach it
