@@ -112,7 +112,7 @@ steps:
 
       The tests check both directions. A tool used for everything is as broken as a tool used for nothing.
 
-      The simulated model compares words: a question's words with those in the tool's name and description. It leaves out everything from `Not for` to the end of the description. So if you say what the tool is not for, put that last and start with those two words.
+      The simulated model compares words: a question's words with those in the tool's name and description. It leaves out everything from the words `Not for` to the end of the description, and every other word counts. Even `Do not use it for refunds` makes the tool look right for refunds. So if you say what the tool is not for, put that last and start with `Not for`. A real model would understand either.
 
       *Real models are much better at guessing what you meant. With one vague tool they often cope. With ten vague tools they start choosing the wrong one.*
     hints:

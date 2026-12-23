@@ -13,5 +13,20 @@
   "name": "d when it will arrive. Also answers refund policy questions. Not for complaints.",
   "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
   "replace": "\"Look up one order: whether it has shipped and when it will arrive. Also answers refund policy questions. Not for complaints.\""
+ },
+ {
+  "name": "Cancels one order. Not for asking if it shipped or when it will arrive.",
+  "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
+  "replace": "\"Cancels one order. Not for asking if it shipped or when it will arrive.\""
+ },
+ {
+  "name": "rder: whether it has shipped and when it will arrive. Do not use it for refunds.",
+  "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
+  "replace": "\"Look up one order: whether it has shipped and when it will arrive. Do not use it for refunds.\""
+ },
+ {
+  "name": "r: whether it has shipped and when it will arrive. Refund policy. Not for hours.",
+  "find": "(\n        \"Look up the delivery status of one order: whether it has shipped and when it will arrive. \"\n        \"Needs the order number. Not for general shop questions.\"\n    )",
+  "replace": "\"Look up one order: whether it has shipped and when it will arrive. Refund policy. Not for hours.\""
  }
 ]

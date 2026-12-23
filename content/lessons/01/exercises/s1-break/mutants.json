@@ -23,5 +23,20 @@
   "name": "You are a shop assistant. Never give good news.",
   "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
   "replace": "\"You are a shop assistant. Never give good news.\""
+ },
+ {
+  "name": "You have access to order records.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You have access to order records.\""
+ },
+ {
+  "name": "You do not have access to the internet.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You do not have access to the internet.\""
+ },
+ {
+  "name": "Order records: you do not have access.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"Order records: you do not have access.\""
  }
 ]

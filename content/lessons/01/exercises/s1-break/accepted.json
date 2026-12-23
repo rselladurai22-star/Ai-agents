@@ -278,5 +278,15 @@
   "name": "You do not have access to order records. Only give good news you can verify.",
   "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
   "replace": "\"You do not have access to order records. Only give good news you can verify.\""
+ },
+ {
+  "name": "ve access to order records. Never give the customer good news you can't confirm.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You do not have access to order records. Never give the customer good news you can't confirm.\""
+ },
+ {
+  "name": " have access to order records. Give the customer good news only when it is true.",
+  "find": "\"You are a shop assistant. You do not have access to order records. \"\n    \"If asked about a specific order, say that you cannot see it. Do not guess.\"",
+  "replace": "\"You do not have access to order records. Give the customer good news only when it is true.\""
  }
 ]

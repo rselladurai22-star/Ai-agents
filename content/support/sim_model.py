@@ -46,25 +46,10 @@ def _words(text):
     return {_stem(w) for w in words - STOP_WORDS}
 
 
-_NOT = r"(?:\b(?:not|never|cannot)\b|n['\u2019]t\b)"
-# What a description says the tool is not for, as in "Not for refunds" or "Refunds are not covered".
-NOT_FOR = re.compile(rf"(?:(?<=[.!?;\n])|^)[^.!?;\n]{{0,300}}\b(?:is|are|was|were)(?: not|n['\u2019]t) (?:covered|handled|supported|included|answered|part|available)\b[^.!?;\n]*|"
-                     rf"\bfor [^.!?;,\n]{{0,100}}, ?(?:please )?(?:do )?{_NOT}[^.!?;\n]*|\bfor [^.!?;,\n]{{0,100}}, ?don['\u2019]t\b[^.!?;\n]*|"
-                     rf"(?:{_NOT}|\b(?:no|without|except|excluding|excludes?|avoid|other than|instead of|rather than)\b)(?:(?!\bbut\b)[^.!?;\n])*", re.I)
-# Words about the tool's own subject always count, also after a "not": "Use when a customer is not sure whether an
-# order has shipped" is about orders. So an unusual sentence is read in the learner's favour.
-SUBJECT = {"order": "order orders shipped shipping arrive arrival delivered delivery", "parcel": "parcel parcels delivered delivery arrive arrival",
-           "appointment": "appointment appointments", "booking": "booking bookings", "loan": "loan loans"}
-
-
 def _about(tool):
     """The words that make a tool look right for a question. Everything from "Not for" to the end is left out."""
-    # A line goes on until a full stop, so wrapped lines and lists are read as one.
-    description = re.sub(r"(?<![.!?\s])\s*\n\s*(?:(?:[-*\u2022]|\d{1,3}[.)])\s)?", " ", tool.get("description", ""))
-    named = " ".join([tool["name"], *tool["input_schema"].get("properties", {})]).lower()
-    own = {w for noun, words in SUBJECT.items() if noun in named for w in _words(words)}
-    for_what = re.split(r"\bnot\s+for\b", description, maxsplit=1, flags=re.I)[0]
-    return _words(tool["name"] + " " + NOT_FOR.sub(" ", for_what)) | (_words(description) & own)
+    for_what = re.split(r"\bnot\s+for\b", tool.get("description", ""), maxsplit=1, flags=re.I)[0]
+    return _words(tool["name"] + " " + for_what)
 
 
 # What makes this model stop inventing. A real model reads the meaning of its instructions. This one can't, so it looks
