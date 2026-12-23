@@ -21,6 +21,7 @@ def test_learned():
     """What learned from examples is machine learning, and so also AI"""
     _is({"learned_from_examples": True}, "AI", "machine learning")
     _is({"learned_from_examples": True, "layers": 1}, "AI", "machine learning")
+    _is({"learned_from_examples": True, "layers": 1, "makes_new_content": False}, "AI", "machine learning")
 
 
 def test_deep():

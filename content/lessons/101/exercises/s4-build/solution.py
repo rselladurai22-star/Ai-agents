@@ -33,5 +33,6 @@ if __name__ == "__main__":
     drawn = [draw(model) for _ in range(1000)]
     print("different pictures:", len(set(drawn)))
     print("of these, new:", sum(is_new(p, EXAMPLES) for p in set(drawn)))
+    new = [p for p in drawn if is_new(p, EXAMPLES)]
     print("a new one:")
-    print(show(next(p for p in drawn if is_new(p, EXAMPLES))))
+    print(show(new[0]) if new else "none")

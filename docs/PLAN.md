@@ -70,7 +70,7 @@ Asked for on 2026-12-23. F1 was agreed at 10 hours on the same day and is built 
 
 | Section | What learners build | What they understand |
 |---|---|---|
-| Clever without learning | A front desk made of rules, and a game player that can't be beaten | AI is the wide word; what rules can and can't do |
+| Clever without learning | A front desk made of rules, and a game player that never misses a win | AI is the wide word; what rules can and can't do |
 | Machine learning finds the rule | A program that finds its own line, and an honest report on a fraud model | Examples, labels, baselines, two kinds of mistake |
 | Deep learning builds in layers | A small neural network | What layers add, and why nobody can read the reasons |
 | Generative AI makes something new | A picture maker, and a check for invented numbers | Why a result can be new, fitting and false |

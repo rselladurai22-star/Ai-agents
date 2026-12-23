@@ -48,6 +48,14 @@ def test_different():
     assert got["done"] is True, f"It looked at six different pages. Got: {got}"
 
 
+def test_other_tools():
+    """Different tools with the same input and the same result aren't a repetition"""
+    def around(goal, history):
+        return {"action": "finish", "answer": "ok"} if len(history) == 3 else {"action": ["map", "phone", "web"][len(history)], "input": {"day": "Monday"}}
+    got = m.run_agent(around, {name: lambda day: "nothing" for name in ("map", "phone", "web")}, {})
+    assert got["done"] is True, f"It asked three different tools once each. Got: {got}"
+
+
 def test_in_between():
     """It also notices when other steps come in between"""
     def circles(goal, history):

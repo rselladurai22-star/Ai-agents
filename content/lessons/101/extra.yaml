@@ -343,7 +343,7 @@
         - The result has one more value in both cases: `"spent"`.
       hints:
         - "`price = (prices or {}).get(step[\"action\"], 0)`"
-        - "Check `spent + price > budget` before the tool runs, and leave the loop with `break`."
+        - "Check `spent + price > budget + 1e-9` before the tool runs, and leave the loop with `break`. The tiny amount is for rounding."
 - skill: choosing
   needs: [rules, examples, agents]
   again:

@@ -74,7 +74,7 @@ test("F1: the demos and the Python files use the same examples", () => {
 
 test("F1 rules: the messages in the text", () => {
   const of = f1.firstRule;
-  assert.deepEqual([of("How much is it?"), of("Is it expensive?"), of("I don't want to cancel, just to pause"), of("which?"), of(""), of("HELLO"), of("I don’t have much time")], [1, -1, 2, -1, -1, 3, 1]);
+  assert.deepEqual([of("How much is it?"), of("Is it expensive?"), of("I don't want to cancel, just to pause"), of("which?"), of(""), of("HELLO"), of("The price’s fine")], [1, -1, 2, -1, -1, 3, -1]);
 });
 
 test("F1 line: 4 mistakes at 7 and at 3, and 1 at the line that is learned", () => {

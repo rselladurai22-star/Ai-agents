@@ -63,5 +63,20 @@
   "name": "any topic counts as right",
   "find": "(got[\"topic\"] if got[\"by\"] == \"model\" else got[\"by\"]) == wanted",
   "replace": "(wanted not in (\"rule\", \"person\") if got[\"by\"] == \"model\" else got[\"by\"] == wanted)"
+ },
+ {
+  "name": "the rule with the longest answer",
+  "find": "len(rule[0])",
+  "replace": "len(rule[1])"
+ },
+ {
+  "name": "a message of only the rule's words",
+  "find": "rule[0] <= words",
+  "replace": "rule[0] < words"
+ },
+ {
+  "name": "frequent words shout",
+  "find": "count / sum(counts.values())",
+  "replace": "count * sum(counts.values())"
  }
 ]

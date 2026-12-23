@@ -116,12 +116,11 @@ test("project unfinished: ask why, then small steps, another project, or later",
 });
 
 test("a stuck project suggests an idea that it uses, also when another skill is weaker", () => {
-  const l = new Learner();
-  for (const k of skills.filter((x) => x.lesson === 101)) l.section(k.id);
   for (const project of ["101:project-a", "101:project-b", "101:project-c"]) {
     const used = skills.filter((k) => k.steps.some((s) => s.key === project)), other = skills.find((k) => k.lesson === 101 && !used.includes(k))!;
-    const s = other.steps.find((x) => x.kind === "quiz")!.key;
-    wrong(s).forEach((e) => l.add(e));
+    const l = new Learner(), here = skills.filter((k) => k.lesson === 101);
+    for (const k of here) l.section(k.id, k === other ? Object.fromEntries(k.section.map((key) => [key, wrong(key)])) : {});
+    assert.equal(weakestOf(l.state, here), other);
     assert.ok(used.includes(projectIdea(l.state, skills, project).idea), project);
     assert.equal(projectIdea(new Learner().state, skills, project).idea, used[0]);
   }

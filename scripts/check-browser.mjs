@@ -230,6 +230,10 @@ async function layout({ page, shot, saved, open, type, press }) {
   await open("6-choosing", 101);
   const bar = await page.locator(".bars td span").first().evaluate((e) => e.parentElement.getBoundingClientRect().width);
   check("at 320 pixels, the bars have room", bar > 180, `${bar}px`);
+  await page.locator(".demo").getByRole("slider").first().press("End");
+  await page.locator(".demo").getByRole("slider").nth(1).press("End");
+  const out = await page.locator(".demo").evaluate((d) => Math.max(...[...d.querySelectorAll(".bars, .bars *")].map((e) => e.getBoundingClientRect().right)) - d.getBoundingClientRect().right);
+  check("at 320 pixels, the amounts stay in their box", out <= 0, `${out}px`);
   await shot("narrow-bars");
   // High contrast replaces all background colours, but not what the demos show with them.
   await page.setViewportSize({ width: 1360, height: 900 });
@@ -751,6 +755,12 @@ async function evaluationsOnTwoDevices({ page, open, shot, type }) {
   await other.open("evaluation", 1);
   await phone.getByRole("button", { name: "Start the other version" }).waitFor();
   await phone.waitForTimeout(1000);
+  await phone.context().setOffline(true);
+  await begin(phone, "Start the other version");
+  const unreachable = phone.getByText("The database can’t be reached.");
+  const shown = await seen(unreachable);
+  await phone.context().setOffline(false);
+  check("the message goes away once saving works again", shown && await unreachable.waitFor({ state: "detached", timeout: 30000 }).then(() => true, () => false));
   await phone.context().setOffline(true);
   await open("evaluation", 1);
   await begin(page, "Start the other version");

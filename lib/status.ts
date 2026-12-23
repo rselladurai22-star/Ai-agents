@@ -15,7 +15,9 @@ export const partDone = (p: Pick<Learning, "steps">, part: PartOutline) => {
  */
 const TRACK = 100;
 export const lessonName = (number: number) => (number > TRACK ? `F${number - TRACK}` : number === 0 ? "Short tour" : `Lesson ${number}`);
-export const goOnTo = (number: number) => `Go on to ${number === 0 ? "the short tour" : lessonName(number)}`;
+/** The name inside a sentence. */
+export const lessonNamed = (number: number) => (number === 0 ? "the short tour" : lessonName(number));
+export const goOnTo = (number: number) => `Go on to ${lessonNamed(number)}`;
 /** Where a lesson stands in the course: the foundation track, the short tour, then Lesson 1 onwards. */
 const place = (number: number) => (number > TRACK ? number - 1000 : number);
 export const courseOrder = (a: number, b: number) => place(a) - place(b);

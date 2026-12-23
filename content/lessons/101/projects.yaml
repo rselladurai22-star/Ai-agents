@@ -44,8 +44,8 @@ steps:
     dimension: transfer
     milestones:
       - title: Learn from the old readings
-        body: "Write `learn`. For each measurement and each of its values as the line, count the mistakes. Keep the pair with the fewest. Leave out readings with a missing value."
-        tests: [test_learn, test_learn_other, test_learn_equal, test_learn_gaps]
+        body: "Write `learn`. For each measurement and each of its values as the line, count the mistakes. Keep the pair with the fewest. Leave out readings in which a value is missing or isn't a number."
+        tests: [test_learn, test_learn_other, test_learn_equal, test_learn_gaps, test_learn_zero]
       - title: Safety limits first
         body: "Write `decide(model, reading, margin, limits)` with only the limits: if a value is above its limit, the action is `stop`, by a `rule`. Look at all the measurements in `limits`, and skip a value that is missing."
         tests: [test_limit, test_limit_first]
@@ -60,10 +60,10 @@ steps:
         tests: [test_why]
       - title: Measure it honestly
         body: "Call `decide` for each reading and compare it with what really happened. Then count what was found, the false alarms and the questions."
-        tests: [test_report, test_no_breakdown, test_real]
+        tests: [test_report, test_stop_is_false_alarm, test_report_settings, test_no_breakdown, test_real]
       - title: Find the cheapest margin
         body: "Write `cost` with the three prices from the requirements. Then try each margin in `best_margin`, from the smallest to the largest."
-        tests: [test_cost, test_margin]
+        tests: [test_cost, test_cost_stop, test_margin]
     phase: "Project B: independent"
     title: Pump watch
     support: [pumps]
@@ -107,8 +107,8 @@ steps:
     dimension: transfer
     milestones:
       - title: Learn from the old readings
-        body: "Write `learn`. For each measurement and each of its values as the line, count the mistakes. Keep the pair with the fewest. Leave out readings with a missing value."
-        tests: [test_learn, test_learn_other, test_learn_equal, test_learn_gaps]
+        body: "Write `learn`. For each measurement and each of its values as the line, count the mistakes. Keep the pair with the fewest. Leave out readings in which a value is missing or isn't a number."
+        tests: [test_learn, test_learn_other, test_learn_equal, test_learn_gaps, test_learn_zero]
       - title: Safety limits first
         body: "Write `decide(model, reading, margin, limits)` with only the limits: if a value is above its limit, the action is `stop`, by a `rule`. Look at all the measurements in `limits`, and skip a value that is missing."
         tests: [test_limit, test_limit_first]
@@ -123,10 +123,10 @@ steps:
         tests: [test_why]
       - title: Measure it honestly
         body: "Call `decide` for each reading and compare it with what really happened. Then count what was found, the false alarms and the questions."
-        tests: [test_report, test_no_breakdown, test_real]
+        tests: [test_report, test_stop_is_false_alarm, test_report_settings, test_no_breakdown, test_real]
       - title: Find the cheapest margin
         body: "Write `cost` with the three prices from the requirements. Then try each margin in `best_margin`, from the smallest to the largest."
-        tests: [test_cost, test_margin]
+        tests: [test_cost, test_cost_stop, test_margin]
     phase: "Project C: reserve"
     title: Cold lorries
     optional: true

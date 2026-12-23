@@ -43,5 +43,10 @@
   "name": "done at the limit",
   "find": "return {\"done\": False, \"why\": \"out of steps\"",
   "replace": "return {\"done\": True, \"why\": \"out of steps\""
+ },
+ {
+  "name": "the action isn't compared",
+  "find": "if history.count(entry) == 3:",
+  "replace": "if sum(h[\"input\"] == entry[\"input\"] and h[\"result\"] == entry[\"result\"] for h in history) == 3:"
  }
 ]

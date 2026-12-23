@@ -93,5 +93,60 @@
   "name": "nan counts as a number",
   "find": " and not math.isnan(value)",
   "replace": ""
+ },
+ {
+  "name": "a stop costs nothing",
+  "find": "        elif action in (\"stop\", \"repair\"):\n            total",
+  "replace": "        elif action == \"repair\":\n            total"
+ },
+ {
+  "name": "a stop is never a false alarm",
+  "find": "action in (\"stop\", \"repair\") and not broke",
+  "replace": "action == \"repair\" and not broke"
+ },
+ {
+  "name": "other prices are ignored",
+  "find": "cost(model, readings, margin, limits, prices))",
+  "replace": "cost(model, readings, margin, limits))"
+ },
+ {
+  "name": "always the same measurement",
+  "find": "name, line = model[\"name\"], model[\"line\"]",
+  "replace": "name, line = \"shaking\", model[\"line\"]"
+ },
+ {
+  "name": "learn leaves out only what is missing",
+  "find": " if all(known(reading.get(name)) for name in LIMITS)]",
+  "replace": " if all(reading.get(name) is not None for name in LIMITS)]"
+ },
+ {
+  "name": "learn leaves out only text and gaps",
+  "find": " if all(known(reading.get(name)) for name in LIMITS)]",
+  "replace": " if all(isinstance(reading.get(name), (int, float)) for name in LIMITS)]"
+ },
+ {
+  "name": "learn leaves out zeros",
+  "find": " if all(known(reading.get(name)) for name in LIMITS)]",
+  "replace": " if all(known(reading.get(name)) and reading[name] for name in LIMITS)]"
+ },
+ {
+  "name": "the report ignores the limits",
+  "find": "decide(model, reading, margin, limits)[\"action\"], broke)",
+  "replace": "decide(model, reading, margin)[\"action\"], broke)"
+ },
+ {
+  "name": "the report ignores the margin",
+  "find": "decide(model, reading, margin, limits)[\"action\"], broke)",
+  "replace": "decide(model, reading, limits=limits)[\"action\"], broke)"
+ },
+ {
+  "name": "whole numbers only",
+  "find": "(int, float)) and not",
+  "replace": "int) and not"
+ },
+ {
+  "name": "the cost ignores the limits",
+  "find": "        action = decide(model, reading, margin, limits)[\"action\"]",
+  "replace": "        action = decide(model, reading, margin)[\"action\"]"
  }
 ]

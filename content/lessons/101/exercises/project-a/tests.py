@@ -13,6 +13,13 @@ def test_rule():
     assert got[0] and "14" in got[0] and got[1] and "11" in got[1] and got[2] is None, f"Got: {got}"
 
 
+def test_rule_details():
+    """1. The most exact rule is the one with the most words, and a message may consist of these words alone"""
+    rules = [({"pool"}, "A long answer about the pool, its times and its towels."), ({"pool", "kids"}, "Until 18.")]
+    got = m.by_rule("Pool, kids?", rules), m.by_rule("Wifi?")
+    assert got[0] == "Until 18." and got[1] and "room card" in got[1], f"Got: {got}"
+
+
 def test_learn():
     """2. It counts in how many examples of each topic a word occurs"""
     got = m.learn(SMALL)
@@ -45,6 +52,13 @@ def test_share():
     model = m.learn(data)
     got = m.topic_of("hot", model), m.topic_of("hot", model, 0.7)
     assert got == ("food", None), f"'hot' was in 2 food texts and 1 road text, so it is 0.67 for food. Got: {got}"
+
+
+def test_one_vote():
+    """2. A word that was in many messages still has one vote"""
+    model = m.learn([("towel", "pool"), ("towel", "pool"), ("towel", "pool"), ("jam", "breakfast")])
+    got = m.topic_of("jam towel", model)
+    assert got is None, f"One vote for pool and one for breakfast, so there is no clear winner. Got: {got!r}"
 
 
 def test_draft():

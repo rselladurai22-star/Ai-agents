@@ -6,7 +6,7 @@ import { when } from "@/lib/dates";
 import { type DueReview, type SkillOutline, planReviews } from "@/lib/learning";
 import { setMinutes, useProgress, useToday } from "@/lib/progress";
 import { examStage } from "@/lib/stored";
-import { type LessonOutline, currentLesson, lessonName, nextPart, partDone, skipped } from "@/lib/status";
+import { type LessonOutline, currentLesson, lessonName, lessonNamed, nextPart, partDone, skipped } from "@/lib/status";
 import { AdviceList } from "./AdviceList";
 
 const LENGTHS = [30, 60, 120];
@@ -88,8 +88,8 @@ export function Today({ skills, lessons }: { skills: SkillOutline[]; lessons: Le
           <Link className={`button ${busy ? "" : "primary"}`} href={`/lessons/${lesson.number}/evaluation`}>Go to the evaluation</Link>
         </> : unopened ? <>
           <h2>You have finished everything that you began</h2>
-          <p>{lessonName(unopened.number)}, “{unopened.title}”, is there as well. It is for people who are new to AI, so you don’t need it for later lessons. It is a good way to fill gaps.</p>
-          <Link className="button" href={`/lessons/${unopened.number}`}>Look at {lessonName(unopened.number)}</Link>
+          <p>{lessonNamed(unopened.number).replace(/^./, (c) => c.toUpperCase())}, “{unopened.title}”, is there as well. It is for people who are new to AI, so you don’t need it for later lessons. It is a good way to fill gaps.</p>
+          <Link className="button" href={`/lessons/${unopened.number}`}>Look at {lessonNamed(unopened.number)}</Link>
         </> : <>
           <h2>You have finished every lesson that is ready</h2>
           <p>Reviews will keep coming back, further apart each time, to check that it lasts.</p>
