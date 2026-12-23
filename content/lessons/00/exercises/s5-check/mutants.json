@@ -1,0 +1,22 @@
+[
+ {
+  "name": "always an answer",
+  "find": "best if similarity(question, pages[best]) >= minimum else None",
+  "replace": "best"
+ },
+ {
+  "name": "the minimum is fixed",
+  "find": ">= minimum else",
+  "replace": ">= 0.9 else"
+ },
+ {
+  "name": "the first page that is good enough",
+  "find": "max(pages, key=lambda title: similarity(question, pages[title]))",
+  "replace": "list(pages)[0]"
+ },
+ {
+  "name": "exactly the minimum is refused",
+  "find": ">= minimum",
+  "replace": "> minimum"
+ }
+]

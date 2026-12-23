@@ -1,0 +1,17 @@
+[
+ {
+  "name": "important notes take no room",
+  "find": "limit - sum(count(notes[i][\"text\"]) for i in keep)",
+  "replace": "limit"
+ },
+ {
+  "name": "important ones first",
+  "find": "for i in sorted(keep)",
+  "replace": "for i in sorted(keep, key=lambda i: not notes[i][\"always\"])"
+ },
+ {
+  "name": "leaves gaps",
+  "find": "        if room < 0:\n            break",
+  "replace": "        if room < 0:\n            room += count(notes[i][\"text\"])\n            continue"
+ }
+]

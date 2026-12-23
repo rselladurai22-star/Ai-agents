@@ -1,0 +1,17 @@
+[
+ {
+  "name": "only capitals fixed",
+  "find": "words = words_of(typed)",
+  "replace": "words = typed.lower().split()"
+ },
+ {
+  "name": "an empty text crashes",
+  "find": " if words else None",
+  "replace": ""
+ },
+ {
+  "name": "fixed on the training side instead",
+  "find": "text.lower()",
+  "replace": "text"
+ }
+]

@@ -1,0 +1,131 @@
+title: Projects
+label: Projects
+minutes: 200
+summary: Build A with guidance and B on your own. C is there if you want a different subject or want to prove that you can do it again.
+steps:
+  - kind: code
+    skills: [learning, prediction, sampling]
+    id: project-a
+    phase: "Project A: guided"
+    title: Reply suggester
+    support: [replies]
+    body: |
+      **The brief.** A support team writes the same kind of reply all day. Build the suggestions above their keyboard. The model learns from replies that they really sent.
+
+      This puts Sections 1, 3 and 4 together. The starter has four TODOs. Do them in order, and run the file after each one.
+
+      **It must**
+      - learn from one word back and from two words back, and never across the end of a reply
+      - suggest up to three words with their shares, best first. For equal shares, use alphabetical order
+      - use the last two words if that pair was seen, and otherwise the last word
+      - write a whole reply, with a temperature
+      - score itself on replies that it hasn't learned from
+
+      In `write`, the temperature works a little differently. Our model has shares and no scores. Raising each share to the power `1 / temperature` has the same effect as dividing scores by the temperature. `rng.choices` accepts weights that don't add up to 1.
+    hints:
+      - "TODO 1: a pair of words can't be the key of a dictionary as a list, so use `tuple(words[i - size:i])` for `size` 1 and 2. Skip a size when `i < size`."
+      - "TODO 2: a sort key of `(-count, word)` puts large counts first and equal ones in alphabetical order. Divide by the total of **everything** that followed, not only of the three that you show."
+      - "TODO 3: call `suggest` with a large `how_many`, so that every word has a chance. A greeting that can't be continued is returned as it is."
+      - "TODO 4: for each reply and each position `i`, ask for suggestions after `words[:i]` and check whether `words[i]` is one of them."
+  - kind: explain
+    id: projects-1
+    skills: [learning, prediction]
+    phase: "Project A: guided"
+    body: "**Reflect.** Your model finds about 80% of the words in the newer replies among its three suggestions. Is that good? Say what you would compare it with, and name one thing that this number hides."
+    model: "I can only say with something to compare it to. A simple baseline would always suggest the three most common words of all the replies. If that reaches almost as much, my model adds little. The number also hides that the newer replies are very similar to the old ones and very few. For a reply about a new subject it would be much lower."
+    rubric:
+      - "Compares it with a simple baseline"
+      - "Names something that the number hides, such as few or very similar examples"
+      - "Doesn't call the number good or bad without a reason"
+  - kind: code
+    skills: [learning, tokens, prediction]
+    id: project-b
+    dimension: transfer
+    milestones:
+      - title: One word decides
+        body: "Write `train`: for each word, count how many texts of each label hold it. Write `predict` so that a known word with one label gives that label, with a confidence of 1. Cut the text into small-letter words with `re.findall`."
+        tests: [test_known, test_capitals]
+      - title: Several words vote
+        body: "For each known word, work out its share for every label. Average the shares over the known words. Use a `set` of words for each text, so that repeats count once."
+        tests: [test_votes, test_repeats]
+      - title: Words that say nothing
+        body: "After counting, throw out each word that was seen with every label. Compare the number of labels a word has with the number of labels in all."
+        tests: [test_common]
+      - title: Admit that it doesn't know
+        body: "Return the label `None` when no word is known, with a confidence of 0, and when the best average is below `minimum`, with the real confidence."
+        tests: [test_nothing_known, test_unsure]
+      - title: Show the reasons
+        body: "Go through the known words of the text and keep those with a share above 0 for the given label. Sort by `(-share, word)`."
+        tests: [test_reasons]
+      - title: Measure it honestly
+        body: "Call `predict` for each example and compare. For the baseline you need to remember, in `train`, how many examples each label had."
+        tests: [test_evaluate, test_no_peeking, test_real]
+    phase: "Project B: independent"
+    title: Ticket router
+    support: [tickets]
+    body: |
+      **The brief.** A help desk gets hundreds of messages a day. Build a model that sends each one to the right team: billing, technical or account. If it isn't sure, a person decides. There is no starter design. There are hints only for the small steps, if you ask for them.
+
+      **How it decides.** Every word it knows has a vote. If "card" was in 2 billing messages and in no others, it votes 100% for billing. A word that was in 2 billing messages and 1 account message votes 67% for billing and 33% for account. The model averages the votes of all the known words in a message. The label with the highest average wins, and that average is its confidence.
+
+      **Requirements**
+      1. `train(examples)` learns from a list of `(text, label)` pairs and returns a model, in any form you like.
+      2. `predict(model, text, minimum=0.6)` returns `{"label": ..., "confidence": ...}`. Below the minimum, the label is `None` and the confidence is still given.
+      3. With no known word, it returns `{"label": None, "confidence": 0}`.
+      4. Capitals and signs make no difference. A word counts once for each text, however often it is repeated there.
+      5. A word that occurs with **every** label says nothing, so it has no vote.
+      6. `reasons(model, text, label)` returns the words of the text that voted for that label, strongest share first. For equal shares, use alphabetical order.
+      7. `evaluate(model, examples)` returns three shares from 0 to 1: `right`, `unsure` (the label is `None`) and `baseline`. The baseline is how often you would be right by always saying the most common label of the **practice** data.
+  - kind: explain
+    id: projects-3
+    skills: [learning, context]
+    phase: "Project B: independent"
+    body: "**Defend your design.** A manager says: \"It is unsure about some messages. Set the minimum to 0, then it will sort everything.\" What do you reply?"
+    model: "Then it would also give an answer when it is only guessing, and those messages would go to the wrong team without anyone noticing. At the moment they go to a person. I would measure how often it is right at different minimums and compare the cost of a wrong team with the cost of a person looking at it. The better way to have fewer unsure messages is to add more examples."
+    rubric:
+      - "Says that unsure messages would then be sorted wrongly without a warning"
+      - "Weighs the cost of a mistake against the cost of a person's time, or suggests measuring it"
+      - "Offers a better way, such as more examples"
+  - kind: code
+    skills: [learning, tokens, prediction]
+    id: project-c
+    dimension: transfer
+    milestones:
+      - title: One word decides
+        body: "Write `train`: for each word, count how many texts of each label hold it. Write `predict` so that a known word with one label gives that label, with a confidence of 1. Cut the text into small-letter words with `re.findall`."
+        tests: [test_known, test_capitals]
+      - title: Several words vote
+        body: "For each known word, work out its share for every label. Average the shares over the known words. Use a `set` of words for each text, so that repeats count once."
+        tests: [test_votes, test_repeats]
+      - title: Words that say nothing
+        body: "After counting, throw out each word that was seen with every label. Compare the number of labels a word has with the number of labels in all."
+        tests: [test_common]
+      - title: Admit that it doesn't know
+        body: "Return the label `None` when no word is known, with a confidence of 0, and when the best average is below `minimum`, with the real confidence."
+        tests: [test_nothing_known, test_unsure]
+      - title: Show the reasons
+        body: "Go through the known words of the text and keep those with a share above 0 for the given label. Sort by `(-share, word)`."
+        tests: [test_reasons]
+      - title: Measure it honestly
+        body: "Call `predict` for each example and compare. For the baseline you need to remember, in `train`, how many examples each label had."
+        tests: [test_evaluate, test_no_peeking, test_real]
+    phase: "Project C: reserve"
+    title: Restaurant feedback sorter
+    optional: true
+    replaces: project-b
+    support: [feedback]
+    body: |
+      **Use this if** a help desk isn't your thing, or you want to prove that you can do it again. It has the same requirements as Project B, for notes that guests leave in a restaurant. Finishing it counts as your independent project.
+
+      The notes go to the kitchen, to the service team or to the person who looks after the room.
+
+      **How it decides.** Every word it knows has a vote: the share of the notes with this word that had each label. The model averages the votes of all the known words. The label with the highest average wins, and that average is its confidence.
+
+      **Requirements**
+      1. `train(examples)` learns from a list of `(text, label)` pairs and returns a model, in any form you like.
+      2. `predict(model, text, minimum=0.6)` returns `{"label": ..., "confidence": ...}`. Below the minimum, the label is `None` and the confidence is still given.
+      3. With no known word, it returns `{"label": None, "confidence": 0}`.
+      4. Capitals and signs make no difference. A word counts once for each text, however often it is repeated there.
+      5. A word that occurs with **every** label says nothing, so it has no vote.
+      6. `reasons(model, text, label)` returns the words of the text that voted for that label, strongest share first. For equal shares, use alphabetical order.
+      7. `evaluate(model, examples)` returns three shares from 0 to 1: `right`, `unsure` (the label is `None`) and `baseline`. The baseline is how often you would be right by always saying the most common label of the **practice** data.

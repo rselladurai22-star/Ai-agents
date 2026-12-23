@@ -1,0 +1,11 @@
+number: 0
+title: How AI models work
+outcome: Build small working versions of the parts inside a language model, and use them to explain what it does well, where it fails and why.
+skills:
+  - Train a model from examples, and test it fairly
+  - Explain how text becomes tokens, and what that costs
+  - Build a program that predicts the next word
+  - Control how freely a model chooses its words
+  - Compare meanings with numbers, and explain attention
+  - Turn next-word prediction into a chat, inside a limited window
+parts: [1-learning, 2-tokens, 3-next-word, 4-choosing, 5-meaning, 6-assistant, practice, debug, projects]

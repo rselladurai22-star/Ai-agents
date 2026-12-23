@@ -1,0 +1,22 @@
+[
+ {
+  "name": "the shortest piece wins",
+  "find": "max(known, key=len)",
+  "replace": "min(known, key=len)"
+ },
+ {
+  "name": "only plain English letters",
+  "find": "best.encode()",
+  "replace": "best.encode(\"ascii\", \"replace\")"
+ },
+ {
+  "name": "unknown characters left out",
+  "find": "numbers.extend(best.encode())",
+  "replace": "pass"
+ },
+ {
+  "name": "known pieces cut into bytes as well",
+  "find": "        if known:",
+  "replace": "        if known and len(known[0]) == 1:"
+ }
+]

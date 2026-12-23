@@ -1,0 +1,22 @@
+[
+ {
+  "name": "not rescaled",
+  "find": "share / reached",
+  "replace": "share"
+ },
+ {
+  "name": "in the order given",
+  "find": "sorted(options, key=options.get, reverse=True)",
+  "replace": "options"
+ },
+ {
+  "name": "one word too many",
+  "find": "reached >= p",
+  "replace": "reached > p"
+ },
+ {
+  "name": "stops before it reaches p",
+  "find": "        kept[word] = options[word]\n        reached = reached + options[word]\n        if reached >= p:\n            break",
+  "replace": "        if kept and reached + options[word] > p:\n            break\n        kept[word] = options[word]\n        reached = reached + options[word]"
+ }
+]

@@ -1,0 +1,246 @@
+title: Meaning and attention
+label: Section 5
+skill: meaning
+minutes: 65
+summary: Search by meaning instead of by spelling, and build the step that lets a word change with its neighbours.
+steps:
+  - kind: predict
+    id: s5-p
+    phase: Start with a guess
+    title: A search that misses the point
+    body: |
+      A shop has a help page called **"How to get your money back"**. A customer searches for **"refund"** and finds nothing.
+
+      The two mean the same. What does the search need?
+    options:
+      - "A way to compare what words mean, not only how they are spelled."
+      - "A faster database."
+      - "A longer help page that uses more words, so that a search finds something more often."
+    answer: 0
+    why: |
+      "Refund" and "money back" don't share a single word. To the search they have nothing in common. If we could turn **meaning** into numbers, the two would be close together. That is possible, and it is one of the most useful tools in this field.
+  - kind: read
+    phase: The idea
+    title: A map of meanings
+    body: |
+      ### An everyday example
+
+      On a map, every town has two numbers: how far north and how far east. Nobody has to tell you that two towns are neighbours. You can see it from their numbers.
+
+      ### The same thing with words
+
+      Now give every **word** a place on a map. Ours has three directions: how much is it about animals, about food, and about travel?
+
+      | Word | Animals | Food | Travel |
+      |---|---|---|---|
+      | cat | 0.9 | 0.1 | 0.0 |
+      | kitten | 0.8 | 0.2 | 0.0 |
+      | pizza | 0.0 | 0.9 | 0.1 |
+      | train | 0.0 | 0.1 | 0.9 |
+
+      "Cat" and "kitten" look almost the same here, although their spelling has little in common.
+
+      A list of numbers that stands for a meaning is called an **embedding**. Real embeddings differ from ours in two ways. They have hundreds or thousands of numbers, not three. And nobody chooses what each number means: the model **learns** them in training, just as your courier program learned `w`. Words that appear in similar places in texts end up with similar numbers.
+
+      You can make one embedding for a word, or for a whole sentence or page.
+  - kind: read
+    phase: By hand
+    title: How close are two meanings?
+    body: |
+      We compare the **directions** of two lists: do they point the same way?
+
+      **Step 1: multiply and add.** Multiply the lists number by number and add up the results. This is called the **dot product**.
+
+      > cat · kitten = 0.9 × 0.8 + 0.1 × 0.2 + 0.0 × 0.0 = **0.74**
+
+      > cat · train = 0.9 × 0.0 + 0.1 × 0.1 + 0.0 × 0.9 = **0.01**
+
+      It is large when both lists are strong in the same places.
+
+      **Step 2: take out the length.** A list with bigger numbers gets a bigger dot product, even if it doesn't fit better. So we divide by the length of both lists. The length of a list is the square root of its dot product with itself.
+
+      > length of cat = √(0.9² + 0.1² + 0.0²) = 0.906
+
+      > length of kitten = √(0.8² + 0.2² + 0.0²) = 0.825
+
+      > similarity = 0.74 ÷ (0.906 × 0.825) = **0.99**
+
+      The result is called **cosine similarity**. 1 means the same direction, and 0 means nothing in common. For cat and train it is 0.01.
+  - kind: code
+    phase: Build it
+    id: s5-build
+    title: Find the closest meaning
+    support: [words_map]
+    body: |
+      Write the two steps from above, and use them:
+
+      - `dot(a, b)` multiplies and adds.
+      - `similarity(a, b)` divides the dot product by both lengths.
+      - `closest(word, words)` returns the **other** word that is most similar.
+    hints:
+      - "`zip(a, b)` gives the numbers of both lists in pairs."
+      - "The length of `a` is `math.sqrt(dot(a, a))`."
+      - "In `closest`, leave out the word itself. Otherwise it always wins, with a similarity of 1."
+  - kind: code
+    phase: Break it
+    id: s5-break
+    dimension: debugging
+    title: One page wins every search
+    support: [words_map]
+    body: |
+      This help search compares a question with every page. Whatever people ask, "Full terms and conditions" comes first. That page is very long and mentions everything many times, so all its numbers are large.
+
+      Run it, look at `PAGES`, and repair `search`.
+
+      One more thing: a page that is still empty has only zeros. It must come last, and it must not crash the search.
+    hints:
+      - "Which of the two steps from the reading is missing?"
+      - "Divide by `math.sqrt(dot(a, a)) * math.sqrt(dot(b, b))`."
+      - "For an empty page that product is 0. Return 0 as the similarity in that case."
+  - kind: predict
+    id: s5-p2
+    phase: Start with a guess
+    title: One word, two meanings
+    body: |
+      Look at the word "bank":
+
+      - She sat on the river **bank**.
+      - She paid money into the **bank**.
+
+      If every word has one fixed list of numbers, "bank" has the same one in both sentences. How could a model tell them apart?
+    options:
+      - "It can't, so it always uses the more common meaning."
+      - "Let the word's numbers be changed by the words around it."
+      - "Give each word a number for every sentence in which it could ever appear."
+    answer: 1
+    why: |
+      You did the same when you read the sentences: "river" told you which bank it was. The step that does this in a model is called **attention**. It is the main idea in the **transformer**, the design behind nearly all of today's large language models.
+  - kind: read
+    phase: The idea
+    title: Attention is looking around
+    body: |
+      ### An everyday example
+
+      At a party you hear your friend say "the bank". You didn't catch the start. You look at the people around: two are holding fishing rods. Now you know. You didn't listen to everybody equally. You paid **attention** to the ones that helped.
+
+      ### The same thing with numbers
+
+      Let each word have two numbers: how much is it about **money**, and about **water**?
+
+      | Word | Money | Water |
+      |---|---|---|
+      | bank | 1 | 1 |
+      | river | 0 | 3 |
+      | money | 3 | 0 |
+      | she, sat, on, the | 0 | 0 |
+
+      "Bank" alone is undecided: 1 and 1. Now it looks around in "she sat on the river bank":
+
+      1. **Score.** Take the dot product of "bank" with every word in the sentence. With "river": 1 × 0 + 1 × 3 = 3. With itself: 1 × 1 + 1 × 1 = 2. With "she", "sat", "on" and "the": 0.
+      2. **Share.** Turn the scores into shares with softmax, as in Section 4. "River" gets 0.64, "bank" 0.23, and the other four 0.03 each.
+      3. **Mix.** Take that share of every word's numbers and add them up. Money: 0.23 × 1 = 0.23. Water: 0.64 × 3 + 0.23 × 1 = 2.15.
+
+      So after looking around, "bank" is `[0.23, 2.15]`. It is now clearly about water.
+  - kind: try
+    phase: See it
+    title: Watch "bank" change
+    body: |
+      1. Choose each sentence. From which word does "bank" take the most?
+      2. In the last sentence nothing helps. What are its numbers after looking around?
+    demo: attention
+  - kind: code
+    phase: Build it
+    id: s5-attend
+    title: One attention step
+    body: |
+      Write `attend(word, sentence, meaning)`. `dot` and `softmax` are given. Follow the same three steps: score, share, mix.
+
+      It returns two things: the shares, called **weights** here, one for each word in the sentence, and the mixed numbers.
+
+      This is the hardest function in the lesson, and it is only four lines long. The partly written version is a good place to start.
+    hints:
+      - "First look up the numbers of every word: `numbers = [meaning.get(w, [0, 0]) for w in sentence]`."
+      - "The scores are `[dot(meaning.get(word, [0, 0]), n) for n in numbers]`, and `softmax(scores)` gives the weights."
+      - "For position `i`, the mix is `sum(weight * n[i] for weight, n in zip(weights, numbers))`. Do it for `i` = 0 and 1."
+  - kind: read
+    phase: The bigger picture
+    title: From one step to a transformer
+    body: |
+      A real model does what you just wrote, on a much larger scale:
+
+      | Your code | A large language model |
+      |---|---|
+      | 2 or 3 numbers for each word | Thousands for each token |
+      | Numbers chosen by us | Numbers learned in training |
+      | One word looks around | Every token looks around at once |
+      | One way of looking | Many at once, called **heads**. In one, a verb may look for its subject. In another, "it" may look for the thing it stands for |
+      | One step | Many steps on top of each other, called **layers** |
+
+      After the last layer, the numbers of the last token hold what the model has made of the whole text. From them it works out a score for every possible next token. You know the rest: softmax, temperature, pick one, and repeat.
+
+      That is the whole path from text to answer:
+
+      > text → tokens → embeddings → many layers of attention → scores → shares → one token → and again
+
+      ### Where you will use this
+
+      You will rarely write attention yourself. You will use **embeddings** often: to search documents by meaning, find duplicates and give a model the right page before it answers. A later lesson builds a complete search of that kind.
+  - kind: read
+    phase: Go deeper
+    deeper: true
+    title: Questions, labels and contents
+    body: |
+      You don't need this to go on.
+
+      In our version a word used the same numbers for three different jobs. A real model learns to make three separate lists from each token:
+
+      - the **query**: what am I looking for?
+      - the **key**: what can others find in me?
+      - the **value**: what do I pass on if someone picks me?
+
+      The score is the dot product of one token's query with another's key, divided by the square root of the list's length to keep the numbers in a good range. The mix is made from the values. That separation lets "it" look for a noun without being one.
+
+      Two more parts complete a layer. A small network of learned numbers works on each token after it has looked around. And because the mix ignores the order of the words, information about **position** is added, so that "dog bites man" and "man bites dog" differ.
+
+      In a model that writes, a token may only look at itself and **earlier** tokens. During training this stops it from peeking at the word that it has to guess. Our "bank" stood at the end, so it could see everything.
+  - kind: quiz
+    id: s5-q1
+    phase: Section check
+    body: "A job site compares embeddings. Someone searches for \"nurse\" and gets \"hospital carer\" as the first result. Why can this work?"
+    options: ["The two texts have letters in common", "Someone entered the pair in a list", "They occur in similar texts, so their learned numbers are close"]
+    answer: 2
+    why: "Embeddings are learned from the texts in which words appear. Nobody has to enter pairs of words, and the spelling doesn't matter."
+  - kind: quiz
+    id: s5-q2
+    phase: Section check
+    body: "In \"The trophy didn't fit in the suitcase because it was too big\", what does attention make possible for the token \"it\"?"
+    options: ["It can take in information from \"trophy\", also from a distance", "It can be left out, because it carries no meaning of its own", "It can be looked up in a grammar table"]
+    answer: 0
+    why: "Each token weighs all the tokens it can see, near or far. The numbers of \"it\" can take over a lot from \"trophy\", which fits \"too big\"."
+  - kind: code
+    phase: Section check
+    id: s5-check
+    title: "On your own: know when nothing fits"
+    support: [words_map]
+    body: |
+      A search by meaning **always** has a best result, even for a question that has nothing to do with your pages. Showing that result would be misleading.
+
+      Write `best_page(question, pages, minimum)`. It returns the title of the most similar page, or `None` if
+
+      - even the best page is less similar than `minimum`
+      - there are no pages.
+
+      A similarity of exactly the minimum is good enough.
+    hints:
+      - "Deal with an empty `pages` first, because `max` of nothing is an error."
+      - "`best = max(pages, key=lambda title: similarity(question, pages[title]))`"
+      - "Return `best` only if its similarity is `>= minimum`."
+  - kind: explain
+    id: s5-e
+    phase: In your own words
+    body: "Explain in three sentences or so what an embedding is and what attention does with it. Use the word \"light\", or another word with two meanings, as your example."
+    model: "An embedding is a list of numbers that stands for a word's meaning, so that words used in similar ways have similar numbers. \"Light\" on its own is undecided between not heavy and a lamp. Attention lets it take in numbers from the words around it: in \"turn on the light\" it takes a lot from \"turn on\" and moves towards the lamp."
+    rubric:
+      - "Says that an embedding is a list of numbers for a meaning"
+      - "Says that similar meanings have similar numbers"
+      - "Says that attention changes a word's numbers with the help of the words around it"

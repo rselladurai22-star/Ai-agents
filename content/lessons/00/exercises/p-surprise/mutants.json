@@ -1,0 +1,22 @@
+[
+ {
+  "name": "added up, not averaged",
+  "find": " / len(pairs)",
+  "replace": ""
+ },
+ {
+  "name": "natural logarithm",
+  "find": "math.log2",
+  "replace": "math.log"
+ },
+ {
+  "name": "divided by the number of words",
+  "find": "/ len(pairs)",
+  "replace": "/ len(words)"
+ },
+ {
+  "name": "the wrong way round",
+  "find": "guesses.get(before, {}).get(word, 0.001)",
+  "replace": "guesses.get(word, {}).get(before, 0.001)"
+ }
+]

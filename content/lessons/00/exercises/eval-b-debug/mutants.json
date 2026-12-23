@@ -1,0 +1,7 @@
+[
+ {
+  "name": "equal shares",
+  "find": "options[word] / total",
+  "replace": "1 / len(kept)"
+ }
+]

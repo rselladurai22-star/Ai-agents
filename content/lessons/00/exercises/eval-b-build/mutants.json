@@ -1,0 +1,22 @@
+[
+ {
+  "name": "no start mark",
+  "find": "[START, *playlist, END]",
+  "replace": "[*playlist, END]"
+ },
+ {
+  "name": "the end mark is in the playlist",
+  "find": "        if last == END:\n            break\n        playlist.append(last)",
+  "replace": "        playlist.append(last)\n        if last == END:\n            break"
+ },
+ {
+  "name": "always the most likely song",
+  "find": "last = choose(shares)",
+  "replace": "last = max(shares, key=shares.get)"
+ },
+ {
+  "name": "no limit",
+  "find": "while len(playlist) < limit:",
+  "replace": "while len(playlist) < 50:"
+ }
+]

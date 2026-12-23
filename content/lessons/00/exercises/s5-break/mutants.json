@@ -1,0 +1,17 @@
+[
+ {
+  "name": "an empty page crashes",
+  "find": " if lengths else 0",
+  "replace": ""
+ },
+ {
+  "name": "divided by the question's length only",
+  "find": "math.sqrt(dot(a, a)) * math.sqrt(dot(b, b))",
+  "replace": "math.sqrt(dot(a, a))"
+ },
+ {
+  "name": "the long page is taken out by name",
+  "find": "similarity(question, pages[title])",
+  "replace": "(\"terms\" not in title, dot(question, pages[title]))"
+ }
+]

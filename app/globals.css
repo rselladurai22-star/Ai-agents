@@ -137,6 +137,21 @@ textarea { width: 100%; font: inherit; color: inherit; padding: .75rem; border: 
 .question .note { margin-left: .75rem; }
 .next { margin-top: 2.5rem; }
 
+/* Something to try: sliders, bars and small pictures. The number is always written beside its bar. */
+.demo { background: #eef2f7; border-radius: 6px; padding: 1rem 1.1rem; margin-top: 1rem; } .demo > :last-child { margin-bottom: 0; }
+.slider { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1rem; } .slider b { font-variant-numeric: tabular-nums; }
+.slider input { flex: 1 1 14rem; min-width: 0; height: 1.75rem; } .demo input { accent-color: var(--code); } .demo .actions label { cursor: pointer; }
+.demo figure { margin: 0 0 1rem; } .demo figcaption { color: var(--muted); font-size: .9rem; }
+.demo svg { display: block; width: 100%; max-width: 34rem; height: auto; overflow: visible; } .demo svg text { font-size: 11px; fill: var(--muted); }
+.demo svg .grid { stroke: var(--line); } .demo svg .guess { stroke: var(--code); stroke-width: 2; } .demo svg .miss { stroke: var(--ink); stroke-dasharray: 3 3; } .demo svg circle { fill: var(--ink); stroke: #eef2f7; stroke-width: 2; }
+.bars { min-width: 0; margin-bottom: 1rem; } .bars caption { text-align: left; font-weight: 600; padding-bottom: .4rem; }
+.bars th, .bars td { vertical-align: middle; border: 0; padding: .25rem .8rem .25rem 0; } .bars th { width: 1%; font-weight: 400; white-space: nowrap; } .bars td:last-child { width: 1%; white-space: nowrap; font-variant-numeric: tabular-nums; padding-right: 0; }
+.bars td span { display: block; height: .9rem; background: var(--code); border-radius: 0 4px 4px 0; } .bars button { padding: .4rem .7rem; }
+.tokens { display: flex; flex-wrap: wrap; gap: 3px; font-family: var(--mono); font-size: .95rem; } .tokens span { background: var(--card); border: 1px solid #8793a8; border-radius: 4px; padding: .1rem .35rem; overflow-wrap: anywhere; min-width: 0; }
+.sofar { font-family: var(--mono); }
+.window { list-style: none; padding: 0; } .window li { background: var(--card); border-left: 4px solid var(--code); border-radius: 0 6px 6px 0; padding: .4rem .8rem; } .window small { display: block; } .window .out { background: none; border-left-style: dashed; border-color: #8793a8; } .window .out span { text-decoration: line-through; color: var(--muted); }
+.deeper { max-width: 52rem; border-left: 4px solid var(--line); padding: .3rem 0 .3rem 1.1rem; margin-bottom: 1.25rem; } .deeper summary { margin-bottom: .6rem; }
+
 @media (max-width: 1100px) { .code-step { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 800px) {
   .lesson { display: block; }

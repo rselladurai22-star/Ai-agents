@@ -1,0 +1,27 @@
+[
+ {
+  "name": "counts stay at one",
+  "find": "after.get(following, 0) + 1",
+  "replace": "1"
+ },
+ {
+  "name": "counts the word before",
+  "find": "zip(words, words[1:])",
+  "replace": "zip(words[1:], words)"
+ },
+ {
+  "name": "shares of everything",
+  "find": "total = sum(after.values())",
+  "replace": "total = sum(sum(a.values()) for a in counts.values()) or 1"
+ },
+ {
+  "name": "the least likely",
+  "find": "max(shares, key=shares.get)",
+  "replace": "min(shares, key=shares.get)"
+ },
+ {
+  "name": "first in the alphabet",
+  "find": "max(shares, key=shares.get)",
+  "replace": "max(shares)"
+ }
+]

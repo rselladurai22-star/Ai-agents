@@ -116,12 +116,12 @@ test("project unfinished: ask why, then small steps, another project, or later",
 });
 
 test("a replacement project also completes that part of the lesson", () => {
-  const l = new Learner(), part = lessons[0].parts.find((p) => p.slug === "projects")!;
+  const l = new Learner(), part = lessons.find((l) => l.number === 1)!.parts.find((p) => p.slug === "projects")!;
   for (const s of part.steps.filter((x) => x.counts && x.key !== "1:project-b")) l.add({ type: "answer", key: s.key, ok: true });
   assert.equal(partDone(l.state, part).done, partDone(l.state, part).of - 1);
   l.add({ type: "check", key: "1:project-c", ok: true });
   assert.equal(partDone(l.state, part).done, partDone(l.state, part).of);
-  assert.equal(nextPart(l.state, lessons[0])!.slug, "1-cannot-know");
+  assert.equal(nextPart(l.state, lessons.find((l) => l.number === 1)!)!.slug, "1-cannot-know");
 });
 
 test("a project built with help: build the other one alone", () => {
@@ -153,7 +153,7 @@ test("failed evaluation: practise what was missed in it", () => {
   const cases: [string, Partial<EvalScore>, string, RegExp][] = [
     ["a privacy test", { access: false, build: 0.5 }, "1:failures", /private/],
     ["the lowest part", { build: 0.7, debug: 0.3 }, "1:tracing", /30% on “Diagnose”/],
-    ["the build", { build: 0.4 }, "1:round-trip", /40% on “Add a tool”/],
+    ["the build", { build: 0.4 }, "1:round-trip", /40% on “Build”/],
     ["only questions", { quiz: 0.6, missed: [{ skill: "1:tools", topic: "Who runs a tool" }] }, "1:tools", /Who runs a tool/],
   ];
   for (const [what, score, skill, reason] of cases) {

@@ -14,7 +14,7 @@ import { Options, RubricMarks } from "./Steps";
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 const PARTS = [
-  { key: "build", name: "Add a tool" }, { key: "debug", name: "Diagnose" }, { key: "explain", name: "Explain" }, { key: "quiz", name: "Questions" },
+  { key: "build", name: "Build" }, { key: "debug", name: "Diagnose" }, { key: "explain", name: "Explain" }, { key: "quiz", name: "Questions" },
 ] as const;
 
 export function Evaluation({ lesson, outline, evaluation, base }: { lesson: number; outline: LessonOutline; evaluation: Lesson["evaluation"]; base: string }) {
@@ -115,7 +115,7 @@ export function Evaluation({ lesson, outline, evaluation, base }: { lesson: numb
                   <td>{Math.round(last[x.key] * 100) >= 80 ? "Nothing needed" : x.key === "quiz" ? (last.missed?.length ? "See the questions below" : <Link href={`${base}/practice`}>Practice set</Link>) : link(outline.practise[x.key])}</td></tr>
               ))}</tbody>
             </table></div>
-            {!last.access && <p className="bad">A test that keeps one person’s data private failed. That has to pass, whatever the total. Practise it in {link(outline.practise.privacy)}.</p>}
+            {!last.access && outline.practise.privacy && <p className="bad">A test that keeps one person’s data private failed. That has to pass, whatever the total. Practise it in {link(outline.practise.privacy)}.</p>}
             {last.cause === false && <p>You didn’t name the right cause of the bug. That is 30% of “Diagnose”. The <Link href={`${base}/debug`}>debug lab</Link> has three more to find.</p>}
             {!!last.missed?.length && <><p>Questions you missed were about:</p><ul>{last.missed.map((m) => <li key={m.topic}>{m.topic}: {link(m.skill)}</li>)}</ul></>}
             {last.failed.length > 0 && <><p>Tests that failed:</p><ul>{last.failed.map((f, i) => <li key={i}>{f}</li>)}</ul></>}
@@ -126,7 +126,7 @@ export function Evaluation({ lesson, outline, evaluation, base }: { lesson: numb
         <ul>
           <li>You have {evaluation.minutes} minutes. The clock keeps running if you leave the page, and your work is submitted when time runs out.</li>
           <li>There are no hints, and the tests stay hidden until you submit. You can run your code as often as you like.</li>
-          <li>To pass you need 80% overall, at least 60% in every part, and every privacy test passing.</li>
+          <li>To pass you need 80% overall, and at least 60% in every part{outline.practise.privacy && ", with every privacy test passing"}.</li>
           <li>You mark the two explanations yourself against a list of points. Be strict: nobody else sees them.</li>
         </ul>
         <button className="primary" onClick={start}>{last ? "Start the other version" : "Start the evaluation"}</button>
@@ -157,7 +157,7 @@ export function Evaluation({ lesson, outline, evaluation, base }: { lesson: numb
   return (
     <>
       <p className="clock" role="timer">{now ? `${minutes}:${String(seconds).padStart(2, "0")} left` : "…"}</p>
-      <h2>Add a tool (40%)</h2>
+      <h2>Build (40%)</h2>
       <CodeStep code={version.build} exam />
       <h2>Diagnose (25%)</h2>
       <CodeStep code={version.debug} exam />

@@ -1,0 +1,17 @@
+[
+ {
+  "name": "the last part is lost",
+  "find": "parts + [\" \".join(part)] if part else parts",
+  "replace": "parts"
+ },
+ {
+  "name": "an empty first part",
+  "find": "if part and count",
+  "replace": "if count"
+ },
+ {
+  "name": "not quite full",
+  "find": "> limit",
+  "replace": ">= limit"
+ }
+]

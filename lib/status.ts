@@ -9,8 +9,16 @@ export const partDone = (p: Pick<Learning, "steps">, part: PartOutline) => {
   // A project also counts as done when the one that can stand in for it is.
   return { done: required.filter((s) => p.steps[s.key]?.done || (s.orKey && p.steps[s.orKey]?.done)).length, of: required.length };
 };
+/** The lesson that comes before Lesson 1 is number 0, so that no number and no saved work had to change. */
+export const lessonName = (number: number) => (number === 0 ? "Foundation" : `Lesson ${number}`);
 /** The first part with work left in it. */
 export const nextPart = (p: Pick<Learning, "steps">, lesson: LessonOutline) => lesson.parts.find((x) => { const d = partDone(p, x); return d.done < d.of; });
+
+/** The lesson to carry on with: the first unfinished one that was started, or else the first unfinished one. */
+export function currentLesson(p: Pick<Learning, "steps" | "evals">, lessons: LessonOutline[]): LessonOutline | undefined {
+  const open = lessons.filter((l) => nextPart(p, l) || !passedEvaluation(p, l.number));
+  return open.find((l) => l.parts.some((x) => x.steps.some((s) => p.steps[s.key]))) ?? open[0];
+}
 
 /** The rules from section 5 of docs/PLAN.md. */
 export function lessonStatus(p: Pick<Learning, "steps" | "evals">, lesson: LessonOutline): { name: string; next: string } {

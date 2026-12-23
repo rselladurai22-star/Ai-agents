@@ -1,3 +1,6 @@
+- title: "AI foundations"
+  lessons:
+    - "How AI models work"
 - title: "AI application foundations"
   lessons:
     - "Turn a language model into a tool-using application"

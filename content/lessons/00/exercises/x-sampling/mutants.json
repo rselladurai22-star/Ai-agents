@@ -1,0 +1,12 @@
+[
+ {
+  "name": "counts, not shares",
+  "find": "n / times",
+  "replace": "n"
+ },
+ {
+  "name": "asked once",
+  "find": "Counter(ask_once() for _ in range(times))",
+  "replace": "Counter([ask_once()] * times)"
+ }
+]

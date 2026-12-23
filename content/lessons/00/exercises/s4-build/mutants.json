@@ -1,0 +1,32 @@
+[
+ {
+  "name": "multiplies by the temperature",
+  "find": "score / temperature",
+  "replace": "score * temperature"
+ },
+ {
+  "name": "ignores the temperature",
+  "find": "score / temperature",
+  "replace": "score"
+ },
+ {
+  "name": "no total",
+  "find": "sum(powers.values())",
+  "replace": "1"
+ },
+ {
+  "name": "always the most likely",
+  "find": "        if r < reached:\n            return word\n    return word",
+  "replace": "        if share == max(options.values()):\n            return word\n    return word"
+ },
+ {
+  "name": "compares with one share",
+  "find": "if r < reached",
+  "replace": "if r < share"
+ },
+ {
+  "name": "nothing at the edge",
+  "find": "    return word  # the shares",
+  "replace": "    return None  # the shares"
+ }
+]

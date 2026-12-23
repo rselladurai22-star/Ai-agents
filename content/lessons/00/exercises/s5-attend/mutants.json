@@ -1,0 +1,22 @@
+[
+ {
+  "name": "every word counts the same",
+  "find": "softmax(scores)",
+  "replace": "[1 / len(scores)] * len(scores)"
+ },
+ {
+  "name": "scores used as weights",
+  "find": "softmax(scores)",
+  "replace": "scores"
+ },
+ {
+  "name": "each word scored against itself",
+  "find": "dot(meaning.get(word, [0, 0]), n)",
+  "replace": "dot(n, n)"
+ },
+ {
+  "name": "only the strongest word",
+  "find": "softmax(scores)",
+  "replace": "[float(s == max(scores)) for s in scores]"
+ }
+]

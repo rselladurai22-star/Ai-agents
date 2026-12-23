@@ -1,0 +1,12 @@
+[
+ {
+  "name": "empty texts crash",
+  "find": " if text}",
+  "replace": "}"
+ },
+ {
+  "name": "the wrong order",
+  "find": ", reverse=True",
+  "replace": ""
+ }
+]

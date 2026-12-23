@@ -1,0 +1,22 @@
+[
+ {
+  "name": "only the last word is given",
+  "find": "next_word(text)",
+  "replace": "next_word(text.split()[-1])"
+ },
+ {
+  "name": "the full stop is lost",
+  "find": "        text = text + \" \" + word\n        if word == \".\":\n            break",
+  "replace": "        if word == \".\":\n            break\n        text = text + \" \" + word"
+ },
+ {
+  "name": "one word too many",
+  "find": "range(limit)",
+  "replace": "range(limit + 1)"
+ },
+ {
+  "name": "no limit",
+  "find": "range(limit)",
+  "replace": "range(10000)"
+ }
+]

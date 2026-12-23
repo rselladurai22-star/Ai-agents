@@ -1,0 +1,37 @@
+[
+ {
+  "name": "only one word is used",
+  "find": "model.get(tuple(words[-2:])) or model.get(tuple(words[-1:])) or {}",
+  "replace": "model.get(tuple(words[-1:])) or {}"
+ },
+ {
+  "name": "two words or nothing",
+  "find": "model.get(tuple(words[-2:])) or model.get(tuple(words[-1:])) or {}",
+  "replace": "model.get(tuple(words[-2:])) or {}"
+ },
+ {
+  "name": "shares of the shown words",
+  "find": "    total = sum(after.values())\n    ranked",
+  "replace": "    total = sum(sorted(after.values())[-how_many:])\n    ranked"
+ },
+ {
+  "name": "temperature ignored",
+  "find": "share ** (1 / temperature)",
+  "replace": "share"
+ },
+ {
+  "name": "temperature the wrong way round",
+  "find": "share ** (1 / temperature)",
+  "replace": "share ** temperature"
+ },
+ {
+  "name": "replies run together",
+  "find": "    for reply in replies:\n        words = words_of(reply)\n        for i in range(1, len(words)):\n            for size",
+  "replace": "    for reply in [' '.join(replies)]:\n        words = words_of(reply)\n        for i in range(1, len(words)):\n            for size"
+ },
+ {
+  "name": "score of the best only",
+  "find": "suggest(model, \" \".join(words[:i]))]",
+  "replace": "suggest(model, \" \".join(words[:i]), 1)[:1] if i % 2]"
+ }
+]

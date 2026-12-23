@@ -129,12 +129,12 @@ function forProject(l: Learning, lesson: LessonOutline, today: string): Advice |
   return again ? make(again, (n) => `Build ${n} again, without help`, "You finished it with help. Building it alone is what shows the skill.", "Open the project", "alone") : null;
 }
 
-const PART_NAMES = { build: "Add a tool", debug: "Diagnose", explain: "Explain" } as const;
+const PART_NAMES = { build: "Build", debug: "Diagnose", explain: "Explain" } as const;
 /** The skills behind what went wrong in an evaluation, most important first, each with the reason. */
 export function missedIn(score: EvalScore, practise: LessonOutline["practise"]): { skill: string; reason: string }[] {
   const parts = (Object.keys(PART_NAMES) as (keyof typeof PART_NAMES)[]).filter((k) => Math.round(score[k] * 100) < 80).sort((a, b) => score[a] - score[b]);
   const all = [
-    ...(score.access ? [] : [{ skill: practise.privacy, reason: "A test that keeps one person’s data private failed in the evaluation. That has to pass, whatever the total." }]),
+    ...(score.access || !practise.privacy ? [] : [{ skill: practise.privacy, reason: "A test that keeps one person’s data private failed in the evaluation. That has to pass, whatever the total." }]),
     ...parts.map((k) => ({ skill: practise[k], reason: `You scored ${Math.round(score[k] * 100)}% on “${PART_NAMES[k]}” in the evaluation, and this skill is behind it.` })),
     ...(score.missed ?? []).map((m) => ({ skill: m.skill, reason: `You missed an evaluation question about this: ${m.topic}.` })),
   ];

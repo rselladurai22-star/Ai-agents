@@ -5,7 +5,7 @@ import { parse } from "yaml";
 import type { SkillOutline, SkillStep } from "./learning.ts";
 import { lessonOutline } from "./outline.ts";
 import type { LessonOutline } from "./status.ts";
-import type { Choice, Code, Dimension, Explain, Extra, Lesson, Part, Practise, SkillContent, Step } from "./types.ts";
+import type { Choice, Code, Demo, Dimension, Explain, Extra, Lesson, Part, Practise, SkillContent, Step } from "./types.ts";
 
 // Course files are written and reviewed by us, so their HTML is trusted.
 const root = join(process.cwd(), "content");
@@ -40,7 +40,7 @@ const examChoice = (lesson: number) => (c: any): Choice => ({ ...choice(c), skil
 
 function dimensionOf(step: any, part: any): Dimension | undefined {
   // Predictions are made before the topic is taught, so they are not evidence.
-  if (step.kind === "read" || step.kind === "predict") return undefined;
+  if (step.kind === "read" || step.kind === "try" || step.kind === "predict") return undefined;
   return step.dimension ?? part.dimension ?? (step.kind === "code" ? "implementation" : "understanding");
 }
 
@@ -52,10 +52,11 @@ export function getLesson(number: number): Lesson | null {
 
   const info = yaml(`${dir}/lesson.yaml`);
   const toStep = (s: any, i: number, slug: string, part: any): Step => {
-    if (!s.id && s.kind !== "read") throw new Error(`${dir}/${slug}: step ${i + 1} needs an id`);
+    if (!s.id && s.kind !== "read" && s.kind !== "try") throw new Error(`${dir}/${slug}: step ${i + 1} needs an id`);
     const anchor = s.id ?? `${slug}-${i}`;
     const base = { phase: s.phase, after: s.after && keyFor(number, s.after), title: s.title, key: keyFor(number, anchor), anchor, skills: s.skills ?? (part.skill ? [part.skill] : []), dimension: dimensionOf(s, part) };
-    if (s.kind === "read") return { ...base, kind: "read", body: block(s.body) };
+    if (s.kind === "read") return { ...base, kind: "read", body: block(s.body), deeper: !!s.deeper };
+    if (s.kind === "try") return { ...base, kind: "try", body: block(s.body), demo: s.demo as Demo };
     if (s.kind === "code") return { ...base, kind: "code", ...code(s) };
     if (s.kind === "explain") return { ...base, kind: "explain", ...explain(s) };
     return { ...base, kind: s.kind, ...choice(s) };

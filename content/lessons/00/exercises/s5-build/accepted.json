@@ -1,0 +1,7 @@
+[
+ {
+  "name": "math.hypot",
+  "find": "math.sqrt(dot(a, a)) * math.sqrt(dot(b, b))",
+  "replace": "math.hypot(*a) * math.hypot(*b)"
+ }
+]

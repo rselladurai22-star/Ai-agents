@@ -1,0 +1,17 @@
+[
+ {
+  "name": "replies are not sent again",
+  "find": "        sent = sent + reply\n",
+  "replace": ""
+ },
+ {
+  "name": "the new reply counted as input too early",
+  "find": "sent * price_in + reply",
+  "replace": "(sent + reply) * price_in + reply"
+ },
+ {
+  "name": "prices for one token",
+  "find": "/ 1_000_000",
+  "replace": "/ 1"
+ }
+]

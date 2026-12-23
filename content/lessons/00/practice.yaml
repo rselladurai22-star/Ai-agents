@@ -1,0 +1,127 @@
+title: Practice set
+label: Practice
+minutes: 80
+summary: Mixed questions and three coding tasks. They are out of order on purpose, so you have to work out which idea applies.
+steps:
+  - kind: quiz
+    id: practice-0
+    skills: [sampling]
+    body: "**Predict.** You run the same request 50 times at a high temperature and compare the first words. What do you see?"
+    options: ["The same first word 50 times", "Several different words, and the likely ones more often", "50 different words, one for each request"]
+    answer: 1
+    why: "A high temperature makes the shares more equal, but not equal. Likely words still come up more often."
+  - kind: quiz
+    id: practice-1
+    skills: [learning]
+    body: "**Design.** You have 1,000 emails that are marked spam or not. How do you find out how good a spam filter is?"
+    options: ["Train on 800 and test on the other 200", "Train on all 1,000 and test on 200 of them", "Train on all 1,000, because more data gives a better filter"]
+    answer: 0
+    why: "Only emails that the filter hasn't seen show how it will do on new ones. More training data helps the filter, but then you no longer know how good it is."
+  - kind: quiz
+    id: practice-2
+    skills: [context]
+    body: "**Diagnose.** A support chat works well. After about 40 messages it starts to use a rude tone, which the instructions forbid. What do you check first?"
+    options: ["Whether the temperature went up", "Whether the customer was rude first, so that the model copies the tone", "Whether the instructions are still in the request"]
+    answer: 2
+    why: "Something that works at first and fails in long chats points to the window. Look at the request that was really sent."
+  - kind: code
+    skills: [tokens, context]
+    id: p-cost
+    title: "Code: what does a chat cost?"
+    body: |
+      Each request sends the whole conversation again. Write `chat_cost(turns, price_in, price_out)`, which gives the cost of a whole chat.
+
+      Each turn is a pair: the tokens of the question and the tokens of the reply. The input of a request is everything said so far plus the new question. The output is the reply. Prices are for a million tokens. The two prices in the example are invented.
+
+      The starter forgets that the past is sent again. When it is right, compare 3 turns with 30. The chat is 10 times as long. How many times as expensive is it?
+    hints:
+      - "Keep a number `sent` for the size of the conversation so far."
+      - "In each turn: add the question to `sent`, pay for `sent` as input and for the reply as output, then add the reply to `sent`."
+  - kind: quiz
+    id: practice-4
+    skills: [prediction]
+    body: "**Predict.** A model has seen \"thank you\" followed by \"very\" 60 times, \"for\" 30 times and \"so\" 10 times. It always takes the most likely word. How often does it write \"for\" after \"thank you\"?"
+    options: ["In 30% of cases", "Never", "Only when the text before it asks for it"]
+    answer: 1
+    why: "With \"always the most likely\", the shares don't matter except for the winner. 30% would be right if it drew the words by chance."
+  - kind: quiz
+    id: practice-5
+    skills: [meaning]
+    body: "**Diagnose.** A search by meaning gives a result for \"asdfgh\", with a similarity of 0.31. Real questions get 0.8 or more. What is missing?"
+    options: ["A minimum, below which it says that nothing was found", "More pages, so that every question has a good match", "A longer list of numbers for each page"]
+    answer: 0
+    why: "There is always a best result, even for nonsense. Decide how similar is similar enough, and test it with real questions."
+  - kind: quiz
+    id: practice-6
+    skills: [tokens]
+    body: "**Estimate.** A contract has 20,000 characters of ordinary English. About how many tokens is that?"
+    options: ["About 80,000", "About 20,000", "About 5,000"]
+    answer: 2
+    why: "About four characters for each token: 20,000 ÷ 4 = 5,000. For a price or a limit, count with the model's own tool."
+  - kind: code
+    skills: [prediction]
+    id: p-surprise
+    title: "Code: how surprised is a model?"
+    body: |
+      How do you measure how good a language model is? Give it a text that it hasn't seen, and measure how **surprised** it is by each word.
+
+      Write `surprise(guesses, text)`. For each word after the first, take the share that the model gave it, and calculate `-math.log2(share)`:
+
+      | Share | Surprise |
+      |---|---|
+      | 1 | 0 |
+      | 0.5 | 1 |
+      | 0.25 | 2 |
+      | 0.001 (never expected) | about 10 |
+
+      Return the average. A good model is surprised less. This is close to the number that is made smaller when a large language model is trained.
+    hints:
+      - "`zip(words, words[1:])` gives each word with the one after it."
+      - "`guesses.get(before, {}).get(word, 0.001)` finds the share, and gives 0.001 when there is none."
+      - "Return 0 before you divide, if there are no pairs."
+  - kind: quiz
+    id: practice-8
+    skills: [prediction, learning]
+    body: "**Explain.** An assistant that finished training in spring is asked who won a race in autumn. It names a winner. What is the best explanation?"
+    options: ["It worked out the winner from earlier results, so the answer is probably right", "It wrote a likely name, because it can't have seen the result", "It looked up the result on the internet"]
+    answer: 1
+    why: "Its numbers were fixed before the race. Unless a program gave it the result, the name is only likely text. Some assistants do have a search tool, and then they can show the source."
+  - kind: quiz
+    id: practice-9
+    skills: [meaning]
+    body: "**Compare.** Two pages are compared with a question. Page A is `[2, 0]`, page B is `[1, 1]`, and the question is `[5, 0]`. Which page has the higher cosine similarity?"
+    options: ["B, because it covers more topics", "A, because it points in the same direction", "They are equal: both add up to 2"]
+    answer: 1
+    why: "A and the question point the same way, so their similarity is 1. For B it is 5 ÷ (√2 × 5), about 0.71."
+  - kind: code
+    skills: [meaning]
+    id: p-faq
+    title: "Code: answer by meaning"
+    support: [words_map]
+    body: |
+      A café has three questions with answers. Visitors ask in their own words. Find the answer that fits **by meaning**.
+
+      1. `meaning_of(text, words)` returns the average of the numbers of all the words it knows. That is a simple way to make an embedding for a sentence. Return `None` if it knows no word.
+      2. `answer(question, faq, words)` returns the answer to the most similar question in the FAQ. Return `None` if it doesn't understand the question, or if there is nothing to compare it with.
+
+      In the texts, words can have capitals and signs: "PIZZA?" is the word `pizza`.
+    hints:
+      - "Clean each word with `word.strip(\"?!.,\").lower()`."
+      - "`zip(*known)` turns a list of rows into columns. The average of a column is `sum(column) / len(known)`."
+      - "Work out the meaning of every FAQ question, and leave out those with `None`. Then use `max` with `similarity`."
+  - kind: quiz
+    id: practice-11
+    skills: [learning]
+    body: "**Diagnose.** A model for house prices is almost perfect on its practice data and very poor on new houses. What happened?"
+    options: ["It learned the examples by heart", "It wasn't trained for long enough", "The new houses are wrong"]
+    answer: 0
+    why: "Perfect on seen examples and poor on new ones is the sign of overfitting. More training on the same data would make it worse."
+  - kind: explain
+    id: practice-12
+    skills: [context, meaning]
+    body: "**Design.** A travel company wants an assistant that answers from 400 pages of rules. Someone suggests sending all 400 pages with every question. Give two problems with this and a better way."
+    model: "All 400 pages may not fit in the window, and even if they do, we pay for every page with every question, answers get slower and an important detail can be overlooked. Better: turn each page into an embedding once, find the two or three pages that are most similar to the question, and send only those. If no page is similar enough, the assistant should say that it found nothing."
+    rubric:
+      - "Names two real problems, such as cost, speed, the limited window or overlooked details"
+      - "Suggests finding the most fitting pages by meaning"
+      - "Sends only those pages with the question"

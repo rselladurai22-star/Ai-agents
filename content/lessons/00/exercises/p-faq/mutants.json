@@ -1,0 +1,22 @@
+[
+ {
+  "name": "capitals hide a word",
+  "find": ".lower()",
+  "replace": ""
+ },
+ {
+  "name": "signs hide a word",
+  "find": "word.strip(\"?!.,\")",
+  "replace": "word"
+ },
+ {
+  "name": "added up over all the words",
+  "find": "sum(column) / len(known)",
+  "replace": "sum(column) / len(text.split())"
+ },
+ {
+  "name": "unknown questions crash",
+  "find": "    stored = {q: numbers for q, numbers in stored.items() if numbers}\n",
+  "replace": ""
+ }
+]

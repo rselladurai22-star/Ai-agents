@@ -3,14 +3,12 @@ import { notFound } from "next/navigation";
 import { Evaluation } from "@/components/Evaluation";
 import { LessonAdvice } from "@/components/AdviceList";
 import { PartView } from "@/components/PartView";
-import { getLesson } from "@/lib/course";
+import { getLesson, getLessons } from "@/lib/course";
 import { lessonOutline } from "@/lib/outline";
 
 type Props = { params: Promise<{ lesson: string; part: string }> };
-export const generateStaticParams = () => {
-  const lesson = getLesson(1)!;
-  return [...lesson.parts.map((p) => p.slug), ...lesson.extra.map((x) => x.slug), "evaluation"].map((part) => ({ lesson: "1", part }));
-};
+export const generateStaticParams = () =>
+  getLessons().flatMap((l) => [...l.parts.map((p) => p.slug), ...l.extra.map((x) => x.slug), "evaluation"].map((part) => ({ lesson: String(l.number), part })));
 export async function generateMetadata({ params }: Props) {
   const { lesson, part } = await params;
   const found = getLesson(Number(lesson));

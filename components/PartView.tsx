@@ -3,6 +3,7 @@ import { Fragment, useEffect } from "react";
 import type { Step } from "@/lib/types";
 import { useProgress } from "@/lib/progress";
 import { CodeStep } from "./CodeStep";
+import { DemoView } from "./Demos";
 import { Html } from "./Html";
 import { ChoiceStep, ExplainStep } from "./Steps";
 
@@ -15,6 +16,9 @@ const otherProject = (steps: Step[], step: Step) => {
 function StepView({ step, steps }: { step: Step; steps: Step[] }) {
   const p = useProgress();
   if (step.kind === "code") return <CodeStep code={step} other={step.milestones && otherProject(steps, step)} />;
+  if (step.kind === "read" && step.deeper) return (
+    <details className="deeper" id={step.anchor}><summary>Go deeper: {step.title}</summary><Html html={step.body} /></details>
+  );
   const first = step.after ? p?.steps[step.after] : undefined;
   if (step.after && !first?.done && !first?.solution)
     return <div className="step" id={step.anchor}><p className="note">A question about the cause appears here once your fix passes.</p></div>;
@@ -22,6 +26,7 @@ function StepView({ step, steps }: { step: Step; steps: Step[] }) {
     <div className="step" id={step.anchor}>
       {step.title && <h3>{step.title}</h3>}
       {step.kind === "read" && <Html html={step.body} />}
+      {step.kind === "try" && <><Html html={step.body} /><DemoView demo={step.demo} /></>}
       {step.kind === "explain" && <ExplainStep item={step} stepKey={step.key} />}
       {(step.kind === "quiz" || step.kind === "predict") && <ChoiceStep item={step} stepKey={step.key} predict={step.kind === "predict"} />}
     </div>

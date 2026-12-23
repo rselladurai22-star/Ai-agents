@@ -1,0 +1,585 @@
+# Review questions for the foundation lesson, by skill. Each skill needs at least 8 recall,
+# 2 diagnose, 1 code and 4 design items, so that a miss brings new ones.
+# Always use a situation that the lesson itself does not.
+- id: learning
+  name: How a model learns from examples
+  part: 1-learning
+  reminder: |
+    A model is a rule with adjustable numbers. Training makes a guess, measures the miss and moves the numbers a little, many times. Judge a model only on examples it hasn't seen, because it may have learned the others by heart. After training the numbers are fixed.
+  items:
+    - id: learning-1
+      level: recall
+      body: "A program guesses the age of trees from their thickness. For one tree it says 40 years, and the tree is 60. What does training do with this?"
+      options: ["It stores the answer 60 for this tree", "It moves its numbers a little, so that the guess would be higher", "It asks a person to correct the rule"]
+      answer: 1
+      why: "Training changes the numbers in the direction that makes the miss smaller. It doesn't store single answers."
+    - id: learning-2
+      level: recall
+      body: "What is a parameter of a model?"
+      options: ["A number that training adjusts", "An example that the model learns from", "A setting that the user chooses"]
+      answer: 0
+      why: "Parameters are the numbers inside the model. Large language models have billions of them."
+    - id: learning-3
+      level: recall
+      body: "A model for ticket sales has finished training. You use it for 500 guesses. How do its numbers change?"
+      options: ["They get better with every guess", "They change a little when a guess is wrong, as they did in training", "They don't change"]
+      answer: 2
+      why: "Training and using are separate. When a model is used, its numbers stay as they are."
+    - id: learning-4
+      level: recall
+      body: "What does it mean that a model has overfitted?"
+      options: ["It has more numbers than the computer can hold", "It fits its practice examples well and new ones badly", "It needs more training on the examples it has"]
+      answer: 1
+      why: "It has learned the examples by heart, with all their chance details, and not the pattern behind them."
+    - id: learning-5
+      level: recall
+      body: "Which of these is machine learning?"
+      options: ["A tax program that follows rules written by experts", "A calculator", "A program that learned from old photos which plant is ill"]
+      answer: 2
+      why: "Machine learning finds its rule from examples. The other two follow rules that people wrote."
+    - id: learning-6
+      level: recall
+      body: "The learning rate is far too high. What do you see during training?"
+      options: ["The misses get larger, or jump up and down", "The misses shrink slowly", "The training stops after one step, because the best value has been found"]
+      answer: 0
+      why: "Each step jumps past the best value. A rate that is too low gives slow progress instead."
+    - id: learning-7
+      level: recall
+      body: "Why do you keep some examples away from training?"
+      options: ["To save time", "So that the model doesn't learn too much and become slow", "To test the model on something new to it"]
+      answer: 2
+      why: "Only examples it hasn't seen show how it will do in use."
+    - id: learning-8
+      level: recall
+      body: "Someone says: \"The assistant read my message, so now it has learned it.\" What is right?"
+      options: ["It has learned it, but only for people in the same country", "Its numbers didn't change. The message was only in the text it was given", "It learns a message only after it has been repeated often enough"]
+      answer: 1
+      why: "Using a model doesn't train it. A provider may collect chats to train a later model, but that is a separate step."
+    - id: learning-9
+      level: diagnose
+      body: "A model recognises dogs and wolves in photos with 98% on held-back photos. In a zoo it fails. In all the photos, wolves stood in snow and dogs didn't. What did it learn?"
+      options: ["To look for snow", "Nothing, so the 98% must be a mistake in the test", "The difference between the animals, but not well enough"]
+      answer: 0
+      why: "The held-back photos had the same hidden shortcut, so the test didn't show it. A test must look like the real use."
+    - id: learning-10
+      level: diagnose
+      body: "A model that predicts bike rentals was trained on data from June to August. In January its guesses are far too high. What is the most likely reason?"
+      options: ["The learning rate was too low", "It has forgotten the summer", "It has never seen winter days"]
+      answer: 2
+      why: "It learned what is true in summer. Examples have to cover the situations in which the model will be used."
+    - id: learning-11
+      level: design
+      body: "You are building a model that estimates how long a repair takes. What do you compare its result with first?"
+      options: ["With a perfect score of 0", "With always saying the average time", "With the largest model you can find"]
+      answer: 1
+      why: "A simple baseline shows whether the model adds anything at all. If it can't beat the average, it isn't worth using."
+    - id: learning-12
+      level: design
+      body: "You have 2,000 past orders, sorted by date, and want to predict **next month's** orders. Which orders do you hold back for the test?"
+      options: ["The newest ones", "The oldest ones", "A few from each month, so that the model has seen every month"]
+      answer: 0
+      why: "In use the model will predict the future from the past. The test should do the same."
+    - id: learning-13
+      level: design
+      body: "A form has clear rules: the postcode must have five digits. Should you train a model to check it?"
+      options: ["Yes, because a model can also handle postcodes that nobody thought of", "No. A short rule in code is exact and easy to test", "Yes, if you have at least 1,000 postcodes"]
+      answer: 1
+      why: "Machine learning is for rules that are hard to write down. This one fits on one line."
+    - id: learning-14
+      level: design
+      body: "Your test data has been used to choose between 40 versions of a model. The best scores 91%. What should you do before you publish that number?"
+      options: ["Train the best version again on the test data as well", "Nothing. It was chosen fairly, on unseen data", "Test it once on new data that played no part in the choice"]
+      answer: 2
+      why: "With 40 tries, one will fit the test data partly by luck. A fresh set gives an honest number."
+    - id: r-learning-1
+      level: code
+      title: "Is it better than the average?"
+      body: |
+        A bakery has a model that predicts how many loaves it will sell from the temperature. Is it better than simply saying the average every day?
+
+        Write `beats_average(practice, unseen, guess)`. `guess(temperature)` is the model. Work out the average number of loaves on the **practice** days. Then return two numbers for the **unseen** days: the average miss of the model, and the average miss of always saying that average.
+- id: tokens
+  name: How text becomes numbers
+  part: 2-tokens
+  reminder: |
+    A tokenizer cuts text into pieces, and each piece has a number. Common text becomes few tokens and rare text many. The model sees only the numbers, so letters inside a token are hidden. Price, speed and the size of a request are all measured in tokens.
+  items:
+    - id: tokens-1
+      level: recall
+      body: "What does a language model receive when you send it the word \"umbrella\"?"
+      options: ["The eight letters, one after another", "One or more numbers that stand for pieces", "A picture of the word"]
+      answer: 1
+      why: "The tokenizer replaces pieces of text with numbers. The model never sees the letters directly."
+    - id: tokens-2
+      level: recall
+      body: "Why isn't a tokenizer's list made of whole words only?"
+      options: ["Names, new words and mistyped words would have no number", "Whole words are too long for a computer to store", "The model couldn't tell two short words apart, because they would look the same"]
+      answer: 0
+      why: "With smaller pieces for the rest, any text can be written down, including words that nobody has used before."
+    - id: tokens-3
+      level: recall
+      body: "How does a tokenizer usually learn its pieces?"
+      options: ["Language experts write the list by hand", "It takes every word from a dictionary and adds the names of places", "It joins the pairs that occur most often"]
+      answer: 2
+      why: "It starts with small pieces and joins the most common pair again and again."
+    - id: tokens-4
+      level: recall
+      body: "About how many tokens are in an English email of 1,200 characters?"
+      options: ["300", "1,200", "4,800"]
+      answer: 0
+      why: "The rule of thumb for English is about four characters for each token."
+    - id: tokens-5
+      level: recall
+      body: "Token 9000 and token 9001 are next to each other in the list. What does this say about their meaning?"
+      options: ["They mean nearly the same", "Nothing", "The second one is used a little less often than the first in all texts"]
+      answer: 1
+      why: "The numbers are labels. Meaning comes later, from the embeddings that the model learned."
+    - id: tokens-6
+      level: recall
+      body: "The same text has 210 tokens with one model and 260 with another. How can that be?"
+      options: ["One of the two has counted wrongly", "The second model is older", "Each one cuts text with its own list of pieces"]
+      answer: 2
+      why: "Every model family has its own tokenizer. Count with the one that belongs to the model you use."
+    - id: tokens-7
+      level: recall
+      body: "What makes the price of a request go up?"
+      options: ["More tokens sent or written", "A harder question, even if it has the same length", "The time of day"]
+      answer: 0
+      why: "Providers charge for tokens in and tokens out. A hard question costs more only if it leads to more tokens."
+    - id: tokens-8
+      level: recall
+      body: "A tokenizer meets a sign it has no piece for, such as a rare Chinese character. What does a good one do?"
+      options: ["It leaves the sign out", "It writes it down as bytes", "It replaces it with the most similar sign that it does know"]
+      answer: 1
+      why: "There are only 256 different bytes, so every text can be written with them and nothing is lost."
+    - id: tokens-9
+      level: diagnose
+      body: "A chatbot for a warehouse mixes up part numbers such as `B8-0017` and `B8-00017`. Why is that a typical weakness?"
+      options: ["The numbers become small pieces, and a missing zero is easy to overlook", "It has never learned about warehouses", "Part numbers are secret"]
+      answer: 0
+      why: "The model doesn't compare sign by sign. Let code find the part number, and give the model the exact record."
+    - id: tokens-10
+      level: diagnose
+      body: "Two product texts have the same number of characters. The Greek one costs twice as much to process as the English one. What is the likely cause?"
+      options: ["Greek customers pay a higher price for each token", "The model has to translate it into English first, which is charged", "The tokenizer knows fewer Greek pieces"]
+      answer: 2
+      why: "If a language was rare in the text the tokenizer learned from, its words fall apart into more tokens."
+    - id: tokens-11
+      level: design
+      body: "A crossword app needs all words with seven letters that end in *k*. Who should find them?"
+      options: ["A language model with a careful instruction", "Ordinary code with a word list", "A language model, asked several times, with the most common answer taken"]
+      answer: 1
+      why: "Counting and comparing letters is exact work on something the model can't see directly. Code does it perfectly."
+    - id: tokens-12
+      level: design
+      body: "You must keep requests under 4,000 tokens. Which check belongs in the program?"
+      options: ["Count with the tokenizer or counting tool of the model", "Limit the text to 4,000 words", "Limit the text to 16,000 characters"]
+      answer: 0
+      why: "Rules of thumb are off for tables, codes and other languages. For a hard limit, count exactly."
+    - id: tokens-13
+      level: design
+      body: "You send a large table to a model with every request. The column names are long, and most columns aren't needed. What helps most?"
+      options: ["Writing the table in capital letters", "Asking it to skip the others", "Removing the columns that aren't needed"]
+      answer: 2
+      why: "You pay for everything that is sent, whether the model uses it or not."
+    - id: tokens-14
+      level: design
+      body: "A plan says: \"Our users write 500 characters, so each request costs 125 tokens.\" What is missing?"
+      options: ["The number of users", "Everything else that is sent, and the reply", "Nothing, because 500 ÷ 4 is 125 and users pay for what they write"]
+      answer: 1
+      why: "Instructions, earlier messages and documents are sent too, and the reply is paid for as well. The user's text is often the smallest part."
+    - id: r-tokens-1
+      level: code
+      title: "Split a long report"
+      body: |
+        A company wants to send a long report to a model in parts, because it doesn't fit in one request.
+
+        Write `split_report(text, limit, count)`. It returns a list of parts of at most `limit` tokens each. `count(text)` gives the number of tokens. Never cut a word, lose a word or change the order. Put as many words as fit in each part. A single word that is over the limit gets a part of its own.
+- id: prediction
+  name: How a model writes
+  part: 3-next-word
+  reminder: |
+    A language model gives every possible next token a share and picks one, again and again. More context makes the guess fit better. Likely isn't the same as true, and nothing inside the model checks facts. The confident tone is part of the likely text.
+  items:
+    - id: prediction-1
+      level: recall
+      body: "What does a language model calculate at each step while it writes?"
+      options: ["A plan for the whole text, which it then fills in", "A share for every possible next token", "Whether the last sentence was true"]
+      answer: 1
+      why: "It writes one token at a time, each chosen from those shares."
+    - id: prediction-2
+      level: recall
+      body: "In a model's text, \"heavy\" was followed by \"rain\" 8 times and by \"traffic\" 2 times. What share does \"rain\" have?"
+      options: ["0.8", "8", "0.25, because there are four times as many"]
+      answer: 0
+      why: "8 of the 10 words after \"heavy\" were \"rain\": 8 ÷ 10 = 0.8."
+    - id: prediction-3
+      level: recall
+      body: "What is a hallucination of a language model?"
+      options: ["A crash in the middle of an answer", "An answer in the wrong language", "A false statement, presented as if it were true"]
+      answer: 2
+      why: "The text is well written and sounds sure, but it isn't true."
+    - id: prediction-4
+      level: recall
+      body: "Why does a model that looks further back usually write better?"
+      options: ["The words before narrow down what fits next", "It needs less time for each word", "It can correct the mistakes in what it has already written"]
+      answer: 0
+      why: "After \"the capital of\" many countries fit. After \"Rome is the capital of\", one does."
+    - id: prediction-5
+      level: recall
+      body: "How can a model learn from ordinary text, without anyone writing down the right answers?"
+      options: ["It asks its users whether each sentence was good", "The next word in the text is the right answer", "It compares two texts and keeps the one that is longer and better written"]
+      answer: 1
+      why: "Hide the next word, let the model guess, and compare. Every text brings its own answers."
+    - id: prediction-6
+      level: recall
+      body: "Where is invention **most** likely?"
+      options: ["In questions about well-known facts", "In questions about grammar", "In questions about a small, rarely mentioned subject"]
+      answer: 2
+      why: "Where there were few examples, there is little to go on, and the model still produces likely text."
+    - id: prediction-7
+      level: recall
+      body: "What ends a model's answer?"
+      options: ["A special stop token, or the longest length allowed", "The end of the user's question", "The model runs out of words that fit the subject"]
+      answer: 0
+      why: "A stop token is chosen like any other token. The limit is a safety net."
+    - id: prediction-8
+      level: recall
+      body: "A model writes a sentence that is in none of the texts it learned from. How is that possible?"
+      options: ["It isn't. It must have been in one of them", "It combines pieces that it learned in different places", "A person at the provider wrote it, and it was stored for such questions"]
+      answer: 1
+      why: "It chooses one piece after another. The result can be new, and new can also mean wrong."
+    - id: prediction-9
+      level: diagnose
+      body: "A law firm's assistant cites a court case with a number and a date. Nobody can find the case. What happened?"
+      options: ["The case is so new that it isn't in the archive yet", "It wrote what a citation typically looks like", "It mixed up two languages, because legal texts are often translated"]
+      answer: 1
+      why: "A number and a date are part of a likely citation. Citations have to be looked up in a real source."
+    - id: prediction-10
+      level: diagnose
+      body: "A phone keyboard that learned from one person's messages suggests \"Grandma\" after \"Dear\" for a business letter. What is the cause?"
+      options: ["It learned from texts of a different kind", "It looks too far back", "It was trained for too long"]
+      answer: 0
+      why: "It predicts what is likely in the text it learned from. That text had few business letters."
+    - id: prediction-11
+      level: design
+      body: "You are building an assistant for a city's bus times. How do you prevent invented times?"
+      options: ["Choose a larger model, because it has read more timetables", "Tell it to be careful", "Put the current timetable into the request"]
+      answer: 2
+      why: "A larger model has no current timetable either. The facts have to be in the text it works with."
+    - id: prediction-12
+      level: design
+      body: "An assistant writes summaries of long reports. How would you check for invented facts?"
+      options: ["Compare every number and name in the summary with the report", "Ask the assistant whether its summary is right", "Check that the summary is well written and free of contradictions"]
+      answer: 0
+      why: "Good style proves nothing. The report is there, so compare with it. Code can do part of that."
+    - id: prediction-13
+      level: design
+      body: "Your keyboard suggests the next word. A user is offended by a suggestion. What is the best **first** step?"
+      options: ["Train the whole model again without this word", "Filter suggestions through a list before they are shown", "Explain to the user that the model only counts words"]
+      answer: 1
+      why: "A check outside the model works at once and every time. Better training data can follow."
+    - id: prediction-14
+      level: design
+      body: "For which task is \"likely text\" already good enough, without a source of facts?"
+      options: ["The dosage of a medicine for a child", "Today's opening hours of a museum in another town", "Three ideas for a birthday card"]
+      answer: 2
+      why: "Nobody is harmed by an unusual idea. The other two need the right answer from a trusted source."
+    - id: r-prediction-1
+      level: code
+      title: "Which page comes next?"
+      body: |
+        A website wants to load the next page before the visitor clicks. Predicting the next page works like predicting the next word.
+
+        Write `next_page(visits)`. Each visit is a list of pages in order. Return a dictionary: for each page, the page that most often came right after it. For a tie, take the first in the alphabet. Leave out pages that were always the last. The end of one visit says nothing about the start of the next.
+- id: sampling
+  name: Why answers differ
+  part: 4-choosing
+  reminder: |
+    The next token is drawn by chance from the shares. A low temperature favours the likely words, and a high one makes the shares more equal. A low temperature makes answers more alike, not more true. Because answers vary, judge a feature by many tries.
+  items:
+    - id: sampling-1
+      level: recall
+      body: "What does temperature change?"
+      options: ["How much the model knows", "How the shares of the next words are spread", "How fast the model writes"]
+      answer: 1
+      why: "It makes the differences between the shares larger or smaller. The model's knowledge stays the same."
+    - id: sampling-2
+      level: recall
+      body: "At a very high temperature, three words have scores of 5, 3 and 1. What happens to their shares?"
+      options: ["They come close to a third each", "The first gets almost everything", "They all become smaller, so that they no longer add up to 1"]
+      answer: 0
+      why: "Dividing by a large number brings the scores close together. The shares still add up to 1."
+    - id: sampling-3
+      level: recall
+      body: "What does softmax do?"
+      options: ["It removes words that are too rare", "It rounds the scores to whole numbers so that they can be compared", "It turns scores into shares that add up to 1"]
+      answer: 2
+      why: "Scores can be any number. After softmax they are positive and add up to 1."
+    - id: sampling-4
+      level: recall
+      body: "The shares are \"red\" 0.5, \"blue\" 0.3 and \"green\" 0.2, in this order. The random number is 0.7. Which word is picked?"
+      options: ["\"red\"", "\"blue\"", "\"green\", because 0.7 is more than 0.5 and also more than 0.3"]
+      answer: 1
+      why: "The totals are 0.5, 0.8 and 1. The first one above 0.7 is 0.8, at \"blue\"."
+    - id: sampling-5
+      level: recall
+      body: "At temperature 0, a model names the wrong author of a book. You ask ten more times. What do you expect?"
+      options: ["Ten different authors", "The right author at least a few times, because each try is new", "Mostly the same wrong author"]
+      answer: 2
+      why: "It takes the most likely answer each time. If that is wrong, it stays wrong."
+    - id: sampling-6
+      level: recall
+      body: "With top-p set to 0.9, which words can still be picked?"
+      options: ["The most likely ones that together reach 0.9", "Nine out of ten words, chosen at random", "Every word with a share of more than 0.9"]
+      answer: 0
+      why: "It keeps the best words until their shares add up to at least 0.9 and drops the rest."
+    - id: sampling-7
+      level: recall
+      body: "Your team wants exactly the same answer from a real model every time. What is right about temperature 0?"
+      options: ["It guarantees this", "It comes close, but small differences can still occur", "It has no effect on this, because the words are always drawn by chance"]
+      answer: 1
+      why: "Providers say that even then the results aren't always identical. Don't build a test on an exact sentence."
+    - id: sampling-8
+      level: recall
+      body: "Two people ask the same model the same question at the same time and get different answers. What is the usual reason?"
+      options: ["One of them has a better account", "The model learned from the first question before it answered the second", "The words were drawn by chance"]
+      answer: 2
+      why: "Each answer is a new series of draws from the same shares."
+    - id: sampling-9
+      level: diagnose
+      body: "A program sorts reviews into \"good\" and \"bad\". Run twice, it puts 6% of the reviews into the other group. What do you look at first?"
+      options: ["The temperature setting", "The length of the reviews", "The order of the reviews in the file, since later ones are treated differently"]
+      answer: 0
+      why: "For a task with one right answer, use a low temperature if the model allows it. Reviews that still change are probably unclear ones."
+    - id: sampling-10
+      level: diagnose
+      body: "A story generator writes well at first. After two pages it drifts into odd words. The temperature is 1.8. What is the likely cause?"
+      options: ["Two pages are too long for any model", "Unlikely words are chosen, and each one leads further away", "The model has run out of good words"]
+      answer: 1
+      why: "Every odd word becomes part of the text that the next word is based on. Lower the temperature or cut off the unlikely tail."
+    - id: sampling-11
+      level: design
+      body: "You are testing an assistant that books meeting rooms. How many times do you run each test question?"
+      options: ["Once, because the code is the same each time", "Once at temperature 0, which shows its normal behaviour", "Several times, and record how often it is right"]
+      answer: 2
+      why: "Answers vary. One success could be luck, and one failure could be bad luck."
+    - id: sampling-12
+      level: design
+      body: "Which feature benefits **most** from a higher temperature?"
+      options: ["Ideas for the name of a ship", "Reading the amount from a receipt", "Translating the safety notes of a machine"]
+      answer: 0
+      why: "Variety helps where many answers are good. The other two have one right answer."
+    - id: sampling-13
+      level: design
+      body: "A test compares the assistant's reply with an exact sentence, and it fails now and then. What is a better test?"
+      options: ["Run it again until it passes", "Check that the reply holds the right facts", "Allow more time for each reply"]
+      answer: 1
+      why: "The wording may vary, and the facts may not. Test what matters to the user."
+    - id: sampling-14
+      level: design
+      body: "You ask a model the same sum five times and get 48, 48, 52, 48, 47. How could an app make good use of this?"
+      options: ["Take the average, 48.6", "Take the last answer, because the model had the most practice by then", "Take 48, and mark it as uncertain"]
+      answer: 2
+      why: "The most common answer is a better guess than any single one, and disagreement is a warning. For a sum, letting code do it is better still."
+    - id: r-sampling-1
+      level: code
+      title: "Do the answers agree?"
+      body: |
+        A quiz team asks a model each question several times. If the answers agree, they trust the result more.
+
+        Write `agree(answers)`. It returns the most common answer and its share of all answers: `("42", 0.75)`. Capitals and spaces at the ends don't matter, and the answer is returned in small letters. If two answers are equally common at the top, return `None` with their share. With no answers at all, return `(None, 0)`.
+- id: meaning
+  name: How meaning becomes numbers
+  part: 5-meaning
+  reminder: |
+    An embedding is a list of numbers for a meaning, and similar meanings point in similar directions. Compare directions, not lengths. A search by meaning always finds something, so set a minimum. Attention mixes a word's numbers with those of the words that matter to it.
+  items:
+    - id: meaning-1
+      level: recall
+      body: "What is an embedding?"
+      options: ["A short summary of a text", "A list of numbers that stands for a meaning", "The place of a word in the dictionary"]
+      answer: 1
+      why: "Texts with similar meanings get similar lists, so a program can compare them."
+    - id: meaning-2
+      level: recall
+      body: "Two embeddings have a cosine similarity of 0.97. What does that suggest?"
+      options: ["The texts mean something similar", "97% of their words are the same", "One of the texts was copied from the other, with a few changes"]
+      answer: 0
+      why: "It compares directions of meaning. The two texts may not share a single word."
+    - id: meaning-3
+      level: recall
+      body: "Where do the numbers in a real embedding come from?"
+      options: ["Language experts gave each word its values", "They are worked out from the letters of the word and their order", "The model learned them from a lot of text"]
+      answer: 2
+      why: "Like all of a model's numbers, they are adjusted in training."
+    - id: meaning-4
+      level: recall
+      body: "What is the dot product of [2, 1] and [3, 4]?"
+      options: ["10", "24, because all four numbers are multiplied", "[6, 4]"]
+      answer: 0
+      why: "2 × 3 + 1 × 4 = 10. It is a single number."
+    - id: meaning-5
+      level: recall
+      body: "Why does cosine similarity divide by the lengths of the two lists?"
+      options: ["To make the result a whole number", "So that large numbers alone don't make a match", "So that lists with a different number of values can be compared"]
+      answer: 1
+      why: "Only the direction should count. Without this step, long texts can win every comparison."
+    - id: meaning-6
+      level: recall
+      body: "What does attention do for a word in a sentence?"
+      options: ["It decides whether the word is spelled correctly", "It moves the word to the front if it is important", "It mixes in information from other words"]
+      answer: 2
+      why: "The word's numbers change with its surroundings."
+    - id: meaning-7
+      level: recall
+      body: "In attention, what do the weights of one word always add up to?"
+      options: ["1", "The number of words in the sentence", "It depends on how many of the words are important"]
+      answer: 0
+      why: "They come from softmax, so they are shares."
+    - id: meaning-8
+      level: recall
+      body: "What is a transformer?"
+      options: ["A program that turns text into speech", "A model design built from many layers of attention", "The part of a computer in which large models are stored"]
+      answer: 1
+      why: "Nearly all large language models of today use this design."
+    - id: meaning-9
+      level: diagnose
+      body: "A library's search by meaning gives the same very long catalogue page as the first result for every question. What was probably forgotten?"
+      options: ["To divide by the lengths", "To add more pages", "To turn the questions into small letters before comparing them"]
+      answer: 0
+      why: "With the dot product alone, a list with large numbers beats all the others."
+    - id: meaning-10
+      level: diagnose
+      body: "A travel site's search by meaning finds \"cheap flights to Rome\" for the question \"Which flights to Rome are **not** cheap?\" Why?"
+      options: ["The word \"not\" isn't in the tokenizer's list", "The pages about expensive flights are too short to be found by a search", "Both are about cheap flights to Rome, so they are close"]
+      answer: 2
+      why: "Embeddings are good at the subject and often weak at \"not\". Use a price filter for such a condition."
+    - id: meaning-11
+      level: design
+      body: "Customers search a shop for exact article numbers such as `K-2281`. Which search do you use for them?"
+      options: ["A search by meaning, because it finds everything", "An ordinary search for the exact text", "A search by meaning with a very high minimum, so that only the best match counts"]
+      answer: 1
+      why: "An article number has no meaning that could be similar to another. Many shops use both kinds of search."
+    - id: meaning-12
+      level: design
+      body: "You turn 5,000 help pages into embeddings. One page is rewritten. What has to happen?"
+      options: ["The model has to be trained again", "Nothing, because the page has kept its title and its place", "This page needs a new embedding"]
+      answer: 2
+      why: "The stored numbers still describe the old text. Only the changed page has to be done again."
+    - id: meaning-13
+      level: design
+      body: "How do you choose the minimum similarity below which a search says \"nothing found\"?"
+      options: ["Try real questions with known answers, and look at the values", "Use 0.5, because it is in the middle between 0 and 1", "Use the highest value that you have seen"]
+      answer: 0
+      why: "The values differ from model to model. Real questions, with and without a matching page, show where the line should be."
+    - id: meaning-14
+      level: design
+      body: "A help desk wants to see which complaints are about the same problem. What is a good first step?"
+      options: ["Sort them by length", "Compare embeddings of the complaints and group the close ones", "Search for complaints with the same first sentence"]
+      answer: 1
+      why: "People describe the same problem in different words. Their embeddings are close."
+    - id: r-meaning-1
+      level: code
+      title: "The same story twice"
+      body: |
+        A news site receives articles from many agencies. Two agencies often report the same story in different words.
+
+        Write `duplicates(articles, minimum)`. `articles` is a dictionary of titles with their embeddings. Return a list of pairs `(title, title)` whose cosine similarity is at least `minimum`, each pair once, in the order of the dictionary. An article with only zeros is similar to nothing.
+- id: context
+  name: How a chat remembers
+  part: 6-assistant
+  reminder: |
+    A model has no memory between requests. The app sends the whole conversation again each time. Everything has to fit in the context window: instructions, chat, documents and the reply. What is left out doesn't exist for the model, so always keep the instructions and important facts.
+  items:
+    - id: context-1
+      level: recall
+      body: "What is a context window?"
+      options: ["The time in which a model must answer", "The amount of text a model can handle at once", "The part of the screen that shows the chat"]
+      answer: 1
+      why: "It is measured in tokens and holds everything that is sent, plus the reply."
+    - id: context-2
+      level: recall
+      body: "How does a chat assistant know what you wrote five minutes ago?"
+      options: ["The app sends it again", "The model keeps it in its numbers", "The model saves each conversation for as long as the window is open"]
+      answer: 0
+      why: "The model starts from nothing each time. The script of the chat is its memory."
+    - id: context-3
+      level: recall
+      body: "What is a base model?"
+      options: ["The smallest version of a model", "A model that is kept as a copy in case the new one fails", "A model that has only learned to continue text"]
+      answer: 2
+      why: "Instruction training and training with feedback turn it into an assistant."
+    - id: context-4
+      level: recall
+      body: "What does instruction training add?"
+      options: ["Examples of requests with good answers", "A list of forbidden words", "A connection to the internet, so that the model can look things up"]
+      answer: 0
+      why: "It makes a helpful answer the likely continuation of a question."
+    - id: context-5
+      level: recall
+      body: "Which of these takes up room in the context window?"
+      options: ["Only what the user types", "Instructions, chat, documents and the reply", "Everything except the instructions, which are stored in the model itself"]
+      answer: 1
+      why: "All of it is text that the model works with at once."
+    - id: context-6
+      level: recall
+      body: "In a chat, what does the role `system` mark?"
+      options: ["Messages about technical errors", "The operating system that the user's computer runs on", "Instructions from the app"]
+      answer: 2
+      why: "The roles tell the model who is speaking: the app, the user or the assistant itself."
+    - id: context-7
+      level: recall
+      body: "Why does a long conversation cost more for each new message?"
+      options: ["Everything so far is sent again", "The model gets tired and needs more steps", "Providers raise the price of a token after a certain number of messages"]
+      answer: 0
+      why: "The input grows with each turn. Caching can lower the price of the repeated part."
+    - id: context-8
+      level: recall
+      body: "A model's training ended last year. Someone puts today's news into the request. Can it talk about it?"
+      options: ["No, because it only knows what it learned in training", "Yes, because it can work with the text it is given", "Only after its numbers have been updated overnight"]
+      answer: 1
+      why: "What is in the request is available to it, however new it is."
+    - id: context-9
+      level: diagnose
+      body: "A language tutor should always correct mistakes. In the first lesson it does. After an hour it stops. What do you check?"
+      options: ["Whether the student still makes mistakes", "Whether the model was replaced", "Whether the instructions are still being sent"]
+      answer: 2
+      why: "The oldest text is often the first to be cut. Look at the request that is really sent after an hour."
+    - id: context-10
+      level: diagnose
+      body: "An assistant is asked to write a long report. It stops in the middle of a sentence. The chat before it was very long. What is the likely cause?"
+      options: ["Too little room was left for the reply", "The model decided that the report was long enough", "The temperature was too low to find more words"]
+      answer: 0
+      why: "The reply shares the window with everything that was sent. There can also be a separate limit for the reply, so check both."
+    - id: context-11
+      level: design
+      body: "A fitness app's assistant must never forget that a user has a knee injury. Where does that belong?"
+      options: ["In the first message of the chat", "In the user's profile, and from there in every request", "In a longer context window"]
+      answer: 1
+      why: "A fact that must not get lost shouldn't depend on the length of a chat."
+    - id: context-12
+      level: design
+      body: "A chat is getting too long. What is the risk of replacing the older part with a summary?"
+      options: ["It makes the chat longer", "The model can't read a summary, because it isn't in the form of a chat", "A detail may be lost or changed"]
+      answer: 2
+      why: "A summary saves tokens, but it is written by a model and can leave out what turns out to matter."
+    - id: context-13
+      level: design
+      body: "A user asks about one paragraph of a contract with 300 pages. The window is large enough for all of it. What is usually better?"
+      options: ["Send the pages that fit the question", "Send all of the 300 pages", "Send only the title"]
+      answer: 0
+      why: "It is cheaper and faster, and the important part doesn't drown. Send more when the question needs it."
+    - id: context-14
+      level: design
+      body: "You are testing a new chat app. Which test is most often forgotten?"
+      options: ["A chat with one short question", "A very long chat", "A chat that begins with a greeting, before the first question"]
+      answer: 1
+      why: "Forgotten instructions and missing room only show up when the window is nearly full."
+    - id: r-context-1
+      level: code
+      title: "Notes for a doctor"
+      body: |
+        An assistant helps a doctor with a patient's notes. There are more notes than fit in the request, and some of them, such as an allergy, must never be left out.
+
+        Write `fit_notes(notes, limit, count)`. Each note is `{"text": ..., "always": True or False}`, oldest first. Notes with `always` are included, even if they are over the limit. After that, add the newest of the others while they fit, and stop at the first that doesn't. Return the texts in their original order.

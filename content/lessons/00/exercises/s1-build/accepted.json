@@ -1,0 +1,12 @@
+[
+ {
+  "name": "+=",
+  "find": "w = w + rate * nudge",
+  "replace": "w += nudge * rate"
+ },
+ {
+  "name": "written the other way round",
+  "find": "abs(minutes - guess(w, km))",
+  "replace": "abs(guess(w, km) - minutes)"
+ }
+]

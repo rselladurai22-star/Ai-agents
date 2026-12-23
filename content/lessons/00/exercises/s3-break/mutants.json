@@ -1,0 +1,17 @@
+[
+ {
+  "name": "shortest first",
+  "find": "range(len(start), 0, -1)",
+  "replace": "range(1, len(start) + 1)"
+ },
+ {
+  "name": "the whole start or nothing",
+  "find": "range(len(start), 0, -1)",
+  "replace": "[len(start)] if start else []"
+ },
+ {
+  "name": "two words at most",
+  "find": "range(len(start), 0, -1)",
+  "replace": "range(min(2, len(start)), 0, -1)"
+ }
+]

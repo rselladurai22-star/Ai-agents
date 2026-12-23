@@ -178,7 +178,7 @@ for path in sorted(root.glob("lessons/*/extra.yaml")):
 
 for path in sorted(root.glob("lessons/*/evaluation.yaml")):
     skills, evaluation = [k["id"] for k in read_yaml(path.parent / "reviews.yaml")], read_yaml(path)
-    if sorted(evaluation["practise"]) != ["build", "debug", "explain", "privacy"] or not set(evaluation["practise"].values()) <= set(skills):
+    if sorted(evaluation["practise"]) != ["build", "debug", "explain", *(["privacy"] if "privacy" in evaluation["practise"] else [])] or not set(evaluation["practise"].values()) <= set(skills):
         bad(path.parent.name, "the evaluation must name a skill to practise for each part and for privacy")
     for version in evaluation["versions"]:
         if not all(q.get("topic") and q.get("skill") in skills for q in version["quiz"]):

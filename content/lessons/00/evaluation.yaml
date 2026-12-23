@@ -1,0 +1,122 @@
+minutes: 60
+# The skill to go back to after a weak part. This lesson has no private data to protect, so there is no privacy test.
+practise: { build: prediction, debug: sampling, explain: context }
+versions:
+  - id: A
+    build:
+      id: eval-a-build
+      title: A model that invents names
+      body: |
+        A game needs new names for its characters. Build a small model that learns from a list of names, **letter by letter**, and makes up new ones.
+
+        - `train(names)` counts which letter follows which. Use small letters. Every name begins after `START` and is followed by `END`, so the model also learns how names begin and end. Nothing is counted from one name into the next.
+        - `chances(counts, letter)` returns the shares of what follows a letter, and `{}` for a letter it never saw.
+        - `make_name(counts, choose, limit)` begins at `START` and asks `choose(shares)` for each next letter. It stops at `END`, which isn't part of the name, or after `limit` letters. The name gets a capital first letter.
+    debug:
+      id: eval-a-debug
+      title: The careful setting that isn't
+      body: |
+        > We set the temperature to 0.2 so that our quiz app gives the most likely answer. It gives strange ones. At 2 it seems very careful.
+
+        ```text
+        0.2  Paris 0.45   Lyon 0.30   Rome 0.25
+        2    Paris 0.98   Lyon 0.02   Rome 0.00
+        ```
+
+        Find the cause and fix it, for every temperature above 0.
+    cause:
+      body: "Which statement best describes the cause in the quiz app?"
+      options: ["The scores of the answers are too close together", "The shares don't add up to 1, so the wrong answers get too much", "The scores are multiplied by the temperature and not divided by it", "The random numbers aren't random enough"]
+      answer: 2
+    explain:
+      - body: "Your name model makes up \"Minara\", which isn't in the list. Explain how a model can write something that it has never read."
+        model: "The model doesn't store whole names. It learns how often each letter follows another. When it writes, it picks one letter after another from those shares, so it can join pieces from different names in a new order. Each step is likely, but the whole is new."
+        rubric: ["It learned what follows what, not whole names", "It writes one piece at a time", "Pieces from different examples are combined"]
+      - body: "The game's makers now want to use a large language model, with a chat in which players design a character together with it. After two hours of chat it forgets the character's age. Explain why, and how the app can prevent it."
+        model: "The model has no memory. The app sends the whole chat with each request, and after two hours it no longer fits in the context window, so the oldest messages are left out. The app should save important facts such as the age outside the chat and put them into every request."
+        rubric: ["The model only knows what is sent in the request", "The old messages no longer fit in the window", "Keeps the fact outside the chat, or always sends it"]
+    quiz:
+      - skill: learning
+        topic: "Testing on examples a model hasn't seen"
+        body: "A model that estimates repair times is tested on the same 300 repairs that it learned from. The result is excellent. What does that prove?"
+        options: ["That it will do well on the next repair", "Nothing yet about new repairs", "That 300 examples are enough for this task, because the score is high"]
+        answer: 1
+      - skill: tokens
+        topic: "How text length and tokens are related"
+        body: "Why can 100 characters of Python code cost more than 100 characters of a letter?"
+        options: ["Code has many signs and unusual names, which become more pieces", "Code is harder to understand", "Providers have a higher price for each token of code"]
+        answer: 0
+      - skill: sampling
+        topic: "What a low temperature does"
+        body: "A form reader must pull the total from an invoice. Which setting fits, and why?"
+        options: ["A high one, so that it tries several totals and can choose the best", "A low one, because it makes the total correct", "A low one, because one answer is wanted"]
+        answer: 2
+      - skill: meaning
+        topic: "What embeddings make possible"
+        body: "A recipe site wants \"quick supper\" to find \"15-minute dinner\". What should it compare?"
+        options: ["The letters of both texts", "Embeddings of the two texts", "The number of words that both texts have in common"]
+        answer: 1
+      - skill: context
+        topic: "Leaving room for the reply"
+        body: "A window holds 10,000 tokens. You want replies of up to 1,500. How large may everything that you send be?"
+        options: ["10,000 tokens", "11,500 tokens, because a reply is counted separately", "8,500 tokens"]
+        answer: 2
+  - id: B
+    build:
+      id: eval-b-build
+      title: A model that makes playlists
+      body: |
+        A radio station wants playlists that feel natural. Build a small model that learns from old playlists **which song follows which**, and makes new ones.
+
+        - `train(playlists)` counts which song follows which. Every playlist begins after `START` and is followed by `END`, so the model also learns how playlists begin and end. Nothing is counted from one playlist into the next.
+        - `chances(counts, song)` returns the shares of what follows a song, and `{}` for a song it never saw.
+        - `make_playlist(counts, choose, limit)` begins at `START` and asks `choose(shares)` for each next song. It stops at `END`, which isn't part of the playlist, or after `limit` songs. It returns a list.
+    debug:
+      id: eval-b-debug
+      title: Coffee for everyone
+      body: |
+        > Our machine suggests a drink. We keep only the two most likely ones. Tea should come up twice as often as coffee. But most people are offered coffee!
+
+        ```text
+        kept      tea 0.4   coffee 0.2
+        in 100    tea 40    coffee 60
+        ```
+
+        Find the cause and fix it.
+    cause:
+      body: "Which statement best describes the cause in the drinks machine?"
+      options: ["The two drinks were sorted in the wrong order", "What was kept adds up to only 0.6, and the last word gets the rest", "Coffee had the higher share in the original list", "The random numbers are never larger than 0.6"]
+      answer: 1
+    explain:
+      - body: "Your playlist model makes a list that no presenter ever played. Explain how a model can produce something that it has never seen."
+        model: "The model doesn't store whole playlists. It learns how often each song follows another. When it makes a list, it picks one song after another from those shares, so it can join parts of different playlists in a new order. Each step is likely, but the whole is new."
+        rubric: ["It learned what follows what, not whole playlists", "It produces one item at a time", "Parts of different examples are combined"]
+      - body: "The station adds a chat in which listeners ask a large language model about the programme. It confidently names a guest for tonight who isn't coming. Explain why, and how the app can prevent it."
+        model: "The model writes likely text. It has no access to tonight's programme, because that is newer than its training and wasn't in the request, and nothing checks what it says. The app should put the real programme into each request, and say that it doesn't know when the guest isn't in there."
+        rubric: ["The model writes what is likely, not what is checked", "The programme wasn't in the training text or the request", "Supplies the real programme with the request"]
+    quiz:
+      - skill: learning
+        topic: "Testing on examples a model hasn't seen"
+        body: "You compare two models that estimate delivery times. Which score decides?"
+        options: ["The score on trips that neither has seen", "The score on the trips they learned from", "The average of the two scores, because that uses all the data you have"]
+        answer: 0
+      - skill: tokens
+        topic: "What a model sees of a word"
+        body: "Why is \"write this word backwards\" a hard task for a language model?"
+        options: ["The task is rare in books", "It gets the word in pieces, not letter by letter", "It can only write forwards, so it can't produce letters in another order"]
+        answer: 1
+      - skill: sampling
+        topic: "Testing something that varies"
+        body: "An assistant answers a test question correctly. How do you find out how reliable it is on this question?"
+        options: ["Ask it whether it is sure", "Set the temperature to 0, and ask once more to confirm it", "Ask many times and count"]
+        answer: 2
+      - skill: meaning
+        topic: "What attention does"
+        body: "What does attention change about the word \"spring\" in \"the metal spring broke\"?"
+        options: ["Its numbers take in some of the numbers of \"metal\"", "Its spelling", "Its place in the sentence, so that it comes before \"metal\""]
+        answer: 0
+      - skill: context
+        topic: "Where a chat's memory is kept"
+        body: "You close a chat and start a new one. The assistant doesn't know your name any more. Why?"
+        options: ["Its training was too short to learn a name", "It forgets names on purpose, to protect the privacy of its users", "The new chat's text doesn't hold it"]
+        answer: 2

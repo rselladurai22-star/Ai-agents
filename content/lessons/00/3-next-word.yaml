@@ -1,0 +1,184 @@
+title: Predicting the next word
+label: Section 3
+skill: prediction
+minutes: 55
+summary: Build a model that writes sentences, and see how it can state something false without a hint of doubt.
+steps:
+  - kind: predict
+    id: s3-p
+    phase: Start with a guess
+    title: Finish the sentence
+    body: |
+      Read this and notice what your mind adds:
+
+      > "Once upon a …"
+
+      Now imagine a program that has read millions of stories and does only one thing: it says which word is likely to come next. You use it again and again, and each time you add its word to the text.
+
+      What could such a program do?
+    options:
+      - "Write whole texts, one word after another."
+      - "Only finish well-known phrases, because it can do no more than repeat what it has read."
+      - "Nothing useful."
+    answer: 0
+    why: |
+      Predicting one word and repeating it is enough to write whole texts. This is what a large language model does when it answers you, with tokens in place of words. And it isn't limited to repeating: it can combine what it has learned into sentences that nobody has written before. Some of them are false, as you will see.
+  - kind: read
+    phase: The idea
+    title: The keyboard on your phone
+    body: |
+      ### An everyday example
+
+      Above the keyboard on your phone there are often three suggested words. Type "See you" and it offers "tomorrow", "soon" and "later". It doesn't know your plans. It knows what **often comes next**.
+
+      ### The same thing with counting
+
+      We can build that. Read a text and count, for every word, what came right after it. Then turn the counts into **shares**:
+
+      > share = how often this word came next ÷ how often anything came next
+
+      A share is a number from 0 to 1. A share of 0.25 means 25%, or one time in four. The shares of all the possible next words add up to 1.
+
+      In our small texts a full stop counts as a word of its own, so that the model can also learn where sentences end.
+  - kind: try
+    phase: See it
+    title: Write with a tiny model
+    body: |
+      1. Always choose the first suggestion. What happens after a while?
+      2. Start again, and build "the dog ate the fish". Is that sentence in the text it learned from?
+      3. After "the", look at the shares. Where do they come from?
+    demo: next-word
+  - kind: read
+    phase: By hand
+    title: From counts to shares
+    body: |
+      The model read this text:
+
+      ```text
+      the cat sat on the mat . the cat ate the fish .
+      the dog sat on the rug . the dog ate the bone .
+      ```
+
+      The word "the" occurs 8 times. This is what came after it:
+
+      | Next word | Count | Share |
+      |---|---|---|
+      | cat | 2 | 2 ÷ 8 = 0.25 |
+      | dog | 2 | 2 ÷ 8 = 0.25 |
+      | mat, fish, rug, bone | 1 each | 1 ÷ 8 = 0.125 each |
+
+      Add them up: 0.25 + 0.25 + 4 × 0.125 = **1**.
+
+      After "sat" there is only one possibility, "on", with a share of 1. The model is completely sure there. It is sure because it has seen nothing else, not because it knows anything about cats.
+
+      This model is called a **bigram model**: it looks at pairs of words.
+  - kind: code
+    phase: Build it
+    id: s3-build
+    title: Your first language model
+    support: [tiny_text]
+    body: |
+      Write three functions:
+
+      - `train(text)` counts, for every word, the words that come right after it. It returns a dictionary of dictionaries.
+      - `chances(counts, word)` turns the counts after one word into shares.
+      - `most_likely(counts, word)` returns the word with the largest share.
+
+      Think about a word that was never seen: `chances` returns `{}` and `most_likely` returns `None`.
+    hints:
+      - "`zip(words, words[1:])` gives every word with the one after it."
+      - "`after = counts.setdefault(word, {})` gives the inner dictionary and creates it if needed. Then `after[following] = after.get(following, 0) + 1`."
+      - "`max(shares, key=shares.get)` gives the word with the largest share. Check first that `shares` isn't empty."
+  - kind: code
+    phase: Break it
+    id: s3-break
+    dimension: debugging
+    title: Rome is the capital of France
+    support: [tiny_text]
+    body: |
+      This model read a few true sentences about capitals. Run it: it says that Rome is the capital of France. No sentence in its text says that.
+
+      The model looks at **one word back**. After "of" it saw "france" most often. It has already forgotten "rome".
+
+      Change `guess` so that it uses more of what came before:
+
+      1. Look for the whole start in the text. If it occurs, use what followed it.
+      2. If not, leave out the first word and try again, and so on, down to one word.
+      3. If nothing was ever seen, return `None`.
+
+      Then look at **Madrid**, which isn't in the text at all. Your better model will still answer. Is its answer true?
+    hints:
+      - "Loop from long to short: `for size in range(len(start), 0, -1):`, where `start = so_far.split()`."
+      - "The last `size` words are `start[-size:]`. Compare them with `words[i:i + size]`. The next word is `words[i + size]`."
+      - "Return as soon as `found` has something in it. After the loop, `return None`."
+  - kind: read
+    phase: Why it matters
+    title: Fluent, confident and false
+    body: |
+      You have just built, in a few lines, the most famous problem of language models. "Madrid is the capital of france" is a well-formed sentence. The model gave it no warning sign. For the model, nothing went wrong: it was asked for a likely next word and it delivered one.
+
+      When a model states something false as if it were true, people call it a **hallucination**. Two things are worth remembering:
+
+      - **The model isn't lying.** It has no separate place where it checks whether something is true. Likely and true are often the same, and sometimes they aren't.
+      - **It happens most where there were few examples.** Paris is mentioned everywhere, so likely and true agree. A small village, a rare library in a programming language or a customer's order number isn't.
+
+      ### What a real language model adds
+
+      A table of counts has a hard limit. Most sentences of ten words have never been written before, so there is nothing to count. A large language model doesn't store sentences in a table. It learns billions of numbers, as in Section 1, that let it give a sensible share to **every** possible next token, even for a text that nobody has seen. Sections 4 and 5 show you how.
+
+      But the task is still the same: given this text, what comes next?
+  - kind: read
+    phase: Go deeper
+    deeper: true
+    title: How a language model is trained
+    body: |
+      You don't need this to go on.
+
+      Training needs examples with a right answer. For the courier, a person wrote down the times. For language, the text **contains its own answers**: hide the next word, let the model guess, and then look.
+
+      How wrong was the guess? Look at the share that the model gave to the word that really came. If it gave 0.9, it was hardly surprised. If it gave 0.01, it was very surprised. The surprise is measured as −log(share), which is 0 for a share of 1 and grows as the share gets smaller. This measure is called **cross-entropy loss**. You will calculate it in the practice set.
+
+      Training then does what your courier program did: it nudges all the numbers so that the right word would have been a little less surprising. Then the next piece of text, and so on, for trillions of tokens in the case of large models. To guess well, the model has to pick up grammar, facts, styles and even some ways of reasoning, because all of these help to predict text.
+  - kind: quiz
+    id: s3-q1
+    phase: Section check
+    body: "A model says, without any sign of doubt, that a small village has a museum of clocks. What does its confident tone tell you?"
+    options: ["That it saw this fact often in training", "Nothing about whether it is true", "That it checked, because it normally says when it is unsure"]
+    answer: 1
+    why: "The tone is also just likely text. Texts about villages are usually written in a confident tone, whether or not this museum exists."
+  - kind: quiz
+    id: s3-q2
+    phase: Section check
+    body: "After \"good\", a bigram model saw \"morning\" 6 times, \"night\" 3 times and \"idea\" once. What share does \"night\" get?"
+    options: ["3", "0.5, because it occurs half as often as \"morning\"", "0.3"]
+    answer: 2
+    why: "Something followed \"good\" 10 times, and 3 of those were \"night\": 3 ÷ 10 = 0.3."
+  - kind: code
+    phase: Section check
+    id: s3-check
+    title: "On your own: let it write"
+    body: |
+      A model gives one word at a time. Write the loop around it: `write(next_word, start, limit)`.
+
+      `next_word` can be any model. It is a function that takes the text so far and returns the next word, or `None`.
+
+      Your loop stops when
+
+      - the model wrote a full stop (keep it in the text)
+      - the model returns `None`
+      - it has added `limit` words. Without this, a model that repeats itself would never stop.
+
+      Real chat programs have the same loop, with a special **stop token** in place of the full stop, and a setting for the longest allowed answer.
+    hints:
+      - "`for _ in range(limit):` takes care of the limit."
+      - "Call `next_word(text)` with the whole text. If the result is `None`, `break`."
+      - "Add the word with a space, and only then check whether it was a full stop."
+  - kind: explain
+    id: s3-e
+    phase: In your own words
+    body: "Explain to someone in your family why a chat assistant can invent a restaurant that doesn't exist, and why it doesn't sound unsure when it does. Use two or three sentences."
+    model: "The assistant writes by choosing, again and again, a word that is likely to come next. A sentence that names a restaurant is likely after a question about restaurants, whether or not the place exists, and nothing in the program checks the facts. It sounds sure because the texts it learned from sound sure."
+    rubric:
+      - "Says that it chooses likely words"
+      - "Says that likely isn't the same as true, or that nothing checks the facts"
+      - "Explains the confident tone: it comes from the texts, not from knowledge"

@@ -1,0 +1,22 @@
+[
+ {
+  "name": "no start mark",
+  "find": "[START, *name.lower(), END]",
+  "replace": "[*name.lower(), END]"
+ },
+ {
+  "name": "the end mark is in the name",
+  "find": "        if last == END:\n            break\n        name += last",
+  "replace": "        name += last\n        if last == END:\n            break"
+ },
+ {
+  "name": "always the most likely letter",
+  "find": "last = choose(shares)",
+  "replace": "last = max(shares, key=shares.get)"
+ },
+ {
+  "name": "no limit",
+  "find": "while len(name) < limit:",
+  "replace": "while len(name) < 50:"
+ }
+]

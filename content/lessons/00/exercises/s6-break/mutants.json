@@ -1,0 +1,22 @@
+[
+ {
+  "name": "the instructions take no room",
+  "find": "limit - count(system)",
+  "replace": "limit"
+ },
+ {
+  "name": "may start with an answer",
+  "find": "while kept and kept[0][\"role\"] == \"assistant\":",
+  "replace": "while False:"
+ },
+ {
+  "name": "silent when nothing fits",
+  "find": "    if messages and not kept:\n        raise ValueError(\"The newest message is too long for this window.\")\n",
+  "replace": ""
+ },
+ {
+  "name": "changes the chat it was given",
+  "find": "kept = list(messages)",
+  "replace": "kept = messages"
+ }
+]

@@ -1,0 +1,22 @@
+[
+ {
+  "name": "b never moves",
+  "find": "b = b + rate * sum(miss for km, miss in misses) / len(data)",
+  "replace": "b = 0"
+ },
+ {
+  "name": "b also uses the distance",
+  "find": "sum(miss for km, miss in misses)",
+  "replace": "sum(miss * km for km, miss in misses)"
+ },
+ {
+  "name": "the guess leaves out b",
+  "find": "minutes - (w * km + b)",
+  "replace": "minutes - w * km"
+ },
+ {
+  "name": "misses worked out again after w moved",
+  "find": "b = b + rate * sum(miss for km, miss in misses)",
+  "replace": "b = b + rate * sum(minutes - (w * km + b) for km, minutes in data)"
+ }
+]

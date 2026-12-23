@@ -1,0 +1,7 @@
+[
+ {
+  "name": "building it up",
+  "find": "    while words and count(\" \".join(words)) > limit:\n        words.pop()\n    return \" \".join(words)",
+  "replace": "    kept = []\n    for word in words:\n        if count(\" \".join(kept + [word])) > limit:\n            break\n        kept.append(word)\n    return \" \".join(kept)"
+ }
+]

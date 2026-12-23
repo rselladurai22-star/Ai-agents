@@ -14,11 +14,16 @@ export type Choice = { body: string; options: string[]; answer: number; why?: st
   /** In an evaluation: which skill the question tests, and what it is about. */
   skill?: string; topic?: string };
 export type Explain = { body: string; model: string; rubric: string[] };
+export type Demo = "learning" | "tokens" | "next-word" | "temperature" | "attention" | "window";
 export type Dimension = "understanding" | "implementation" | "debugging" | "transfer";
 export type Step = { phase?: string;
   /** The key of a task to finish first, because this question gives its answer away. */
   after?: string; title?: string; key: string; anchor: string; skills: string[]; dimension?: Dimension } & (
-  | { kind: "read"; body: string }
+  | { kind: "read"; body: string;
+      /** Optional detail, closed until it is opened. */
+      deeper?: boolean }
+  /** Something to try. It explains, and is never scored. */
+  | { kind: "try"; body: string; demo: Demo }
   | ({ kind: "predict" | "quiz" } & Choice)
   | ({ kind: "explain" } & Explain)
   | ({ kind: "code" } & Code)
@@ -31,7 +36,9 @@ export type Part = { slug: string; skill?: string; title: string; label: string;
 export type Extra = { skill: string; name: string; slug: string; partSlug: string; needs: string[]; again: Step[]; understand: Step[] };
 export type Exam = { id: string; build: Code; debug: Code; cause: Choice; explain: Explain[]; quiz: Choice[] };
 /** The skill to practise after a weak part of the evaluation, or a failed privacy test. */
-export type Practise = Record<"build" | "debug" | "explain" | "privacy", string>;
+export type Practise = Record<"build" | "debug" | "explain", string> & {
+  /** Left out when a lesson has no private data to protect. */
+  privacy?: string };
 export type Lesson = {
   number: number; title: string; outcome: string; skills: string[]; parts: Part[];
   evaluation: { minutes: number; versions: Exam[]; practise: Practise };

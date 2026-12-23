@@ -1,0 +1,12 @@
+[
+ {
+  "name": "the average of the unseen days",
+  "find": "for _, sold in practice) / len(practice)",
+  "replace": "for _, sold in unseen) / len(unseen)"
+ },
+ {
+  "name": "misses cancel",
+  "find": "abs(sold - model(t))",
+  "replace": "(sold - model(t))"
+ }
+]

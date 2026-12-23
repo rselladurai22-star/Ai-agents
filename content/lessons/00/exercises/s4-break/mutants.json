@@ -1,0 +1,22 @@
+[
+ {
+  "name": "large scores still crash",
+  "find": "(score - best) / temperature",
+  "replace": "score / temperature"
+ },
+ {
+  "name": "equal shares at temperature 0",
+  "find": "1 / len(winners) if word in winners else 0.0",
+  "replace": "1 / len(scores)"
+ },
+ {
+  "name": "divides by the best score",
+  "find": "(score - best) / temperature",
+  "replace": "score / (abs(best) or 1) / temperature"
+ },
+ {
+  "name": "each winner gets everything",
+  "find": "1 / len(winners) if",
+  "replace": "1 if"
+ }
+]

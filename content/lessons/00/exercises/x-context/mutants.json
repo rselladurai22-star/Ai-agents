@@ -1,0 +1,12 @@
+[
+ {
+  "name": "always a note",
+  "find": "    if missing:",
+  "replace": "    if True:"
+ },
+ {
+  "name": "counts what is kept",
+  "find": "len(messages) - len(kept)",
+  "replace": "len(kept)"
+ }
+]

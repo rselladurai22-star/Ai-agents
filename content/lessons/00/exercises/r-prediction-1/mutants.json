@@ -1,0 +1,12 @@
+[
+ {
+  "name": "ties by order",
+  "find": "(-after[p], p)",
+  "replace": "-after[p]"
+ },
+ {
+  "name": "the rarest",
+  "find": "(-after[p], p)",
+  "replace": "(after[p], p)"
+ }
+]

@@ -13,7 +13,8 @@ export function LessonNav({ base, lesson }: { base: string; lesson: LessonOutlin
   useEffect(() => {
     const link = nav.current?.querySelector<HTMLElement>('[aria-current]');
     if (link) nav.current!.scrollLeft = link.offsetLeft - 16;
-  }, [path]);
+  // The counts make the links wider when the progress arrives, so do it again then.
+  }, [path, !!p]);
   const item = (href: string, title: string, side: string) => (
     <li key={href}><Link href={href} aria-current={path === href ? "page" : undefined}><span>{title}</span><small>{side}</small></Link></li>
   );

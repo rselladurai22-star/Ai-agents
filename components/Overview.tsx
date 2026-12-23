@@ -30,7 +30,7 @@ export function Overview({ base, lesson }: { base: string; lesson: LessonOutline
             </li>
           );
         })}
-        <li><Link href={`${base}/evaluation`}>Evaluation</Link><p>An unseen build, a broken assistant, two explanations and five questions, without help.</p><small>{evalMinutes} min</small></li>
+        <li><Link href={`${base}/evaluation`}>Evaluation</Link><p>An unseen build, a broken program to fix, two explanations and five questions, without help.</p><small>{evalMinutes} min</small></li>
       </ol>
       {review.length > 0 && <>
         <h2>Worth another look</h2>

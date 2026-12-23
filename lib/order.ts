@@ -3,7 +3,7 @@
  * right one in the middle. Answers are still stored by their position in the
  * file. See tests/order.test.ts, which checks how the right ones are spread.
  */
-const SALT = "5";
+const SALT = "6";
 function hash(text: string) {
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) { h = Math.imul(h ^ text.charCodeAt(i), 0x01000193); h ^= h >>> 15; }

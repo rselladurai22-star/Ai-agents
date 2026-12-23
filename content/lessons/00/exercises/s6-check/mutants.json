@@ -1,0 +1,22 @@
+[
+ {
+  "name": "forgets the replies",
+  "find": "asked + [{\"role\": \"assistant\", \"content\": reply}]",
+  "replace": "asked"
+ },
+ {
+  "name": "forgets everything",
+  "find": "self.messages = asked + [{\"role\": \"assistant\", \"content\": reply}]",
+  "replace": "pass"
+ },
+ {
+  "name": "keeps a failed question",
+  "find": "        asked = self.messages + [{\"role\": \"user\", \"content\": text}]",
+  "replace": "        self.messages = asked = self.messages + [{\"role\": \"user\", \"content\": text}]"
+ },
+ {
+  "name": "sends only the question",
+  "find": "self.model(asked)",
+  "replace": "self.model(asked[-1:])"
+ }
+]

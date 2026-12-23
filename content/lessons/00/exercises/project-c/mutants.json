@@ -1,0 +1,37 @@
+[
+ {
+  "name": "always answers",
+  "find": "best if shares[best] >= minimum - 1e-9 else None",
+  "replace": "best"
+ },
+ {
+  "name": "words counted for each use",
+  "find": "return set(re.findall(r\"[a-z0-9']+\", text.lower()))",
+  "replace": "return re.findall(r\"[a-z0-9']+\", text.lower())"
+ },
+ {
+  "name": "common words vote",
+  "find": " if len(by) < len(labels)",
+  "replace": ""
+ },
+ {
+  "name": "capitals matter",
+  "find": "text.lower()",
+  "replace": "text"
+ },
+ {
+  "name": "the baseline is taken from the test",
+  "find": "usual = max(model[\"labels\"], key=model[\"labels\"].get)",
+  "replace": "usual = max({l for _, l in examples}, key=[l for _, l in examples].count)"
+ },
+ {
+  "name": "unsure counts as right",
+  "find": "sum(a == b for a, b in got)",
+  "replace": "sum(a == b or a is None for a, b in got)"
+ },
+ {
+  "name": "reasons in the wrong order",
+  "find": "(-share[word], word)",
+  "replace": "(share[word], word)"
+ }
+]

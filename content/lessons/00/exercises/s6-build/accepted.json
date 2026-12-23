@@ -1,0 +1,7 @@
+[
+ {
+  "name": "collected, then turned round",
+  "find": "        kept.insert(0, message)\n    return kept",
+  "replace": "        kept.append(message)\n    return kept[::-1]"
+ }
+]

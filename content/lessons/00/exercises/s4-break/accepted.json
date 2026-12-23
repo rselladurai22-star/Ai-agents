@@ -1,0 +1,7 @@
+[
+ {
+  "name": "a tie goes to one word",
+  "find": "        winners = [word for word, score in scores.items() if score == best]",
+  "replace": "        winners = [max(scores, key=scores.get)]"
+ }
+]

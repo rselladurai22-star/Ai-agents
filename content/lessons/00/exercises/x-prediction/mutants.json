@@ -1,0 +1,12 @@
+[
+ {
+  "name": "shares of the shown words",
+  "find": "total = sum(after.values())",
+  "replace": "total = sum(sorted(after.values())[-n:])"
+ },
+ {
+  "name": "the rarest first",
+  "find": ", reverse=True",
+  "replace": ""
+ }
+]

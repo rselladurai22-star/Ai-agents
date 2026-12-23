@@ -1,0 +1,192 @@
+title: Choosing the word
+label: Section 4
+skill: sampling
+minutes: 50
+summary: Find out why the same question gets different answers, and control how much they differ.
+steps:
+  - kind: predict
+    id: s4-p
+    phase: Start with a guess
+    title: Same question, two answers
+    body: |
+      You ask a chat assistant for a name for your café. It says "The Daily Grind". A friend types exactly the same words and gets "Bean There".
+
+      Nobody changed anything in between. What happened?
+    options:
+      - "The assistant remembered your question, and wanted to give your friend something new."
+      - "The assistant learned from your question, so its numbers changed."
+      - "Several words were likely, and one was chosen by chance."
+    answer: 2
+    why: |
+      The model gives a share to every possible next token. Then a program **draws** one of them, a bit like rolling a die with uneven sides. A different first word leads to a different name. The model itself was the same for both of you.
+  - kind: read
+    phase: The idea
+    title: A wheel of fortune
+    body: |
+      ### An everyday example
+
+      Picture a wheel of fortune at a fair. The segments have different sizes: "good" takes up two thirds of the wheel, "salty" about a quarter, "strange" a small slice. You spin. Usually it stops at "good", but not always.
+
+      That is how a model picks its next word. It is called **sampling**.
+
+      ### Why not always take the biggest slice?
+
+      You could. For some tasks it is the right thing. But text that always takes the most likely word tends to be dull and can get stuck in circles. You saw this in Section 3, when you always chose the first suggestion.
+
+      ### The dial
+
+      Before the wheel is spun, you can change the sizes of the slices with a setting called **temperature**:
+
+      | Temperature | Effect |
+      |---|---|
+      | Low, near 0 | The biggest slice grows until it covers almost the whole wheel |
+      | 1 | The slices stay as the model made them |
+      | High | The slices become more equal, so unlikely words get a real chance |
+  - kind: try
+    phase: See it
+    title: Turn the dial
+    body: |
+      The sentence is "The soup tastes …".
+
+      1. At temperature 1, press **Ask 20 times**. Press it again. Do you get the same numbers?
+      2. Go down to 0.1 and ask 20 times.
+      3. Go up to 3. How often is the soup "strange" now?
+    demo: temperature
+  - kind: read
+    phase: By hand
+    title: From scores to shares
+    body: |
+      Inside, a model doesn't produce shares. It produces a **score** for every token. A score can be any number, even a negative one. Three steps turn scores into shares:
+
+      1. Divide each score by the temperature.
+      2. Raise the number *e* (about 2.718) to that power. In Python that is `math.exp`. It makes every number positive and makes high scores stand out.
+      3. Divide each result by the total, so that everything adds up to 1.
+
+      Steps 2 and 3 together are called **softmax**.
+
+      ### At temperature 1
+
+      | Word | Score | exp(score) | Share |
+      |---|---|---|---|
+      | good | 2 | 7.39 | 7.39 ÷ 11.11 = 0.67 |
+      | salty | 1 | 2.72 | 2.72 ÷ 11.11 = 0.24 |
+      | strange | 0 | 1.00 | 1.00 ÷ 11.11 = 0.09 |
+      | *total* | | *11.11* | *1* |
+
+      ### At temperature 0.5
+
+      Dividing by 0.5 doubles the scores to 4, 2 and 0. The gaps between them grow, so "good" gets **0.87**. At temperature 2 the scores become 1, 0.5 and 0, the gaps shrink, and "good" falls to **0.51**.
+
+      ### Spinning the wheel in code
+
+      Take a random number *r* from 0 up to 1. Walk along the slices and add up their shares. Stop at the first slice where the total passes *r*. With shares 0.67, 0.24 and 0.09, r = 0.80 stops at "salty", because 0.67 isn't more than 0.80, but 0.67 + 0.24 = 0.91 is.
+  - kind: code
+    phase: Build it
+    id: s4-build
+    title: Softmax and the wheel
+    body: |
+      Write two functions:
+
+      - `shares(scores, temperature)` follows the three steps above. `scores` is a dictionary such as `{"good": 2, "salty": 1}`.
+      - `pick(options, r)` walks along the shares and returns a word.
+
+      `pick` gets its random number from outside. That way the tests can check it, and you can repeat a run exactly.
+    hints:
+      - "`powers = {word: math.exp(score / temperature) for word, score in scores.items()}`"
+      - "Divide each power by `sum(powers.values())`."
+      - "In `pick`, keep a running total `reached`. Return the word as soon as `r < reached`. After the loop, return the last word, because rounding can leave the total a hair under 1."
+  - kind: code
+    phase: Break it
+    id: s4-break
+    dimension: debugging
+    title: Two crashes in one small function
+    body: |
+      This `shares` works for the soup. Run it to see it fail on the second line:
+
+      - With scores of 2000 and 1999, `math.exp` gives a number too large for the computer.
+      - With `temperature=0`, it divides by zero.
+
+      Fix both, without changing the shares for ordinary scores.
+
+      **For large scores:** only the *differences* between scores matter. Scores of 2000 and 1999 must give the same shares as 1 and 0. So you may subtract the same number from every score first. Which one is safe?
+
+      **For temperature 0:** everybody understands this as "always take the best". The word with the highest score gets 1 and the others get 0.
+    hints:
+      - "Subtract the highest score from each one. The best becomes 0 and the rest are below it, and `math.exp` of a negative number is never large."
+      - "`best = max(scores.values())`, then `math.exp((score - best) / temperature)`."
+      - "Deal with `temperature == 0` first and return early. If two words tie for the best score, either share it between them or choose one."
+  - kind: read
+    phase: Why it matters
+    title: Choosing a setting, and what it can't do
+    body: |
+      | Task | Sensible choice | Why |
+      |---|---|---|
+      | Pull a date out of an email | Low | There is one right answer |
+      | Sort messages into three groups | Low | You want the same result each time |
+      | Ideas for a campaign | Higher | You want variety |
+
+      Three warnings, because these mistakes are common:
+
+      **A low temperature doesn't make answers true.** If the most likely answer is false, temperature 0 gives you the false answer more reliably. Think of Madrid in Section 3.
+
+      **Temperature 0 doesn't promise identical answers.** With real models over the internet, small differences in how the computers work out the numbers can still change a word now and then. So never write a test that needs an exact sentence.
+
+      **You can't always set it.** Some providers and some models fix this setting or don't accept it at all. Look in the documentation of the model you use. Clear instructions and good examples usually matter more anyway.
+
+      ### What this means for testing
+
+      A program that draws words by chance can pass once and fail the next time. To judge an AI feature, ask the same thing **several times** and count how often it is right. "It worked when I tried it" isn't a test.
+  - kind: read
+    phase: Go deeper
+    deeper: true
+    title: Cutting off the strange words
+    body: |
+      You don't need this to go on, but it helps with the next task.
+
+      A real model has tens of thousands of tokens or more to choose from. Thousands of them have a tiny share each. Together, those tiny shares can add up to a few percent, so in a long text a very odd word will turn up sooner or later.
+
+      Two common settings remove this tail **before** the wheel is spun:
+
+      - **Top-k** keeps a fixed number of words, for example the best 40.
+      - **Top-p** keeps the best words until their shares add up to *p*, for example 0.9. When the model is sure, that may be one word. When many words are fine, it keeps many.
+
+      After cutting, the shares no longer add up to 1, so they are scaled up again.
+  - kind: quiz
+    id: s4-q1
+    phase: Section check
+    body: "An assistant gives a wrong opening time at temperature 1. A teammate sets the temperature to 0. What should you expect?"
+    options: ["Mostly the same answer each time, which may still be the wrong one", "The right opening time", "An answer that says it isn't sure"]
+    answer: 0
+    why: "A low temperature makes the most likely answer win more often. If that answer is wrong, you get the same mistake more reliably. The assistant needs the real opening time."
+  - kind: quiz
+    id: s4-q2
+    phase: Section check
+    body: "The scores are 3 for \"yes\" and 1 for \"no\". You raise the temperature from 1 to 2. What happens to the share of \"no\"?"
+    options: ["It goes down, because dividing makes every score smaller", "It stays the same", "It goes up"]
+    answer: 2
+    why: "The scores become 1.5 and 0.5. The gap between them shrinks from 2 to 1, so the shares move closer together: \"no\" rises from about 12% to about 27%."
+  - kind: code
+    phase: Section check
+    id: s4-check
+    title: "On your own: keep only the likely words"
+    body: |
+      Write `keep_likely(options, p)`. It removes the long tail of unlikely words:
+
+      1. Go through the words from the largest share to the smallest.
+      2. Keep each one, until the shares that you kept add up to **at least** `p`. The word that reaches `p` is kept too.
+      3. Rescale what is left, so that it adds up to 1.
+
+      For `{"good": 0.5, "salty": 0.25, "strange": 0.125, "purple": 0.125}` and `p = 0.75`, that leaves "good" with 0.667 and "salty" with 0.333.
+    hints:
+      - "`sorted(options, key=options.get, reverse=True)` gives the words, largest share first."
+      - "Add the word to `kept` **before** you check whether `reached >= p`."
+      - "At the end, divide every kept share by `reached`."
+  - kind: explain
+    id: s4-e
+    phase: In your own words
+    body: "A manager wants \"temperature 0 everywhere, so that the AI is always correct\". Explain in three sentences or so what this setting does and doesn't do."
+    model: "Temperature decides how freely the model chooses among likely words. At 0 it takes the most likely one, so the answers become much more alike, though even that isn't guaranteed. It doesn't check facts: if the most likely answer is wrong, we now get the wrong answer every time. To make answers correct, we have to supply the facts and test the results."
+    rubric:
+      - "Says that temperature changes how words are chosen, or how much answers vary"
+      - "Says that it doesn't make answers true"
+      - "Says what helps instead, such as supplying facts or testing"

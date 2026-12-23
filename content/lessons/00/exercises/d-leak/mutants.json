@@ -1,0 +1,17 @@
+[
+ {
+  "name": "only exact repeats removed",
+  "find": "first.setdefault(same(text), (text, label))",
+  "replace": "first.setdefault(text, (text, label))"
+ },
+ {
+  "name": "the test is thrown away",
+  "find": "    test = rows[3::4]",
+  "replace": "    test = []"
+ },
+ {
+  "name": "overlaps taken out of practice after splitting, and lost labels",
+  "find": "    rows = list(first.values())",
+  "replace": "    rows = list(first.values())[:4]"
+ }
+]

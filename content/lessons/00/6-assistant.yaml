@@ -1,0 +1,214 @@
+title: From predictor to assistant
+label: Section 6
+skill: context
+minutes: 55
+summary: Turn a next-word machine into a chat that seems to remember, and find out why it sometimes forgets its instructions.
+steps:
+  - kind: predict
+    id: s6-p
+    phase: Start with a guess
+    title: A model that doesn't answer
+    body: |
+      You have a large model, freshly trained on a huge amount of text from the internet and from books. It has only learned to continue text. You type:
+
+      > What is the capital of Spain?
+
+      What is it likely to write next?
+    options:
+      - "Madrid, because it has read that many times."
+      - "Perhaps: What is the capital of Italy? What is the capital of Portugal?"
+      - "Nothing, because it wasn't told what to do with a question."
+    answer: 1
+    why: |
+      It continues the text, and lists of quiz questions are common. "Madrid" is possible too, but nothing makes it **prefer** to answer. A fresh model of this kind is called a **base model**. It takes more training to turn it into an assistant.
+  - kind: read
+    phase: The idea
+    title: From well-read to helpful
+    body: |
+      ### An everyday example
+
+      Someone has read a whole library but has never worked in a shop. They know a lot, but they don't know what a customer expects. You wouldn't send them back to the library. You would show them good conversations, and then give feedback on their own.
+
+      ### The same thing with a model
+
+      | Stage | What the model gets | What it learns |
+      |---|---|---|
+      | 1. **Pre-training** | An enormous amount of text | To predict the next token. Language, facts and patterns come with it |
+      | 2. **Instruction training** | Many examples of a request with a good answer | That a question should be followed by an answer |
+      | 3. **Training with feedback** | Judgements about which of several answers is better, or whether a result was right | To prefer helpful, honest and careful answers |
+
+      In every stage it still learns by adjusting numbers, and afterwards it still writes one likely token at a time. Only **what is likely** has changed: after a question, a good answer is now the most likely text.
+
+      This explains a common mistake of assistants. If people prefer friendly agreement, a model can learn to agree too much. A model that says "You're absolutely right!" may be following a habit from its training, not a check of the facts.
+  - kind: read
+    phase: The idea
+    title: A chat is one long text
+    body: |
+      The model can only continue text. So how does a **conversation** work? Behind the screen, a program writes the whole chat into one text, like the script of a play:
+
+      ```text
+      system: You are a helpful assistant.
+      user: My name is Ada.
+      assistant: Hello Ada!
+      user: What is my name?
+      assistant:
+      ```
+
+      The model continues after the last line, and the most likely continuation is a reply. Real models use special tokens to mark who is speaking, but the principle is the same. The three speakers are called **roles**: `system` holds the instructions, `user` is the person, and `assistant` is the model.
+
+      ### The secret of its memory
+
+      Your model's numbers are frozen, so it can't remember that you are Ada. It knows your name in the last line only because **the whole script was sent again**. With every message, the program sends everything from the beginning.
+
+      > **The model has no memory. The script is the memory.**
+
+      ### Room in the script is limited
+
+      The amount of text that a model can handle at once is its **context window**. It is measured in tokens, and it has to hold everything: the instructions, the conversation, any documents, and the reply that is about to be written. When a chat gets too long, something has to go.
+  - kind: try
+    phase: See it
+    title: Make it forget
+    body: |
+      Six messages need 80 tokens. The program keeps the newest ones that fit.
+
+      1. Make the window smaller, one step at a time. What gets lost first?
+      2. At which size does the nut allergy disappear? What could happen in a real recipe app?
+      3. Switch on **Always keep the instructions**. What is the price of that?
+    demo: window
+  - kind: read
+    phase: By hand
+    title: What fits in 30 tokens?
+    body: |
+      | Message | Tokens |
+      |---|---|
+      | instructions: Always answer in French. | 10 |
+      | user: … allergic to nuts. | 15 |
+      | assistant: … | 15 |
+      | user: Suggest a soup. | 10 |
+      | assistant: … | 20 |
+      | user: And a dessert for me? | 10 |
+
+      Go backwards from the newest message, and keep a count:
+
+      - "And a dessert for me?" needs 10. Total 10. It fits.
+      - The reply about soup needs 20. Total 30. It fits exactly.
+      - "Suggest a soup." needs 10. Total 40. **Stop.**
+
+      So the model sees two messages. It doesn't know about the nuts. It also doesn't know that it should answer in French.
+
+      Why stop at the first message that doesn't fit, instead of looking for a smaller one further back? Because a conversation with holes in it is confusing: you would send answers without their questions.
+  - kind: code
+    phase: Build it
+    id: s6-build
+    title: Write the script, and make it fit
+    body: |
+      - `to_script(messages)` writes the chat as one text, with a line for each message. It ends with a line that says only `assistant:`, which is where the model takes over.
+      - `newest_that_fit(messages, limit, count)` goes backwards from the newest message and keeps what fits. It returns the messages in their **original** order.
+
+      As in Section 2, `count` is a function that gives the number of tokens. To keep things simple, we count only the contents and not the roles.
+    hints:
+      - "One line is `f\"{m['role']}: {m['content']}\"`. Join the lines with `\"\\n\"`."
+      - "`for message in reversed(messages):` goes backwards. Take each count off `limit`, and `break` when it falls below 0."
+      - "`kept.insert(0, message)` puts each older message in front."
+  - kind: code
+    phase: Break it
+    id: s6-break
+    dimension: debugging
+    title: The assistant forgets its instructions
+    body: |
+      > **From:** Support
+      >
+      > The assistant must always answer in French. It does, for the first few questions. After that it switches to English, and nobody touched anything.
+
+      Run it: from question 3, the instructions are gone. They are the oldest message, so they are thrown out first. In a real product, those could be the safety rules.
+
+      Repair `prepare`:
+
+      - The instructions are always sent, and they take up room too.
+      - Leave out the oldest messages until the rest fits.
+      - After that, the chat must not begin with an answer whose question is gone.
+      - If even the newest message doesn't fit, raise a `ValueError`. Sending a request without the question would be worse.
+
+      Don't change the list that you are given. The caller still needs the whole chat.
+    hints:
+      - "Work out the room for the chat first: `room = limit - count(system)`."
+      - "Work on a copy, `kept = list(messages)`, and remove from the front while it needs more than `room`."
+      - "Then remove from the front while `kept[0][\"role\"] == \"assistant\"`. If there were messages and `kept` is now empty, raise the error. Put the instructions in front at the very end."
+  - kind: read
+    phase: Why it matters
+    title: What you now know about any assistant
+    body: |
+      With what you built in this lesson, you can explain most of the odd things an assistant does:
+
+      | What you see | Why it happens |
+      |---|---|
+      | It invents a book that doesn't exist | It writes likely text, and nothing checks it (Section 3) |
+      | It gives two different answers to one question | Words are drawn by chance (Section 4) |
+      | It miscounts letters | It sees tokens (Section 2) |
+      | It doesn't know today's news or your order | Its numbers were frozen before that (Section 1) |
+      | It forgets what you said an hour ago | The start of the chat no longer fitted, or was cut or summarised (this section) |
+      | A long chat gets slow and expensive | Everything is sent again every time, and you pay for each token |
+
+      ### A bigger window isn't a cure
+
+      Some models can take in whole books. Even so, important details can get overlooked in a very long text, and you pay for all of it. Sending the **right** page is usually better than sending every page.
+
+      ### What comes next
+
+      One big gap is left. An assistant can only work with the text it is given. It can't look up an order, check a calendar or send an email. In **Lesson 1** you will change that: you will give a model **tools**, so that it can ask your code for real data. Everything from this lesson will come back there.
+  - kind: read
+    phase: Go deeper
+    deeper: true
+    title: Better ways to forget
+    body: |
+      You don't need this to go on.
+
+      Leaving out the oldest messages is simple, but it loses facts such as an allergy. Real programs combine several methods:
+
+      - **Summarise.** When the chat gets long, ask the model to sum up the older part, and send the summary in its place. This is cheaper, but a summary can lose or distort a detail.
+      - **Save facts outside.** Store "allergic to nuts" in a database and put it into every request. Important facts then don't depend on the length of the chat.
+      - **Search the past.** Turn old messages into embeddings (Section 5), and send only those that fit the new question.
+
+      Providers also offer **caching**: if the start of a request is the same as last time, it is processed faster and at a lower price. That is one more reason to keep the instructions unchanged at the start.
+
+      Later lessons build these.
+  - kind: quiz
+    id: s6-q1
+    phase: Section check
+    body: "You tell an assistant your dog's name. Three messages later it still knows it. Where was the name kept?"
+    options: ["In the model's numbers, which were adjusted when you typed it", "In the text of the chat, which was sent again each time", "In a small memory that the model keeps for each user"]
+    answer: 1
+    why: "The model's numbers don't change while you chat. The program sends the earlier messages with every request. Some products also save facts in a database, but then a program adds them to the text again."
+  - kind: quiz
+    id: s6-q2
+    phase: Section check
+    body: "A window holds 8,000 tokens. The instructions and the chat take up 7,900. What is the most likely problem?"
+    options: ["The answer is cut off after about 100 tokens", "The instructions are ignored, because they are the oldest part of the text", "None, because it fits"]
+    answer: 0
+    why: "The reply needs room in the same window. Leave enough space free for the longest reply you expect. Some services refuse such a request instead."
+  - kind: code
+    phase: Section check
+    id: s6-check
+    title: "On your own: a chat that remembers"
+    body: |
+      Write a class `Chat` that does the remembering:
+
+      - `Chat(model, system)` starts a chat. `model` is a function that takes the list of messages and returns a reply as text.
+      - `chat.say(text)` sends the instructions, everything said so far and the new message. It remembers the question and the reply, and returns the reply.
+
+      Two chats must never share messages.
+
+      If the model fails, let the error through, but don't keep the question. Otherwise the next try would send it twice.
+    hints:
+      - "Keep one list for each chat: `self.messages = [{\"role\": \"system\", \"content\": system}]`."
+      - "In `say`, build a **new** list: `asked = self.messages + [{\"role\": \"user\", \"content\": text}]`, and send that."
+      - "Set `self.messages` only after the model has answered."
+  - kind: explain
+    id: s6-e
+    phase: In your own words
+    body: "A customer complains: \"I told your assistant about my allergy this morning. In the afternoon it suggested peanut sauce!\" Explain what probably happened, and what you would change."
+    model: "The assistant has no memory of its own. The app sends the conversation again with each message, and by the afternoon it had become too long, so the oldest part, with the allergy, was left out. I would save the allergy outside the chat, for example in the customer's profile, and put it into every request. I would also check suggestions against it in code, because the model can still make a mistake."
+    rubric:
+      - "Says that the model only knows what is sent with each request"
+      - "Says that the old message no longer fitted in the window and was left out"
+      - "Suggests keeping the fact outside the chat, or always sending it"

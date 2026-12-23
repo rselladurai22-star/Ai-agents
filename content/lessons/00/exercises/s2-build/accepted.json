@@ -1,0 +1,7 @@
+[
+ {
+  "name": "counting with an index",
+  "find": "for pair in zip(pieces, pieces[1:]):\n            pairs[pair] += 1",
+  "replace": "for i in range(len(pieces) - 1):\n            pairs[pieces[i], pieces[i + 1]] += 1"
+ }
+]

@@ -2,9 +2,9 @@
 import Link from "next/link";
 import { advise } from "@/lib/adapt";
 import { when } from "@/lib/dates";
-import { type DueReview, type SkillOutline, passedEvaluation, planReviews } from "@/lib/learning";
+import { type DueReview, type SkillOutline, planReviews } from "@/lib/learning";
 import { setMinutes, useProgress, useToday } from "@/lib/progress";
-import { type LessonOutline, nextPart, partDone } from "@/lib/status";
+import { type LessonOutline, currentLesson, lessonName, nextPart, partDone } from "@/lib/status";
 import { AdviceList } from "./AdviceList";
 
 const LENGTHS = [30, 60, 120];
@@ -17,7 +17,7 @@ export function Today({ skills, lessons }: { skills: SkillOutline[]; lessons: Le
   const reviewMinutes = now.reduce((sum, r) => sum + r.minutes, 0);
   const upcoming = skills.filter((k) => p.reviews[k.id]?.due > today).sort((a, b) => p.reviews[a.id].due.localeCompare(p.reviews[b.id].due));
 
-  const lesson = lessons.find((l) => nextPart(p, l) || !passedEvaluation(p, l.number));
+  const lesson = currentLesson(p, lessons);
   const part = lesson && nextPart(p, lesson);
   const done = part && partDone(p, part);
   const left = Math.max(0, p.minutes - reviewMinutes);
@@ -61,10 +61,10 @@ export function Today({ skills, lessons }: { skills: SkillOutline[]; lessons: Le
         {part && done ? <>
           <h2>{`${now.length ? "Then " : ""}${done.done ? "carry on with" : "start"} “${part.title}”`.replace(/^./, (c) => c.toUpperCase())}</h2>
           <p>{part.summary}</p>
-          <p className="note">Lesson {lesson.number}. {done.done ? `${done.done} of ${done.of} steps done.` : `${done.of} steps, about ${part.minutes} minutes in all.`}{now.length > 0 && ` You have about ${left} minutes for it today.`}</p>
+          <p className="note">{lessonName(lesson.number)}. {done.done ? `${done.done} of ${done.of} steps done.` : `${done.of} steps, about ${part.minutes} minutes in all.`}{now.length > 0 && ` You have about ${left} minutes for it today.`}</p>
           <Link className={`button ${now.length || advice.length ? "" : "primary"}`} href={`/lessons/${lesson.number}/${part.slug}`}>{done.done ? "Carry on" : "Start"}</Link>
         </> : lesson ? <>
-          <h2>{now.length ? "Then " : ""}{p.evals.some((e) => e.lesson === lesson.number) ? (now.length ? "retake" : "Retake") : now.length ? "take" : "Take"} the Lesson {lesson.number} evaluation</h2>
+          <h2>{now.length ? "Then " : ""}{p.evals.some((e) => e.lesson === lesson.number) ? (now.length ? "retake" : "Retake") : now.length ? "take" : "Take"} the {lessonName(lesson.number)} evaluation</h2>
           <p>You have done every part of this lesson. The evaluation takes {lesson.evalMinutes} minutes in one sitting.</p>
           <Link className={`button ${now.length || advice.length ? "" : "primary"}`} href={`/lessons/${lesson.number}/evaluation`}>Go to the evaluation</Link>
         </> : <>

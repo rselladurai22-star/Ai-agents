@@ -1,0 +1,186 @@
+title: Text becomes numbers
+label: Section 2
+skill: tokens
+minutes: 50
+summary: Build a small tokenizer, and see why a model that writes poems can miscount the letters in a word.
+steps:
+  - kind: predict
+    id: s2-p
+    phase: Start with a guess
+    title: A strange mistake
+    body: |
+      Someone asks a chat assistant how many times the letter *r* occurs in "strawberry". For a long time, well-known assistants often said **2**. The right answer is 3. The same assistants could explain a difficult law text.
+
+      What is the best explanation?
+    options:
+      - "The question is too easy, so the assistant doesn't take it seriously and answers too fast."
+      - "It never saw the word in training."
+      - "It doesn't get the word as separate letters, but in larger pieces."
+    answer: 2
+    why: |
+      The word reaches the model as one, two or three pieces, each replaced by a number. The letters inside a piece aren't visible. A model can still learn how words are spelled, and newer ones get this question right more often, but it isn't simply reading the letters as you do.
+  - kind: read
+    phase: The idea
+    title: A box of building blocks
+    body: |
+      Your courier model worked with numbers. Text has to become numbers too. How?
+
+      ### An everyday example
+
+      Think of a box of letter tiles for children. With **single letters** you can build any word, but it takes a lot of tiles. With **whole words** you need few tiles, but the box must be huge, and it still won't hold the name "Zoë" or tomorrow's new word.
+
+      A good box holds both: common words and word parts as **one tile**, and single letters for everything else.
+
+      ### The same thing in a model
+
+      Each tile is called a **token**. The program that cuts text into tokens is a **tokenizer**. Each token has a number, and the model only ever sees those numbers.
+
+      | Text | Possible tokens | What the model gets |
+      |---|---|---|
+      | `the order` | `the`, ` order` | 2 numbers |
+      | `strawberry` | `straw`, `berry` | 2 numbers |
+      | `ORD-77` | `O`, `R`, `D`, `-`, `7`, `7` | 6 numbers |
+
+      Often the space belongs to the token that follows it, as in ` order`. The numbers are only labels, like the numbers on lockers: token 500 isn't "more" than token 400.
+  - kind: try
+    phase: See it
+    title: Watch text fall into pieces
+    body: |
+      This toy tokenizer always takes the longest piece it knows.
+
+      1. Change `strawberry` to `Strawberry`. Why does one capital letter change so much?
+      2. Type `the unbelievable order`, and then an order code such as `ORD-7781`. Which needs more tokens for each character?
+      3. Type a word from another language that you know.
+    demo: tokens
+  - kind: read
+    phase: Under the hood
+    title: Where do the pieces come from?
+    body: |
+      Nobody writes the list by hand. The tokenizer **learns** it from text, with a method that you can do on paper:
+
+      1. Start with single characters.
+      2. Find the pair of neighbours that occurs most often.
+      3. Join that pair into one new piece, everywhere.
+      4. Repeat until you have as many pieces as you want.
+
+      ### On paper
+
+      Take the text `low low lower`:
+
+      | Step | The words now | Most common pair |
+      |---|---|---|
+      | Start | `l o w` · `l o w` · `l o w e r` | `l`+`o`, 3 times |
+      | After 1 join | `lo w` · `lo w` · `lo w e r` | `lo`+`w`, 3 times |
+      | After 2 joins | `low` · `low` · `low e r` | … |
+
+      (`o`+`w` also occurs 3 times at the start. In a tie, we take the pair that was found first.)
+
+      After two joins, the common word `low` is a single piece. The rarer `lower` needs three. This is the whole principle: **frequent text becomes short, rare text stays long.**
+
+      The method is called **byte-pair encoding**, and many language models use it or something close to it.
+  - kind: code
+    phase: Build it
+    id: s2-build
+    title: A tokenizer that learns its pieces
+    body: |
+      `learn` is written for you: it follows the four steps above. It needs two helpers:
+
+      - `count_pairs(words)` counts how often two pieces stand next to each other.
+      - `join_pair(pieces, pair)` joins every place where the pair occurs, from left to right.
+
+      A pair never goes across the border between two words.
+    hints:
+      - "`zip(pieces, pieces[1:])` gives every piece together with the one after it."
+      - "In `join_pair`, compare `tuple(pieces[i:i + 2])` with `pair`."
+      - "After a join, move on by 2, because both pieces are used. Otherwise add `pieces[i]` and move on by 1."
+  - kind: code
+    phase: Break it
+    id: s2-break
+    dimension: debugging
+    title: Two orders that look the same
+    body: |
+      This tokenizer knows eight pieces. Every word that it doesn't know becomes a question mark. Run it: `ORD-77` and `ORD-78` turn into the same numbers, so no model behind it could ever tell them apart. The name Zoë is lost too.
+
+      Rewrite `encode` so that nothing is lost:
+
+      - At each position, take the **longest** known piece that the text begins with.
+      - If no known piece fits, take one character and add its **bytes**. `"ë".encode()` gives two bytes. Each byte is a number below 256.
+      - `decode` works already. For any text, `decode(encode(text))` must give the same text back.
+    hints:
+      - "Use a loop: `while text:` … take something from the front … `text = text[len(best):]`."
+      - "`known = [p for p in PIECES if text.startswith(p)]`, and then `max(known, key=len)`."
+      - "For an unknown character: `numbers.extend(text[0].encode())`, and move on by one character."
+  - kind: read
+    phase: Why it matters
+    title: Tokens are what you pay for
+    body: |
+      From now on you will meet tokens everywhere:
+
+      - **Price.** Providers charge for each token that you send and each token that the model writes. Prices are usually given for a million tokens.
+      - **Speed.** A model writes one token after another, so a long answer takes longer.
+      - **Room.** A model can only handle a limited number of tokens at once. You will work with that limit in Section 6.
+
+      ### Rules of thumb
+
+      For ordinary English, a token is **about four characters**, or three quarters of a word. This is only an estimate:
+
+      | Text | Compared with English prose |
+      |---|---|
+      | Codes, tables, long numbers | More tokens for each character |
+      | Many other languages | More tokens for the same meaning |
+      | The same text, another model | A different count, because each family has its own tokenizer |
+
+      When money or a limit depends on it, count with the tool of the model that you use.
+
+      ### What a model finds hard because of tokens
+
+      Counting letters, rhyming by spelling, reversing a word, or checking a long number digit by digit. If a feature needs one of these, let ordinary code do it. One line of Python counts letters perfectly.
+  - kind: read
+    phase: Go deeper
+    deeper: true
+    title: Why bytes save the day
+    body: |
+      You don't need this to go on.
+
+      There are more than 150,000 characters in Unicode, the standard list of the world's characters. A tokenizer can't have a piece for every character in every combination. But computers store all text as **bytes**, and there are only 256 different bytes. In the common UTF-8 form, a plain English letter takes 1 byte, ë takes 2, 日 takes 3 and most emoji take 4.
+
+      So with 256 pieces for the bytes, a tokenizer can write down **any** text, including characters that were invented after it was built. The learned pieces on top only make common text shorter.
+
+      This also explains a part of the price difference between languages. If a language was rare in the text that the tokenizer learned from, few of its words got pieces of their own, and its text falls apart into many small tokens.
+  - kind: quiz
+    id: s2-q1
+    phase: Section check
+    body: "Two texts have 400 characters each. One is a friendly English email, the other a list of product codes such as `XK-90417-Q`. Which costs more to send?"
+    options: ["The product codes", "The email, because words carry more meaning", "They cost the same"]
+    answer: 0
+    why: "Common words are single tokens. Rare codes fall apart into many small pieces, so the same number of characters needs more tokens."
+  - kind: quiz
+    id: s2-q2
+    phase: Section check
+    body: "Your app must check that a 16-digit customer number is complete before it is saved. What should do the checking?"
+    options: ["The model, with an instruction to count carefully", "Ordinary code, such as `len(number) == 16`", "The model, asked twice and compared"]
+    answer: 1
+    why: "The model sees the number as a few pieces of different lengths. Code counts exactly, at no cost and every time."
+  - kind: code
+    phase: Section check
+    id: s2-check
+    title: "On your own: make it fit"
+    body: |
+      A text field may only use a certain number of tokens. Write `cut_to_fit(text, limit, count)`. It returns as many whole words from the start of the text as fit.
+
+      `count` is a function that says how many tokens a text needs. Your code must work with any counter, because every model counts differently.
+
+      Count the text **as it will be sent**, with its spaces.
+    hints:
+      - "Start with all the words: `words = text.split()`."
+      - "While `count(\" \".join(words))` is more than `limit`, remove the last word with `words.pop()`."
+      - "The loop must also stop when no words are left: `while words and …`."
+  - kind: explain
+    id: s2-e
+    phase: In your own words
+    body: "A colleague laughs: \"This AI can't even count the letters in a word, so why trust it with anything?\" Reply in two or three sentences."
+    model: "The model doesn't get the word letter by letter. It gets a few larger pieces, called tokens, as numbers, so the letters are hidden from it. That makes counting letters hard, but it says little about tasks such as summarising, where whole pieces are enough. For counting, I would use ordinary code."
+    rubric:
+      - "Says that text reaches the model as pieces or tokens, not as letters"
+      - "Says that this weakness doesn't tell you much about other tasks"
+      - "Suggests ordinary code for counting or other exact work"

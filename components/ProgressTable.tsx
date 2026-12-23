@@ -3,7 +3,7 @@ import Link from "next/link";
 import { when } from "@/lib/dates";
 import { type SkillOutline, evidence, skillStatus } from "@/lib/learning";
 import { useProgress, useToday } from "@/lib/progress";
-import { type LessonOutline, lessonStatus } from "@/lib/status";
+import { type LessonOutline, lessonName, lessonStatus } from "@/lib/status";
 
 const KINDS = [["understanding", "Explain it"], ["implementation", "Build it"], ["debugging", "Debug it"], ["transfer", "Use it somewhere new"]] as const;
 
@@ -14,7 +14,7 @@ export function ProgressTable({ skills, lessons }: { skills: SkillOutline[]; les
     const status = lessonStatus(p, lesson);
     return (
       <section key={lesson.number}>
-        <h2><Link href={`/lessons/${lesson.number}`}>Lesson {lesson.number}: {lesson.title}</Link></h2>
+        <h2><Link href={`/lessons/${lesson.number}`}>{lessonName(lesson.number)}: {lesson.title}</Link></h2>
         <p><b>{status.name}.</b> {status.next}</p>
         <div className="scroll" tabIndex={0}><table className="progress">
           <thead><tr><th>Skill</th><th>Status</th>{KINDS.map(([k, name]) => <th key={k}>{name}</th>)}<th>Remembered after</th><th>Next review</th><th>More practice</th></tr></thead>

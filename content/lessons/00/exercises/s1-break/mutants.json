@@ -1,0 +1,22 @@
+[
+ {
+  "name": "scored on everything",
+  "find": "average_miss(model, unseen)",
+  "replace": "average_miss(model, data)"
+ },
+ {
+  "name": "built from everything",
+  "find": "build(practice)",
+  "replace": "build(data)"
+ },
+ {
+  "name": "nothing held back from a short list",
+  "find": "max(1, len(data) // 4)",
+  "replace": "len(data) // 4 or len(data)"
+ },
+ {
+  "name": "scored on the practice data",
+  "find": "average_miss(model, unseen)",
+  "replace": "average_miss(model, practice)"
+ }
+]

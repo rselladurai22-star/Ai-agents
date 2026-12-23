@@ -1,0 +1,111 @@
+title: Debug lab
+label: Debug lab
+dimension: debugging
+minutes: 55
+summary: Three programs that run without an error and are still wrong. Each comes with what you would really get.
+steps:
+  - kind: code
+    skills: [learning]
+    id: d-leak
+    phase: Ticket 1
+    title: Too good to be true
+    body: |
+      > **From:** Data team
+      >
+      > We built the simplest possible model: it only knows texts that it has seen before. It should fail on every new message. But in our test it gets 50% right! Can we ship it?
+
+      ```text
+      practice   6 messages
+      test       2 messages, kept away from training
+      right      0.5
+      ```
+
+      A model that only remembers can't be right about messages it has never seen. So has it really never seen them?
+
+      Fix `split`, so that the score becomes honest. Every different message must still be used once.
+    hints:
+      - "Print the test messages, and look for each of them in `ROWS`. Pay attention to capitals and spaces."
+      - "`same(text)` turns \"I want my  money back\" and \"i want my money back\" into the same text."
+      - "Remove the repeats **before** you split. A dictionary with `same(text)` as the key keeps one row for each."
+  - kind: quiz
+    id: debug-1
+    after: d-leak
+    skills: [learning]
+    phase: Ticket 1
+    body: "What was the **root cause** of ticket 1?"
+    options: ["The test had too few messages to give a score that means anything", "The same message was in the practice data and in the test", "The model was better than the team thought"]
+    answer: 1
+    why: "Repeats with other capitals or spaces ended up on both sides. This is called a **data leak**. It is one of the most common reasons why a model looks good in a test and fails in use."
+  - kind: code
+    skills: [prediction, tokens]
+    id: d-case
+    phase: Ticket 2
+    title: No suggestions at the start of a sentence
+    body: |
+      > **From:** Tester
+      >
+      > The keyboard suggests a word after "where is my". When I start a sentence with "My", it suggests nothing. The training text is full of sentences that start with "My".
+
+      ```text
+      'where is my'  -> order
+      'My'           -> None
+      ```
+
+      Find out how "My" is treated in training and how it is treated in use. Then repair it so that the two can't drift apart again.
+
+      The tests also try signs after a word, as in `late, my,`, and an empty text.
+    hints:
+      - "Print `counts.keys()`. Is \"My\" in there?"
+      - "Training makes everything small and keeps only letters. `suggest` does neither."
+      - "Write one function, `words_of(text)`, and use it in both places. Then think about a text with no words."
+  - kind: quiz
+    id: debug-3
+    after: d-case
+    skills: [prediction, tokens]
+    phase: Ticket 2
+    body: "Which change prevents this **kind** of mistake in future?"
+    options: ["More training text with capitals", "A test for the word \"My\"", "One function that prepares text for training and for use"]
+    answer: 2
+    why: "The two places each had their own idea of what a word is. With one shared function they can't differ. A test for one word finds only that one word."
+  - kind: code
+    skills: [context]
+    id: d-chop
+    phase: Ticket 3
+    title: Answers that stop in the middle
+    body: |
+      > **From:** Support
+      >
+      > In long chats, the answers get shorter and shorter. In the end they stop after a word or two. New chats are fine.
+
+      ```text
+      question 1: room for a reply of 30 tokens
+      question 3: room for a reply of 6 tokens
+      question 4: room for a reply of 0 tokens
+      ```
+
+      The window holds 40 tokens, and the app wants 12 for each reply. `prepare` never sends more than the window can hold. So why is there no room?
+
+      Fix `prepare`. Don't leave out more than necessary.
+    hints:
+      - "What does the window have to hold besides the messages you send?"
+      - "`prepare` is given `reply_tokens`. Where is it used?"
+      - "The messages may take up `window - reply_tokens` at most."
+  - kind: quiz
+    id: debug-5
+    after: d-chop
+    skills: [context]
+    phase: Ticket 3
+    body: "Why did nobody notice this while the app was being built?"
+    options: ["The trouble starts only when a chat is long, and they tried short ones", "The model was different at that time", "The window was larger at first, and it shrinks a little with each chat"]
+    answer: 0
+    why: "Problems with the window appear late. Always test one very long chat as well."
+  - kind: explain
+    id: debug-6
+    skills: [learning, context]
+    phase: Look back
+    body: "None of these three programs crashed. In two or three sentences, say why such faults are dangerous, and name one habit that would have found one of them."
+    model: "The programs gave believable results, so nobody was warned and wrong answers reached people. In ticket 1, looking at the test messages themselves would have shown that they were also in the practice data. For ticket 3, a test with a very long chat would have shown the shrinking room."
+    rubric:
+      - "Says that the results looked believable, or that no error warned anyone"
+      - "Names a concrete habit, such as reading the data, testing long chats or comparing with a simple baseline"
+      - "Links it to one of the tickets"

@@ -1,0 +1,27 @@
+[
+ {
+  "name": "misses cancel out",
+  "find": "abs(minutes - guess(w, km))",
+  "replace": "(minutes - guess(w, km))"
+ },
+ {
+  "name": "moves the wrong way",
+  "find": "w + rate * nudge",
+  "replace": "w - rate * nudge"
+ },
+ {
+  "name": "forgets the distance",
+  "find": "(minutes - guess(w, km)) * km",
+  "replace": "(minutes - guess(w, km))"
+ },
+ {
+  "name": "ignores the rate",
+  "find": "w + rate * nudge",
+  "replace": "w + 0.05 * nudge"
+ },
+ {
+  "name": "adds up instead of averaging",
+  "find": "for km, minutes in data) / len(data)\n        w",
+  "replace": "for km, minutes in data)\n        w"
+ }
+]

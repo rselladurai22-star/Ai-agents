@@ -9,7 +9,7 @@ import sys
 import traceback
 import types
 
-SUPPORT = ["sim_model", "shop", "clinic", "parcels", "hotel", "library", "garage", "checks"]
+SUPPORT = ["sim_model", "shop", "clinic", "parcels", "hotel", "library", "garage", "checks", "deliveries", "tiny_text", "words_map", "tickets", "feedback", "replies"]
 LIMIT = 20000
 
 

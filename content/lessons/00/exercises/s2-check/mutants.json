@@ -1,0 +1,17 @@
+[
+ {
+  "name": "one word too many removed",
+  "find": "> limit",
+  "replace": ">= limit"
+ },
+ {
+  "name": "each word counted alone",
+  "find": "count(\" \".join(words)) > limit",
+  "replace": "sum(map(count, words)) > limit"
+ },
+ {
+  "name": "cuts from the front",
+  "find": "words.pop()",
+  "replace": "words.pop(0)"
+ }
+]

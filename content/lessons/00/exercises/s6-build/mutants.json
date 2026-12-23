@@ -1,0 +1,27 @@
+[
+ {
+  "name": "no turn for the assistant",
+  "find": "[\"assistant:\"]",
+  "replace": "[]"
+ },
+ {
+  "name": "keeps the oldest",
+  "find": "for message in reversed(messages)",
+  "replace": "for message in list(messages)"
+ },
+ {
+  "name": "in reverse order",
+  "find": "kept.insert(0, message)",
+  "replace": "kept.append(message)"
+ },
+ {
+  "name": "leaves gaps",
+  "find": "        if limit < 0:\n            break",
+  "replace": "        if limit < 0:\n            limit += count(message[\"content\"])\n            continue"
+ },
+ {
+  "name": "one token short",
+  "find": "limit < 0",
+  "replace": "limit <= 0"
+ }
+]

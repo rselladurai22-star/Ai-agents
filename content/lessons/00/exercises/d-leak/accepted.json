@@ -1,0 +1,7 @@
+[
+ {
+  "name": "taken out of the test afterwards",
+  "find": "    first = {}\n    for text, label in rows:\n        first.setdefault(same(text), (text, label))\n    rows = list(first.values())\n",
+  "replace": "    rows = list({same(t): (t, l) for t, l in reversed(rows)}.values())[::-1]\n"
+ }
+]

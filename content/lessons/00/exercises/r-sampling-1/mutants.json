@@ -1,0 +1,12 @@
+[
+ {
+  "name": "a tie picks the first",
+  "find": "None if tied else found[0][0]",
+  "replace": "found[0][0]"
+ },
+ {
+  "name": "capitals matter",
+  "find": ".lower()",
+  "replace": ""
+ }
+]

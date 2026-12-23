@@ -1,0 +1,12 @@
+[
+ {
+  "name": "the word itself is included",
+  "find": " if w != word",
+  "replace": ""
+ },
+ {
+  "name": "least similar first",
+  "find": ", reverse=True",
+  "replace": ""
+ }
+]

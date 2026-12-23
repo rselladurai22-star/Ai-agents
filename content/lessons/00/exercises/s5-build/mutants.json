@@ -1,0 +1,22 @@
+[
+ {
+  "name": "the word itself is closest",
+  "find": "if w != word",
+  "replace": "if True"
+ },
+ {
+  "name": "not divided by the lengths",
+  "find": " / (math.sqrt(dot(a, a)) * math.sqrt(dot(b, b)))",
+  "replace": ""
+ },
+ {
+  "name": "divided by one length",
+  "find": "math.sqrt(dot(a, a)) * math.sqrt(dot(b, b))",
+  "replace": "dot(a, a)"
+ },
+ {
+  "name": "the most different word",
+  "find": "max(others",
+  "replace": "min(others"
+ }
+]

@@ -1,0 +1,431 @@
+# Extra practice for the foundation lesson. The site offers it when a learner needs it.
+# needs: earlier skills that this one builds on. A second miss leads back to the weakest of them.
+# again: the idea explained a different way, then new questions.
+# understand: reading and changing working code, for learners whose code passes but who can't explain it.
+- skill: learning
+  needs: []
+  again:
+    - kind: read
+      title: The shower tap
+      body: |
+        You step into a shower in a strange house. You turn the tap a little: too cold. You turn it more: a bit too hot. Back a little: right.
+
+        That is the whole of training:
+
+        | Shower | Program |
+        |---|---|
+        | The position of the tap | The number `w` |
+        | "Too cold, by a lot" | The miss |
+        | Turn by a lot or by a little | Miss × learning rate |
+        | The water is right | The misses are small |
+
+        If you turn the tap wildly, you swing between ice and fire. That is a learning rate that is too high.
+
+        **And testing?** Imagine someone who only ever used one shower says "I can handle any shower". You'd let them try **another** one before you believe it. A model has to be tried on examples that it hasn't seen, for the same reason.
+
+        ### A tiny example
+
+        ```text
+        real time 10, guess 4      miss  6   → w goes up a lot
+        real time 10, guess 9      miss  1   → w goes up a little
+        real time 10, guess 12     miss -2   → w goes down a little
+        ```
+    - kind: quiz
+      id: again-learning-1
+      body: "A program guesses 30 euros for a taxi ride that cost 20. What should happen to its number for the price of each kilometre?"
+      options: ["It should go down a little", "It should go up a little", "It should become 20"]
+      answer: 0
+      why: "The guess was too high. A small step down helps, without forgetting what other rides have taught."
+    - kind: quiz
+      id: again-learning-2
+      body: "A singer learned one song by listening to it 100 times. How do you find out whether they can sing from written music?"
+      options: ["Ask for the same song again", "Give them the notes of a song they don't know", "Count how often they practised"]
+      answer: 1
+      why: "The known song could come from memory. Only something new shows whether they learned the skill."
+  understand:
+    - kind: quiz
+      id: read-learning-1
+      title: What does this line do?
+      body: |
+        ```python
+        w = w + rate * nudge
+        ```
+
+        All the guesses are too high. Which sign does `nudge` have, and what happens to `w`?
+      options: ["Negative, so `w` goes down", "Positive, so `w` goes down", "Zero, because the program can't do better than this"]
+      answer: 0
+      why: "A miss is the real value minus the guess. When guesses are too high, the misses are below zero, so adding the nudge lowers `w`."
+    - kind: quiz
+      id: read-learning-2
+      title: Is this a fair test?
+      body: |
+        ```python
+        model = build(data)
+        score = average_miss(model, data[-10:])
+        ```
+      options: ["Yes: it is scored on the last ten only", "Yes, if there are over 20 examples", "No: the model was built with those ten too"]
+      answer: 2
+      why: "`build(data)` gets everything, the last ten included. Build with `data[:-10]`."
+    - kind: code
+      id: x-learning
+      title: "Change it: stop when it has learned enough"
+      support: [deliveries]
+      body: |
+        This code works, but it always takes 1,000 steps. After about 20, `w` hardly moves any more.
+
+        Change it so that it stops after the first step that moves `w` by **less than 0.0001**, up or down. Return two things: `w` and the number of steps it took.
+      hints:
+        - "The size of a step is `rate * nudge`. It can be negative, so use `abs`."
+- skill: tokens
+  needs: []
+  again:
+    - kind: read
+      title: The telegram clerk
+      body: |
+        A clerk sends messages with a code book. Common phrases have a number of their own: `17` means "arriving tomorrow". Rare words have to be spelled out, letter by letter.
+
+        - A message of common phrases is **short and cheap**.
+        - A message with a strange name is **long and expensive**, although it has the same number of letters.
+        - The clerk at the other end sees `17`. Ask how many letters *r* are in it, and they have to remember the phrase and count. The number itself doesn't show it.
+
+        A tokenizer is that code book. It learned from a lot of text which pieces are common enough to get a number of their own.
+
+        ### A tiny example
+
+        ```text
+        "the order"      → [the] [ order]                 2 tokens for 9 characters
+        "xq7-kk2"        → [x] [q] [7] [-] [k] [k] [2]    7 tokens for 7 characters
+        ```
+    - kind: quiz
+      id: again-tokens-1
+      body: "In the code book, \"good morning\" is number 5. A clerk receives 5. What can the clerk **not** simply read from the number?"
+      options: ["Which phrase is meant", "How many times the letter o occurs", "Which page it is on"]
+      answer: 1
+      why: "The number stands for the whole phrase. Its letters are hidden, as they are in a token."
+    - kind: quiz
+      id: again-tokens-2
+      body: "Which message needs the most tokens for its length?"
+      options: ["\"See you tomorrow at the station\"", "\"The weather is lovely today, isn't it?\"", "\"Key: 9fQ-x0Zt-77Lp\""]
+      answer: 2
+      why: "The key has no common pieces, so it is spelled out almost sign by sign."
+  understand:
+    - kind: quiz
+      id: read-tokens-1
+      title: What comes back?
+      body: |
+        ```python
+        def join_pair(pieces, pair):
+            out, i = [], 0
+            while i < len(pieces):
+                if tuple(pieces[i:i + 2]) == pair:
+                    out.append(pieces[i] + pieces[i + 1])
+                    i += 2
+                else:
+                    out.append(pieces[i])
+                    i += 1
+            return out
+
+        join_pair(["l", "o", "l", "o", "l"], ("l", "o"))
+        ```
+      options: ["`[\"lo\", \"lo\", \"l\"]`", "`[\"lo\", \"lol\"]`", "`[\"lolol\"]`"]
+      answer: 0
+      why: "Both places where the pair occurs are joined. The last \"l\" has no partner, so it stays alone."
+    - kind: quiz
+      id: read-tokens-2
+      title: Why not the first match?
+      body: |
+        The pieces are `["parcel", "parcels"]`. An encoder takes the **first** piece in the list that fits. What happens to the text "parcels"?
+      options: ["It becomes one token", "It crashes: two pieces fit", "It becomes \"parcel\" and a separate \"s\""]
+      answer: 2
+      why: "\"parcel\" comes first in the list and fits, so the \"s\" is left over. Taking the longest piece avoids that."
+    - kind: code
+      id: x-tokens
+      title: "Change it: compare languages"
+      body: |
+        This code works for one text. Turn it into `compare(texts, encode)`.
+
+        `texts` is a dictionary such as `{"English": "...", "Greek": "..."}`. Return a dictionary with the characters for each token, **rounded to two decimals**, for each language. The language with the most characters for each token comes first. Leave out empty texts.
+      hints:
+        - "Go through `texts.items()`, and skip a text that is empty."
+        - "`dict(sorted(lengths.items(), key=lambda item: item[1], reverse=True))` puts the largest first."
+- skill: prediction
+  needs: [learning]
+  again:
+    - kind: read
+      title: The neighbour who finishes your sentences
+      body: |
+        You have a neighbour who finishes everybody's sentences. After "It looks like …" they say "rain". They don't look out of the window. They have just heard it a thousand times.
+
+        Often they are right, because people talk about real things. Sometimes they are wrong, and they sound **exactly the same** in both cases.
+
+        Ask them about a street they've never heard of, and they still finish the sentence: "Elm Road? That's … behind the church." Many roads are.
+
+        - **More context helps.** After "It looks like the train is …" they say "late", not "rain".
+        - **They count, and you can too.** If "rain" came 6 times out of 10, its share is 0.6.
+        - **No window.** They never check. If the truth matters, someone has to tell them.
+
+        ### A tiny example
+
+        ```text
+        heard:   "tea with milk"  "tea with milk"  "tea with lemon"
+        after "with":  milk 2 of 3 = 0.67    lemon 1 of 3 = 0.33
+        ```
+    - kind: quiz
+      id: again-prediction-1
+      body: "Your neighbour heard \"turn left\" 4 times and \"turn right\" 12 times. What share does \"left\" have after \"turn\"?"
+      options: ["4", "0.33, because 4 is a third of 12", "0.25"]
+      answer: 2
+      why: "\"turn\" was followed by something 16 times. 4 ÷ 16 = 0.25. Divide by the total, not by the other count."
+    - kind: quiz
+      id: again-prediction-2
+      body: "The neighbour tells you, very sure, when a small shop closes. They have never been there. What is the best thing to do?"
+      options: ["Check with the shop", "Believe it, because they are so sure of it", "Ask the neighbour again"]
+      answer: 0
+      why: "Their tone says nothing about the truth, and asking again gives you another likely sentence. Only the shop knows."
+  understand:
+    - kind: quiz
+      id: read-prediction-1
+      title: What is in the counts?
+      body: |
+        ```python
+        words = "a b a b a c".split()
+        counts = {}
+        for word, following in zip(words, words[1:]):
+            after = counts.setdefault(word, {})
+            after[following] = after.get(following, 0) + 1
+        ```
+
+        What is `counts["a"]`?
+      options: ["`{\"b\": 2}`, because \"c\" is the last word and has no successor", "`{\"b\": 2, \"c\": 1}`", "`{\"b\": 1, \"c\": 1}`"]
+      answer: 1
+      why: "\"a\" is followed by \"b\" twice and by \"c\" once. It is \"c\" itself that has nothing after it."
+    - kind: quiz
+      id: read-prediction-2
+      title: Why this order?
+      body: |
+        A model looks for the last three words in its text first, then for the last two, and then for the last one. Why does it start with three?
+      options: ["Three words are found more often", "It is faster", "More context gives a better-fitting next word"]
+      answer: 2
+      why: "Long matches are rarer, but they fit better. If there is none, a shorter one is still better than nothing."
+    - kind: code
+      id: x-prediction
+      title: "Change it: the best few words"
+      body: |
+        This code gives the one most likely word. A keyboard needs several.
+
+        Write `top(counts, word, n)`. Return a list of the `n` most likely words with their shares, best first: `[("cat", 0.5), ("dog", 0.375)]`. The shares are out of **everything** that followed the word. For a word it never saw, return `[]`.
+      hints:
+        - "Work out the total before you shorten the list."
+        - "`sorted(after, key=after.get, reverse=True)[:n]`"
+- skill: sampling
+  needs: [prediction]
+  again:
+    - kind: read
+      title: The bag of marbles
+      body: |
+        A bag holds 6 red marbles, 3 blue and 1 green. You take one without looking, note the colour and put it back.
+
+        - Usually you get red. Not always.
+        - Ten draws won't give you exactly 6, 3 and 1. A thousand draws come close to 60%, 30% and 10%.
+        - Drawing again doesn't change the bag.
+
+        **Temperature** changes the bag before you draw. When it is low, most of the marbles are red. At 0, all are red. When it is high, the colours become nearly equal.
+
+        But what if the right answer is **blue**? Then a bag full of red marbles gives you the wrong answer every single time. A low temperature makes the draw predictable. It doesn't make it right.
+
+        ### A tiny example
+
+        ```text
+        bag at temperature 1:    red 0.6    blue 0.3    green 0.1
+        r = 0.55  → red          (0.55 is under 0.6)
+        r = 0.75  → blue         (0.6 + 0.3 = 0.9 is the first total over 0.75)
+        ```
+    - kind: quiz
+      id: again-sampling-1
+      body: "You draw from the bag with 6 red, 3 blue and 1 green marbles. The random number is 0.93. Which colour is it?"
+      options: ["Red, because most of them are", "Green", "Blue"]
+      answer: 1
+      why: "Red reaches 0.6 and blue reaches 0.9. Both totals are under 0.93, so it is green."
+    - kind: quiz
+      id: again-sampling-2
+      body: "An assistant answered correctly 7 times out of 10. A teammate asks once, gets a right answer and says \"it works\". What is missing?"
+      options: ["Nothing: it was right", "A higher temperature", "A count over many tries"]
+      answer: 2
+      why: "One draw says little about the bag. With 7 out of 10, a single try looks fine most of the time."
+  understand:
+    - kind: quiz
+      id: read-sampling-1
+      title: Which word is picked?
+      body: |
+        ```python
+        reached = 0
+        for word, share in {"yes": 0.2, "no": 0.5, "maybe": 0.3}.items():
+            reached += share
+            if r < reached:
+                return word
+        ```
+
+        What does it return for `r = 0.6`?
+      options: ["`\"no\"`", "`\"maybe\"`, because 0.6 is more than each single share", "`\"yes\"`"]
+      answer: 0
+      why: "After \"yes\" the total is 0.2, and after \"no\" it is 0.7. That is the first total above 0.6."
+    - kind: quiz
+      id: read-sampling-2
+      title: What if you forget to rescale?
+      body: |
+        Someone keeps only the two best words, with shares of 0.4 and 0.2, and spins the wheel without changing them. What goes wrong?
+      options: ["Nothing: 0.4 is still twice 0.2", "The numbers no longer cover the range from 0 to 1", "The two words change places"]
+      answer: 1
+      why: "Random numbers from 0.6 to 1 now belong to no word. Divide both shares by their total of 0.6."
+    - kind: code
+      id: x-sampling
+      title: "Change it: ask many times"
+      body: |
+        `ask()` gives one answer by chance. Write `ask_many(ask_once, times)` to find out how often each answer comes up.
+
+        It calls the function that it is given exactly `times` times. It returns a dictionary of each answer with its share, the most common first: `{"good": 0.61, "salty": 0.29, "strange": 0.1}`.
+      hints:
+        - "`Counter(ask_once() for _ in range(times))` counts the answers, and `.most_common()` sorts them."
+- skill: meaning
+  needs: [tokens]
+  again:
+    - kind: read
+      title: Two arrows and a noisy party
+      body: |
+        **Embeddings are arrows.** Draw an arrow for each word on paper. Words with similar meanings point in similar directions. To compare two arrows, look at the **angle** between them and not at how long they are. A long arrow and a short one can point the same way.
+
+        That is why we divide by the length. Without it, the longest arrow wins every comparison.
+
+        **Attention is choosing whom to listen to.** At a party ten people talk at once. You are "bat". Someone says "cave", someone else says "and". You listen hard to "cave", hardly to "and", and now you know that you are the animal and not the thing for hitting balls.
+
+        ### A tiny example
+
+        ```text
+        question  [1, 0]
+        page A    [2, 0]    same direction                 similarity 1.00
+        page B    [5, 5]    longer, but another direction  similarity 0.71
+        ```
+
+        Page B has the larger dot product, 5 against 2. Page A is still the better match.
+    - kind: quiz
+      id: again-meaning-1
+      body: "The arrow for \"boat\" is [3, 1]. Which arrow points the same way?"
+      options: ["[1, 3]", "[6, 2]", "[3, 3], because it starts with the same number"]
+      answer: 1
+      why: "[6, 2] is twice [3, 1]: longer, but in the same direction."
+    - kind: quiz
+      id: again-meaning-2
+      body: "In \"the mouse ran under the sofa\", which word would \"mouse\" have to listen to most, so that it doesn't end up as a computer mouse?"
+      options: ["\"the\"", "\"under\", because it stands between the two nouns", "\"ran\""]
+      answer: 2
+      why: "Computer mice don't run. \"The\" fits everything, and \"under\" would fit both kinds."
+  understand:
+    - kind: quiz
+      id: read-meaning-1
+      title: What does this print?
+      body: |
+        ```python
+        def dot(a, b):
+            return sum(x * y for x, y in zip(a, b))
+
+        print(dot([1, 0, 2], [3, 5, 1]))
+        ```
+      options: ["`5`", "`12`, the sum of all the numbers in the two lists", "`10`"]
+      answer: 0
+      why: "1 × 3 + 0 × 5 + 2 × 1 = 5."
+    - kind: quiz
+      id: read-meaning-2
+      title: Weights in attention
+      body: |
+        In a sentence of four words, a word's scores are all 0. After softmax, what are the four weights?
+      options: ["All 0, because nothing fits", "0.25 each", "1 for the word itself, and 0 for the other three"]
+      answer: 1
+      why: "Softmax always gives shares that add up to 1. Equal scores give equal shares. That is what happens when nothing in the sentence helps."
+    - kind: code
+      id: x-meaning
+      title: "Change it: several neighbours"
+      support: [words_map]
+      body: |
+        This code finds the closest word. Write `neighbours(word, words, n)`, which returns the `n` closest ones.
+
+        Return a list with each word and its similarity, **rounded to two decimals**, the most similar first: `[("kitten", 0.99), ("dog", 0.97)]`. The word itself isn't one of its neighbours.
+      hints:
+        - "Build a list of pairs `(w, round(similarity(...), 2))` for every other word."
+        - "`sorted(others, key=lambda item: item[1], reverse=True)[:n]`"
+- skill: context
+  needs: [tokens, prediction]
+  again:
+    - kind: read
+      title: The interpreter with no memory
+      body: |
+        You talk through an interpreter who forgets everything the moment they finish a sentence. The only way to have a conversation is to hand them a **notebook** each time, with everything that was said so far. They read it from the start, add one reply and hand it back.
+
+        - They seem to remember you. In fact **the notebook** does.
+        - The notebook has a fixed number of pages. When it is full, you have to tear some out.
+        - If you tear out the first page, with "always be polite" on it, they stop being polite. They aren't being difficult. They can't know.
+        - They also need an empty page for the reply.
+
+        That is a chat with a language model. The notebook is the list of messages, and its size is the context window.
+
+        ### A tiny example
+
+        ```text
+        window 20    instructions 5    room for the reply 6
+        left for the chat:  20 - 5 - 6 = 9
+        ```
+    - kind: quiz
+      id: again-context-1
+      body: "You hand the interpreter a notebook that holds only your latest question: \"And how much is the second one?\" What will they do?"
+      options: ["Remember the first question", "Ask what you mean, or guess", "Refuse to say anything"]
+      answer: 1
+      why: "Without the earlier pages, \"the second one\" means nothing. A model may well guess instead of asking."
+    - kind: quiz
+      id: again-context-2
+      body: "The window holds 1,000 tokens. The instructions need 200 and a reply may need 300. How much is left for the conversation?"
+      options: ["800", "700, because the instructions are always sent and don't count", "500"]
+      answer: 2
+      why: "Everything shares the same window: 1,000 − 200 − 300 = 500."
+  understand:
+    - kind: quiz
+      id: read-context-1
+      title: Which messages are kept?
+      body: |
+        ```python
+        kept = []
+        for message in reversed(messages):
+            limit -= count(message["content"])
+            if limit < 0:
+                break
+            kept.insert(0, message)
+        ```
+
+        The messages need 2, 9, 3 and 4 tokens, oldest first. The limit is 10. Which are kept?
+      options: ["The ones with 2, 3 and 4, which need 9", "The ones with 3 and 4", "The ones with 2 and 9"]
+      answer: 1
+      why: "From the end: 4, then 3, makes 7. The next one needs 9, which is too much, so the loop stops. It never looks at the 2."
+    - kind: quiz
+      id: read-context-2
+      title: Why a new list?
+      body: |
+        ```python
+        def say(self, text):
+            asked = self.messages + [{"role": "user", "content": text}]
+            reply = self.model(asked)
+            self.messages = asked + [{"role": "assistant", "content": reply}]
+            return reply
+        ```
+
+        The model raises an error. What is in `self.messages` afterwards?
+      options: ["The same as before the call", "Everything but the reply", "Nothing"]
+      answer: 0
+      why: "`+` builds a new list, and `self.messages` is only set after the reply has arrived. The next try starts clean."
+    - kind: code
+      id: x-context
+      title: "Change it: say what is missing"
+      body: |
+        This code leaves out old messages without telling anyone. The model then doesn't know that something is missing.
+
+        Change it: if any messages were left out, begin the list with `{"role": "system", "content": "2 earlier messages were left out."}`, with the right number. If everything fits, add nothing. The note itself doesn't count towards the limit.
+      hints:
+        - "The number is `len(messages) - len(kept)`."
+        - "Insert the note at the front, after the loop."

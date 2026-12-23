@@ -1,0 +1,17 @@
+[
+ {
+  "name": "half of the room",
+  "find": "window - reply_tokens",
+  "replace": "window - reply_tokens // 2"
+ },
+ {
+  "name": "far too much left out",
+  "find": "window - reply_tokens",
+  "replace": "window // 3"
+ },
+ {
+  "name": "the newest left out",
+  "find": "rest = rest[1:]",
+  "replace": "rest = rest[:-1]"
+ }
+]

@@ -1,0 +1,12 @@
+[
+ {
+  "name": "stops at once when going down",
+  "find": "abs(rate * nudge)",
+  "replace": "rate * nudge"
+ },
+ {
+  "name": "never stops early",
+  "find": "< 0.0001",
+  "replace": "< 0"
+ }
+]

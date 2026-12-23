@@ -1,0 +1,22 @@
+[
+ {
+  "name": "moves on by one after a join",
+  "find": "            i += 2",
+  "replace": "            i += 1"
+ },
+ {
+  "name": "joins the wrong way round",
+  "find": "pieces[i] + pieces[i + 1]",
+  "replace": "pieces[i + 1] + pieces[i]"
+ },
+ {
+  "name": "counts every pair once",
+  "find": "pairs[pair] += 1",
+  "replace": "pairs[pair] = 1"
+ },
+ {
+  "name": "pairs across words",
+  "find": "    for pieces in words:\n        for pair in zip(pieces, pieces[1:]):\n            pairs[pair] += 1",
+  "replace": "    pieces = sum(words, [])\n    for pair in zip(pieces, pieces[1:]):\n        pairs[pair] += 1"
+ }
+]

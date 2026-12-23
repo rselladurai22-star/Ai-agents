@@ -1,0 +1,7 @@
+[
+ {
+  "name": "only one temperature repaired",
+  "find": "(score - best) / temperature",
+  "replace": "(score - best) / (temperature if temperature < 1 else 1)"
+ }
+]

@@ -1,0 +1,17 @@
+[
+ {
+  "name": "zeros crash",
+  "find": " if lengths else 0",
+  "replace": ""
+ },
+ {
+  "name": "each pair twice",
+  "find": "titles[i + 1:]",
+  "replace": "titles[:i] + titles[i + 1:]"
+ },
+ {
+  "name": "not divided by the lengths",
+  "find": "/ lengths if lengths",
+  "replace": "if lengths"
+ }
+]

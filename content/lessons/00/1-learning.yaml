@@ -1,0 +1,223 @@
+title: Learning from examples
+label: Section 1
+skill: learning
+minutes: 55
+summary: Write a program that finds a rule by itself, and learn how to tell whether it really learned anything.
+steps:
+  - kind: predict
+    id: s1-p
+    phase: Start with a guess
+    title: A courier with no rules
+    body: |
+      A bicycle courier wants an app that says how long a delivery will take. She has notes from four trips:
+
+      | Distance | Time |
+      |---|---|
+      | 1 km | 5 minutes |
+      | 2 km | 8 minutes |
+      | 3 km | 13 minutes |
+      | 4 km | 16 minutes |
+
+      Nobody gives you a formula. How could a program work out a rule for a trip of 6 km?
+    options:
+      - "It can't. A person has to write the rule, and the program only follows it."
+      - "Try a rule, measure how wrong it is, change it a little, and repeat."
+      - "Look up 6 km in the notes."
+    answer: 1
+    why: |
+      6 km isn't in the notes, so looking it up finds nothing. But a program can start with a bad rule and improve it by measuring its own mistakes. That is called **training**, and it is the idea behind every model in this course, from this courier app to the largest chatbots.
+  - kind: read
+    phase: The idea
+    title: Learning is adjusting
+    body: |
+      ### An everyday example
+
+      You cook soup in a new kitchen. The first time, you add too little salt. You taste it and add a bit more next time. After a few days the soup is right. Nobody gave you a formula. You had three things: a **guess**, a way to **notice how far off** you were, and **small corrections**.
+
+      A program can do exactly that.
+
+      ### The same thing with the courier
+
+      Our rule has one number in it, `w`: the minutes for each kilometre.
+
+      > guess = `w` × kilometres
+
+      With `w = 2`, a trip of 3 km should take 6 minutes. It really took 13. So the guess is too low by 7, and `w` should go up.
+
+      ### Four words you will meet everywhere
+
+      | Word | Meaning | Here |
+      |---|---|---|
+      | **Model** | A rule with numbers in it that can be adjusted | `w × km` |
+      | **Parameter** | One of those adjustable numbers | `w` |
+      | **Training** | Adjusting the numbers until the guesses fit the examples | Finding a good `w` |
+      | **Using the model** | Keeping the numbers fixed and asking for a guess | "How long for 6 km?" |
+
+      Our model has 1 parameter. A large language model has billions of them. The way they are found is the same in spirit: guess, measure the miss, adjust, repeat.
+  - kind: try
+    phase: See it
+    title: Find the number yourself, then let the program do it
+    body: |
+      1. Move the slider. Try to make the average miss as small as you can.
+      2. Press **Start again**, then press **Take one training step** several times. Watch how the steps get smaller as the guesses get better.
+      3. Press **Start again**, choose **Big steps**, and take six steps. What happens?
+    demo: learning
+  - kind: read
+    phase: By hand
+    title: One training step, with real numbers
+    body: |
+      Start with `w = 0`. Every guess is 0 minutes, so every trip is missed by its full time.
+
+      For each trip, multiply **how much we missed by** the **distance**. A long trip says more about the minutes for each kilometre than a short one, so it gets more say.
+
+      | km | Real time | Guess | Miss | Miss × km |
+      |---|---|---|---|---|
+      | 1 | 5 | 0 | 5 | 5 |
+      | 2 | 8 | 0 | 8 | 16 |
+      | 3 | 13 | 0 | 13 | 39 |
+      | 4 | 16 | 0 | 16 | 64 |
+
+      The average of the last column is (5 + 16 + 39 + 64) ÷ 4 = **31**. Call it the **nudge**. It is positive, so `w` must go up.
+
+      We don't add all of 31, because that would shoot far past the answer. We add a small part of it. The size of that part is called the **learning rate**. With a rate of 0.05:
+
+      > new `w` = 0 + 0.05 × 31 = **1.55**
+
+      The next step starts at 1.55, finds smaller misses, and moves by less. After about 20 steps it settles near **4.13**.
+
+      In the last panel, big steps made things worse: each step jumped past the best number and landed further away on the other side.
+  - kind: code
+    phase: Build it
+    id: s1-build
+    title: A program that learns
+    support: [deliveries]
+    body: |
+      Write three small functions:
+
+      - `guess(w, km)` is the model.
+      - `average_miss(w, data)` says how wrong it is. A guess that is 2 too high and one that is 2 too low are both misses of 2, so use `abs`.
+      - `train(data, steps, rate)` starts at `w = 0`, takes the training steps and returns `w`.
+
+      The data is a list of `(km, minutes)` pairs. Press **Run** to see the learning happen, and **Check** to test it. If you'd rather fill in gaps first, open the partly written version.
+    hints:
+      - "`guess` is one multiplication. `average_miss` adds up `abs(minutes - guess(w, km))` for every pair and divides by `len(data)`."
+      - "The nudge is `sum((minutes - guess(w, km)) * km for km, minutes in data) / len(data)`."
+      - "The last line of the loop is `w = w + rate * nudge`."
+  - kind: read
+    phase: The idea
+    title: Learning or remembering?
+    body: |
+      ### An everyday example
+
+      Two students prepare for an exam with last year's paper. One learns how to solve the problems. The other learns the answers by heart. Test both with **last year's paper**, and the second one wins with full marks. Give them a **new paper**, and you see who learned something.
+
+      ### The same thing with models
+
+      A model can also learn its examples by heart. It then looks perfect on them and fails on anything new. That is called **overfitting**.
+
+      So you never judge a model with the examples it learned from. You **hold some back**:
+
+      | Part of the data | What it is for |
+      |---|---|
+      | Practice data | The model learns from it |
+      | Held-back data | Only for the test. The model never sees it before |
+
+      You will use this rule all through the course. An AI feature that was only tried on the examples it was built with hasn't been tested yet.
+  - kind: code
+    phase: Break it
+    id: s1-break
+    dimension: debugging
+    title: The model that knows the answers by heart
+    support: [deliveries]
+    body: |
+      Two models compete. `memorise` stores every trip and says 20 for anything else. `line` learns a pattern. `compare` says which is better, and it chooses `memorise`, with a perfect score.
+
+      In use, `memorise` is hopeless. The comparison is unfair, not the models.
+
+      Change `compare`:
+
+      - Hold back the **last quarter** of the data. For 8 trips that is the last 2. Use at least one.
+      - Build each model from the rest.
+      - Score each model on the held-back trips only.
+    hints:
+      - "`held_back = max(1, len(data) // 4)`"
+      - "`data[:-held_back]` is everything except the last ones, and `data[-held_back:]` is only the last ones."
+      - "`build(...)` gets the first part, and `average_miss(model, ...)` gets the second."
+  - kind: read
+    phase: The bigger picture
+    title: AI, machine learning, language models
+    body: |
+      These words are often mixed up. Each one is a part of the one before it:
+
+      | Term | What it means | Example |
+      |---|---|---|
+      | **Artificial intelligence** | Any program that does something we'd call clever | A chess program with rules written by people |
+      | **Machine learning** | AI that finds its rules from examples | Your courier model |
+      | **Deep learning** | Machine learning with many layers of adjustable numbers | Recognising a face in a photo |
+      | **Large language model (LLM)** | A deep-learning model trained on a huge amount of text to predict the next piece of text | The model behind a chat assistant |
+
+      So your courier model and a chat assistant belong to the same family. One has a single number and learned from four trips. The other has billions of numbers and learned from an enormous amount of text.
+
+      ### Training and using are two separate times
+
+      Training happens first. It can take months and many computers. Then the numbers are **frozen**, and people use the model. While you chat with it, its numbers don't change. Two things follow:
+
+      - It doesn't know about events after its training, unless someone gives it that information.
+      - It doesn't learn from your conversation. If it seems to remember something, a program around it saved that and sent it again. You will build this in Section 6.
+  - kind: read
+    phase: Go deeper
+    deeper: true
+    title: Where the nudge comes from
+    body: |
+      You don't need this to go on.
+
+      The nudge isn't a trick. Suppose we measure the error as the **square** of the miss: (minutes − w × km)². If you plot this error for every possible `w`, you get a valley. The slope of the valley at your current `w` tells you which way is down. For this error the slope is −2 × miss × km, averaged over the trips. Walking against the slope means adding a positive amount of miss × km. That is our nudge. The 2 is hidden in the learning rate.
+
+      This method is called **gradient descent**. "Gradient" is another word for slope. With billions of parameters you need one slope for each, and an efficient way to work them all out is called **backpropagation**.
+
+      Why did a rate of 0.3 fail? Near the bottom of the valley, one step multiplies the distance from the best `w` by 1 − rate × average(km²). Here average(km²) = (1 + 4 + 9 + 16) ÷ 4 = 7.5. With 0.05 that gives 0.625, so the distance shrinks with each step. With 0.3 it gives −1.25: each step lands on the other side, and further away.
+  - kind: quiz
+    id: s1-q1
+    phase: Section check
+    body: "A shop trains a model to predict sales. On the days that it learned from, it is off by 1%. What do you know about next week?"
+    options: ["It will be off by about 1%", "It will be off by more, because sales always change", "Very little, until it is tested on days it hasn't seen"]
+    answer: 2
+    why: "A good score on the practice data can come from memorising. Hold some days back and test on those."
+  - kind: quiz
+    id: s1-q2
+    phase: Section check
+    body: "During training, the average miss goes 9, 14, 25, 48. What is the first thing to try?"
+    options: ["A smaller learning rate", "More training steps with the same rate", "More examples, so that it has more to learn from"]
+    answer: 0
+    why: "The miss grows with every step, so each step jumps past the best value. More steps of the same size make it worse."
+  - kind: code
+    phase: Section check
+    id: s1-check
+    title: "On your own: learn two numbers"
+    support: [deliveries]
+    body: |
+      In another town, riders spend some minutes loading the bike before they leave. The rule needs a second number:
+
+      > guess = `w` × km + `b`
+
+      Write `train(data, steps, rate)`. It returns both numbers, `(w, b)`.
+
+      Both start at 0, and both learn from the same misses:
+
+      - `w` moves by rate × the average of **miss × km**, as before.
+      - `b` moves by rate × the average of the **misses**. The distance doesn't matter for loading.
+
+      In each step, work out all the misses first, and then change both numbers.
+    hints:
+      - "Start each step with `misses = [(km, minutes - (w * km + b)) for km, minutes in data]`."
+      - "Then `w` uses `sum(miss * km for km, miss in misses) / len(data)`."
+      - "And `b` uses `sum(miss for km, miss in misses) / len(data)`."
+  - kind: explain
+    id: s1-e
+    phase: In your own words
+    body: "A friend asks: \"How can a computer learn something that nobody programmed?\" Answer in three or four sentences, with an example that isn't about deliveries."
+    model: "A person writes a rule with adjustable numbers, but doesn't fill in the numbers. The program makes a guess for an example, measures how far off it was, and moves the numbers a little in the direction that makes the miss smaller. After many repetitions the numbers fit. For example, a program could learn how much a flat costs for each square metre from a list of flats that were sold. To know whether it really learned, you test it on flats that weren't in the list."
+    rubric:
+      - "Says that the program guesses and measures how wrong the guess was"
+      - "Says that numbers are adjusted a little, many times"
+      - "Says that it is tested on examples it hasn't seen, or gives an example of its own that fits"
