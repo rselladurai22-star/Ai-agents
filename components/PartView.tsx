@@ -23,7 +23,7 @@ function StepView({ step, steps }: { step: Step; steps: Step[] }) {
   if (step.after && !first?.done && !first?.solution)
     return <div className="step" id={step.anchor}><p className="note">A question about the cause appears here once your fix passes.</p></div>;
   return (
-    <div className="step" id={step.anchor}>
+    <div className={`step ${step.kind === "read" ? "read" : ""}`} id={step.anchor}>
       {step.title && <h3>{step.title}</h3>}
       {step.kind === "read" && <Html html={step.body} />}
       {step.kind === "try" && <><Html html={step.body} /><DemoView demo={step.demo} /></>}
@@ -52,7 +52,7 @@ export function PartView({ steps }: { steps: Step[] }) {
   useLinkedTask();
   return steps.map((s, i) => (
     <Fragment key={s.key}>
-      {s.phase && s.phase !== steps[i - 1]?.phase && <h2>{s.phase}</h2>}
+      {s.phase && s.phase !== steps[i - 1]?.phase && <h2 className="phase">{s.phase}</h2>}
       <StepView step={s} steps={steps} />
     </Fragment>
   ));

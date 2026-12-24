@@ -287,7 +287,7 @@ export function Evaluation({ lesson, outline, evaluation, base, after, lengths }
       <p className="clock" role="timer">{expired ? `Time is over. ${again ? "Waiting to submit" : "Submitting"}` : now ? `${minutes}:${String(seconds).padStart(2, "0")} left` : "…"}</p>
       {both}
       {/* Nothing can change once it is submitted, or when the time is over. */}
-      <div inert={busy || expired}>
+      <div className="exam" inert={busy || expired}>
       <h2>Build (40%)</h2>
       <CodeStep key={`build ${exam.key}`} code={version.build} exam={exam.key} />
       <h2>Diagnose (25%)</h2>

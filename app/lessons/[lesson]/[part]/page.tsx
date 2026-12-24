@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Evaluation } from "@/components/Evaluation";
 import { LessonAdvice } from "@/components/AdviceList";
+import { Arrow } from "@/components/icons";
 import { PartView } from "@/components/PartView";
 import { getLesson, getLessons, lessonsAfter } from "@/lib/course";
 import { lessonOutline } from "@/lib/outline";
@@ -44,12 +45,12 @@ export default async function PartPage({ params }: Props) {
   const part = lesson.parts[i], next = lesson.parts[i + 1];
   return (
     <>
-      {which}
+      <p className="which"><span>{lessonName(lesson.number)}: {lesson.title}</span><span>{part.minutes} min</span></p>
       <h1>{part.title}</h1>
       <p className="lead">{part.summary}</p>
       <PartView steps={part.steps} />
       {part.skill && <LessonAdvice lesson={lessonOutline(lesson)} skill={part.skill} title="Before you move on" />}
-      <p className="next"><Link className="button primary" href={next ? `${base}/${next.slug}` : `${base}/evaluation`}>Next: {next?.title ?? "Evaluation"}</Link></p>
+      <p className="next"><Link className="button primary onward" href={next ? `${base}/${next.slug}` : `${base}/evaluation`}>Next: {next?.title ?? "Evaluation"}<Arrow /></Link></p>
     </>
   );
 }

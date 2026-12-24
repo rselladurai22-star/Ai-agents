@@ -7,9 +7,16 @@ import { indentWithTab } from "@codemirror/commands";
 import { EditorState } from "@codemirror/state";
 import { keymap } from "@codemirror/view";
 
-/** Two of the default colours are too pale on white to read easily. */
-const DARKER: Record<string, string> = { "#e40": "#b03000", "#f00": "#c00000" };
-const colours = HighlightStyle.define(defaultHighlightStyle.specs.map((s) => (DARKER[s.color as string] ? { ...s, color: DARKER[s.color as string] } : s)));
+/** The editor is dark in both themes. These are the default colours, each made light enough to read on it. */
+const ON_DARK: Record<string, string> = {
+  "#404740": "#a4abbb", "#708": "#d3a6ff", "#219": "#8fb4ff", "#164": "#7fdcb0", "#a11": "#ffb38a", "#e40": "#ff9d7a", "#00f": "#8fc7ff", "#30a": "#c3b5ff",
+  "#085": "#7fdcb0", "#167": "#74d6e4", "#256": "#74d6e4", "#00c": "#8fc7ff", "#940": "#a4abbb", "#f00": "#ff9d94",
+};
+const colours = HighlightStyle.define(defaultHighlightStyle.specs.map((s) => (s.color ? { ...s, color: ON_DARK[s.color as string] ?? "#e6e9f0" } : s)));
+const dark = EditorView.theme({
+  "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, ::selection": { background: "#2f4a86 !important" },
+  ".cm-cursor": { borderLeftColor: "#fff" }, ".cm-activeLine": { background: "#ffffff0a" }, ".cm-activeLineGutter": { background: "#ffffff14", color: "#e6e9f0" },
+}, { dark: true });
 
 /** Nothing is closed for the learner. The editor can't tell a bracket or quote that needs a partner from one inside a text. */
 const closing = EditorState.languageData.of(() => [{ closeBrackets: { brackets: [] } }]);
@@ -29,7 +36,7 @@ export function Editor({ value, onChange, onRun, label }: {
         doc: value,
         extensions: [
           keymap.of([{ key: "Mod-Enter", run: () => { handlers.current.onRun?.(); return true; } }, indentWithTab]),
-          closing, basicSetup, syntaxHighlighting(colours), python(), indentUnit.of("    "),
+          closing, basicSetup, syntaxHighlighting(colours), dark, python(), indentUnit.of("    "),
           EditorView.contentAttributes.of({ "aria-label": label }),
           EditorView.updateListener.of((u) => { if (u.docChanged) handlers.current.onChange?.(u.state.doc.toString()); }),
         ],

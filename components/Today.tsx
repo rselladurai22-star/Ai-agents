@@ -7,6 +7,7 @@ import { type DueReview, type SkillOutline, planReviews } from "@/lib/learning";
 import { setMinutes, useProgress, useToday } from "@/lib/progress";
 import { examStage } from "@/lib/stored";
 import { type LessonOutline, currentLesson, lessonName, lessonNamed, nextPart, partDone, skipped } from "@/lib/status";
+import { Meter } from "./icons";
 import { AdviceList } from "./AdviceList";
 
 const LENGTHS = [30, 60, 120];
@@ -44,6 +45,7 @@ export function Today({ skills, lessons }: { skills: SkillOutline[]; lessons: Le
         ))}
       </fieldset>
 
+      <div className="today"><div>
       {exam && (
         <section className="panel" id="exam">
           <h2>Your {lessonName(exam.lesson)} evaluation is {stage === "marks" ? "waiting for your marks" : stage === "over" ? "over" : "still open"}</h2>
@@ -81,6 +83,7 @@ export function Today({ skills, lessons }: { skills: SkillOutline[]; lessons: Le
           <h2>{`${now.length ? "Then " : ""}${done.done ? "carry on with" : "start"} “${part.title}”`.replace(/^./, (c) => c.toUpperCase())}</h2>
           <p>{part.summary}</p>
           <p className="note">{lessonName(lesson.number)}. {done.done ? `${done.done} of ${done.of} steps done.` : `${done.of} steps, about ${part.minutes} minutes in all.`}{now.length > 0 && ` You have about ${left} minutes for it today.`}</p>
+          {done.done > 0 && <p><Meter {...done} /></p>}
           <Link className={`button ${busy ? "" : "primary"}`} href={`/lessons/${lesson.number}/${part.slug}`}>{done.done ? "Carry on" : "Start"}</Link>
         </> : lesson ? <>
           <h2>{now.length ? "Then " : ""}{p.evals.some((e) => e.lesson === lesson.number) ? (now.length ? "retake" : "Retake") : now.length ? "take" : "Take"} the {lessonName(lesson.number)} evaluation</h2>
@@ -96,10 +99,12 @@ export function Today({ skills, lessons }: { skills: SkillOutline[]; lessons: Le
         </>}
       </section>
 
+      </div><aside>
       <h2>Coming up</h2>
       {upcoming.length > 0
         ? <ul className="plain">{upcoming.map((k) => <li key={k.id}><span>{k.name}</span><span className="note">{when(p.reviews[k.id].due, today)}</span></li>)}</ul>
         : <p>{now.length + later.length > 0 ? "Finish a review to see when it comes back." : "Finish a section, and its first review appears here for the next day. After that it returns after 3, 7, 14 and 30 days if you get it right."}</p>}
+      </aside></div>
     </>
   );
 }

@@ -257,6 +257,39 @@ async function layout({ page, shot, saved, open, type, press }) {
   const starts = await page.locator(".stages ol").evaluateAll((l) => l.map((o) => [o.closest("section").querySelector("h3").innerText, o.start, o.className]));
   check("the stages are numbered from Lesson 1", starts[0][1] === 1 && starts[0][2] === "track" && starts[1][1] === 0 && starts[2][0].startsWith("Stage 1:") && starts[2][1] === 1 && starts[3][0].startsWith("Stage 2:"), JSON.stringify(starts.slice(0, 4)));
   await page.setViewportSize({ width: 1360, height: 900 });
+  // Both themes: all text can be read easily, and a choice is kept
+  const pale = () => page.evaluate(() => {
+    const at = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+    const rgba = (c) => { at.clearRect(0, 0, 1, 1); at.fillStyle = c; at.fillRect(0, 0, 1, 1); return [...at.getImageData(0, 0, 1, 1).data]; };
+    const light = (c) => { const [r, g, b] = c.map((v) => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const found = new Set();
+    for (const e of document.querySelectorAll("body *")) {
+      if (e.closest("svg, script") || !e.checkVisibility() || ![...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())) continue;
+      const layers = []; for (let x = e; x; x = x.parentElement) layers.unshift(rgba(getComputedStyle(x).backgroundColor));
+      const over = (a, b) => [0, 1, 2].map((i) => (b[i] * b[3] + a[i] * (255 - b[3])) / 255);
+      const back = layers.reduce(over, [255, 255, 255]), [hi, lo] = [light(back), light(over(back, rgba(getComputedStyle(e).color)))].sort((a, b) => b - a);
+      if ((hi + 0.05) / (lo + 0.05) < 4.5) found.add(`${((hi + 0.05) / (lo + 0.05)).toFixed(1)} ${e.className || e.tagName}: ${e.textContent.trim().slice(0, 30)}`);
+    }
+    return [...found].slice(0, 8).join("; ");
+  });
+  for (const theme of ["light", "dark"]) {
+    if (theme === "dark") await page.getByRole("button", { name: "Change between light and dark" }).click();
+    for (const path of ["/", "/today", "/progress", "/account", "/lessons/101", "/lessons/101/2-examples", "/lessons/101/projects", "/lessons/1/1-cannot-know"]) {
+      await page.goto(site + path);
+      if (/examples|projects/.test(path)) await page.locator(".cm-content").first().waitFor();
+      if (path.endsWith("examples") && theme === "light") { await page.locator(".step .option").first().click(); await page.getByRole("button", { name: "Lock in my prediction" }).click().catch(() => {}); }
+      const found = await pale();
+      check(`text has enough contrast, ${theme}: ${path}`, !found, found);
+      check(`the theme is kept, ${theme}: ${path}`, await page.evaluate(() => getComputedStyle(document.body).backgroundColor) === (theme === "dark" ? "rgb(15, 17, 22)" : "rgb(255, 255, 255)"));
+    }
+    if (theme === "dark") await shot("dark");
+  }
+  await page.getByRole("button", { name: "Change between light and dark" }).click();
+  await open("2-examples", 101);
+  await page.locator(".steps-here a").nth(3).click();
+  await page.waitForTimeout(500);
+  const landed = await page.evaluate(() => [document.getElementById(location.hash.slice(1)).getBoundingClientRect().top - document.querySelector(".top").getBoundingClientRect().bottom, document.querySelector(".steps-here [data-here]")?.getAttribute("href") === location.hash]);
+  check("the menu leads to a step, below the top bar, and marks it", landed[0] >= 0 && landed[0] < 120 && landed[1], landed.join());
   // Someone who finished the later lessons before F1 was there
   const score = { version: "A", at: 1, build: 1, debug: 1, explain: 1, quiz: 1, access: true, total: 1, passed: true, failed: [] };
   const done = (lesson) => [
@@ -849,7 +882,7 @@ async function submittedTwice({ page, open }) {
   const press = (p, button) => p.getByRole("button", { name: button }).click();
   const idle = (p) => p.waitForFunction(() => { const s = JSON.parse(localStorage.getItem("course-progress-v2")); return !s.unsent.length && !s.unsentDrafts.length; }, null, { timeout: 30000 });
   const share = (p, part) => p.getByRole("row", { name: new RegExp(`^${part}`) }).locator("td").nth(2).innerText();
-  const marking = (p) => p.getByText("Mark your explanations").waitFor({ timeout: 60000 });
+  const marking = (p) => p.getByRole("heading", { name: "Mark your explanations" }).waitFor({ timeout: 60000 });
   const says = (p, text) => p.getByText(text).waitFor({ timeout: 30000 }).then(() => true, () => false);
   const both = async () => {
     await open("evaluation", 0);
