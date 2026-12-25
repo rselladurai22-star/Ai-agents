@@ -17,7 +17,7 @@ export function LessonNav({ base, lesson }: { base: string; lesson: LessonOutlin
   // The counts make the links wider when the progress arrives, so do it again then.
   }, [path, !!p]);
   const here = lesson.parts.find((x) => path === `${base}/${x.slug}`);
-  const at = useStepInView(here?.steps.map((s) => s.anchor).join(" ") ?? "");
+  const [at, choose] = useStepInView(here?.steps.map((s) => s.anchor).join(" ") ?? "");
   // On a large screen the menu can be longer than the window: keep the current step in view.
   useEffect(() => {
     const list = nav.current?.firstElementChild, step = nav.current?.querySelector("[data-here]");
@@ -36,9 +36,9 @@ export function LessonNav({ base, lesson }: { base: string; lesson: LessonOutlin
         {item(base, "Overview", "")}
         {lesson.parts.map((x) => {
           const d = p && partDone(p, x);
-          return item(`${base}/${x.slug}`, x.title, d ? `${d.done}/${d.of}` : "", d && d.done >= d.of ? "done" : d?.done ? "begun" : "", x === here && (
+          return item(`${base}/${x.slug}`, numbered(x), d ? `${d.done}/${d.of}` : "", d && d.done >= d.of ? "done" : d?.done ? "begun" : "", x === here && (
             <ul className="steps-here" aria-label="Steps on this page">{x.steps.filter((s) => s.label).map((s) => (
-              <li key={s.key}><a href={`#${s.anchor}`} data-here={s.anchor === at || undefined}><span>{s.label}</span>{p?.steps[s.key]?.done && <><Tick /><span className="sr">, done</span></>}</a></li>
+              <li key={s.key}><a href={`#${s.anchor}`} onClick={() => choose(s.anchor)} data-here={s.anchor === at || undefined}><span>{s.label}</span>{p?.steps[s.key]?.done && <><Tick /><span className="sr">, done</span></>}</a></li>
             ))}</ul>
           ));
         })}
@@ -48,17 +48,24 @@ export function LessonNav({ base, lesson }: { base: string; lesson: LessonOutlin
   );
 }
 
-/** The step that the learner is reading: the last one that has reached the upper third of the window. */
+/** The lessons speak of "Section 4", so the menu shows the number too. */
+const numbered = (x: LessonOutline["parts"][number]) => { const n = /^Section (\d+)$/.exec(x.label)?.[1]; return n ? `${n}. ${x.title}` : x.title; };
+
+/** The step that the learner is reading: the one chosen in the menu until they move on, or else the last one that has reached the upper third of the window. */
 function useStepInView(anchors: string) {
-  const [at, setAt] = useState("");
+  const [at, setAt] = useState(""), chosen = useRef("");
   useEffect(() => {
     const ids = anchors.split(" ").filter(Boolean);
     let frame = 0;
-    const look = () => { frame = 0; setAt(ids.findLast((id) => { const e = document.getElementById(id); return e && e.getBoundingClientRect().top < innerHeight / 3; }) ?? ids[0] ?? ""); };
+    const linked = decodeURIComponent(location.hash.slice(1));
+    chosen.current = ids.includes(linked) ? linked : "";
+    const look = () => { frame = 0; setAt(chosen.current || (ids.findLast((id) => { const e = document.getElementById(id); return e && e.getBoundingClientRect().top < innerHeight / 3; }) ?? ids[0] ?? "")); };
     const soon = () => { frame ||= requestAnimationFrame(look); };
     soon();
     addEventListener("scroll", soon, { passive: true });
-    return () => { removeEventListener("scroll", soon); cancelAnimationFrame(frame); };
+    const moves = ["wheel", "touchmove", "pointerdown", "keydown"], moved = () => { chosen.current = ""; };
+    moves.forEach((m) => addEventListener(m, moved, { passive: true }));
+    return () => { moves.forEach((m) => removeEventListener(m, moved)); removeEventListener("scroll", soon); cancelAnimationFrame(frame); };
   }, [anchors]);
-  return at;
+  return [at, (id: string) => { chosen.current = id; setAt(id); }] as const;
 }

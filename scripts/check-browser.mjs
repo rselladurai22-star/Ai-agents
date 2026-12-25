@@ -1496,9 +1496,147 @@ async function stuckProjectThenSetup({ page, open, type, press, shot, saved }) {
   await shot("setup");
 }
 
+// 13. The design: what guides the eye has to be there, in place and true
+async function design({ page, shot, open, type, press }) {
+  const site404 = `${site}/lessons/999`, menu = page.locator(".steps-here"), theme = page.getByRole("button", { name: "Change between light and dark" });
+  const section = lessonFile("1-rules", 101), counted = work(section.steps);
+  // A finished section beside an untouched one
+  await seed(page, counted.map((s) => ({ id: `d-${s.id}`, at: 1, day: "2027-03-01", type: s.kind === "code" ? "check" : "answer", key: `101:${s.id}`, ok: true })));
+  await open("1-rules", 101);
+  await seen(page.locator(".lesson-nav li.done"));
+  check("each finished step has its tick in the menu", await menu.locator("svg").count() === counted.length, `${await menu.locator("svg").count()} of ${counted.length}`);
+  check("a finished section has a full stop", await page.locator(".lesson-nav .done .stop svg").count() === 1 && await page.locator(".lesson-nav .done .stop").evaluate((e) => getComputedStyle(e).backgroundColor === getComputedStyle(e).borderTopColor));
+  check("the menu and the page show the section's number", (await page.locator(".lesson-nav a[aria-current]").innerText()).startsWith("1. ") && (await page.locator(".which").innerText()).includes("Section 1"));
+  await page.goto(`${site}/progress`);
+  await page.locator(".progress .meter").first().waitFor({ state: "attached" });
+  const wrong = await page.locator(".progress td:has(.meter)").evaluateAll((l) => l.filter((td) => { const [a, of] = td.innerText.match(/\d+/g).map(Number), m = td.querySelector(".meter"); return Math.abs(m.firstChild.getBoundingClientRect().width / m.getBoundingClientRect().width - a / of) > 0.02; }).length);
+  check("the bars on Progress are as long as their numbers say", wrong === 0 && (await page.locator(".progress .meter i").evaluateAll((l) => l.some((i) => i.offsetWidth > 5))), `${wrong} wrong`);
+  await open("", 101);
+  check("the overview shows the numbers of the sections", await seen(page.locator(".parts").getByText("Section 4", { exact: true })));
+  check("the overview shows how far the learner is", await page.locator(".panel .meter i").evaluate((i) => i.offsetWidth / i.parentElement.offsetWidth).then((x) => x > 0.05 && x < 0.3));
+  for (const width of [390, 768, 1000]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(`${site}/progress`);
+    const cell = page.locator(".progress td").first();
+    await cell.waitFor();
+    check(`on Progress each number has its name, at ${width} pixels`, (await page.locator(".progress tr").nth(1).locator("td").evaluateAll((l) => l.map((e) => getComputedStyle(e, "::before").content))).every((c) => c.length > 4) && await page.locator(".board").first().evaluate((e) => e.scrollWidth <= e.clientWidth));
+  }
+
+  // Every entry in the menu marks its own step
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const part of ["1-rules", "2-examples", "debug", "projects"]) {
+    await open(part, 101);
+    await page.waitForTimeout(500);
+    const all = work(lessonFile(part, 101).steps).length, links = await menu.locator("a").all();
+    const off = [];
+    for (const link of links) {
+      await link.click();
+      await page.waitForTimeout(120);
+      if (await link.getAttribute("data-here") === null || await menu.locator("[data-here]").count() !== 1) off.push(await link.innerText());
+    }
+    check(`the menu marks the chosen step: ${part}`, links.length >= all && !off.length, `${links.length} entries for ${all} steps; ${off.join("; ")}`);
+  }
+
+  // The bench stays beside a long task, and shows first what failed
+  await open("projects", 101);
+  await type("project-b", file("project-b", "solution", 101).replace("< margin - 1e-9", "<= margin"));
+  await page.locator("#project-b .brief").evaluate((e) => scrollBy(0, e.getBoundingClientRect().top + 250));
+  await page.waitForTimeout(300);
+  const gap = await page.locator("#project-b .bench").evaluate((e) => e.getBoundingClientRect().top - document.querySelector(".top").getBoundingClientRect().bottom);
+  check("the editor stays in view beside a long task", gap >= 0 && gap < 40, `${gap}px`);
+  for (const height of [900, 650]) {
+    await page.setViewportSize({ width: 1366, height });
+    await press("project-b", "Check");
+    await page.waitForTimeout(300);
+    const box = await page.locator("#project-b .tests li").first().evaluate((e) => { const r = e.getBoundingClientRect(), b = e.closest(".bench").getBoundingClientRect(); return [r.top - b.top, b.bottom - r.top, innerHeight - r.top, e.className]; });
+    check(`the first failed test is in sight after Check, at a height of ${height}`, box[0] >= 0 && box[1] > 40 && box[2] > 40 && box[3] === "bad", box.join());
+  }
+  check("the tests that passed can be opened", await seen(page.locator("#project-b").getByText(/Show the \d+ tests that passed/)));
+  await shot("design-failed");
+
+  // The theme: before the first paint, on a wrong address, and in the browser's own bar
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await theme.click();
+  const bars = () => page.locator("meta[name=theme-color]").evaluateAll((l) => [...new Set(l.map((m) => m.content))].join());
+  check("the browser's bar follows the theme button", await bars() === "#0f1116", await bars());
+  await page.addInitScript(() => { const look = () => document.querySelector("main") ? window.first ??= getComputedStyle(document.body).backgroundColor : requestAnimationFrame(look); look(); });
+  for (const address of [`${site}/today`, site404, `${site}/nope/xyz`]) {
+    await page.goto(address);
+    await page.waitForFunction(() => window.first);
+    const [first, now] = await page.evaluate(() => [window.first, getComputedStyle(document.body).backgroundColor]);
+    check(`dark from the first frame: ${address.slice(site.length)}`, first === "rgb(15, 17, 22)" && now === first && await bars() === "#0f1116", `${first} ${now} ${await bars()}`);
+  }
+  check("a wrong address leads back to Today", await seen(page.locator("#main").getByRole("link", { name: "Go to Today" })));
+  await shot("design-not-found");
+  await theme.click();
+
+  // The evaluation: one column, and a clock that covers nothing
+  const edges = () => page.evaluate(() => { const h = document.querySelector("#main h1").getBoundingClientRect(); return [...document.querySelectorAll("#main > .actions, #main > h2, #main > .exam > .step, #main > div > .step")].filter((e) => e.offsetHeight && !e.nextElementSibling?.matches(".code-step")).filter((e) => Math.abs(e.getBoundingClientRect().left - h.left) > 1).map((e) => e.textContent.slice(0, 30)); });
+  await open("evaluation", 101);
+  const start = page.getByRole("button", { name: "Start the evaluation" });
+  await start.waitFor();
+  const before = await edges();
+  await start.click();
+  await page.locator("#explain-0").waitFor();
+  const during = await edges();
+  const hidden = await page.evaluate(async () => {
+    const found = [];
+    for (const e of document.querySelectorAll("#main h2, #main h3")) { e.scrollIntoView(); await new Promise(requestAnimationFrame); if (e.getBoundingClientRect().top < document.querySelector(".clock").getBoundingClientRect().bottom) found.push(e.textContent); }
+    return found;
+  });
+  const text = await page.locator(".clock").evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().left - document.querySelector("#main h1").getBoundingClientRect().left; });
+  check("the clock stands above the text", Math.abs(text) < 1, `${text}px`);
+  check("the clock covers no heading", !hidden.length, hidden.join("; "));
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.locator("#explain-0").focus();
+  const covered = [];
+  for (let i = 0; i < 14; i++) {
+    await page.keyboard.press("Shift+Tab");
+    const r = await page.evaluate(() => { const e = document.activeElement, b = e.getBoundingClientRect(), c = document.querySelector(".clock").getBoundingClientRect(); return e.closest("#main") && b.height < 300 && b.top < c.bottom - 1 && b.bottom > c.top ? e.innerText.slice(0, 30) || e.className : ""; });
+    if (r) covered.push(r);
+  }
+  check("the clock covers nothing that has the focus", !covered.length, covered.join("; "));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole("button", { name: "Submit" }).click();
+  await page.getByRole("heading", { name: "Mark your explanations" }).waitFor({ timeout: 60000 });
+  const marks = await edges();
+  await page.getByRole("button", { name: "See my result" }).click();
+  await page.getByRole("heading", { name: /^Not passed/ }).waitFor();
+  const all = [...before, ...during, ...marks, ...await edges()];
+  check("text, boxes and buttons of the evaluation share one edge", !all.length, all.join("; "));
+  check("the menu of a lesson reaches the bottom of the window", await page.locator(".lesson").evaluate((e) => e.getBoundingClientRect().bottom + scrollY >= innerHeight - 1));
+
+  // High contrast
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.goto(`${site}/today`);
+  await page.locator(".lengths label").first().waitFor();
+  check("the chosen time can be seen in high contrast", new Set(await page.locator(".lengths label").evaluateAll((l) => l.map((e) => getComputedStyle(e).backgroundColor))).size === 2);
+  await page.emulateMedia({ forcedColors: null });
+
+  // The top bar on phones: signed out, signed in, and without a connection
+  const cut = () => page.locator(".top nav a").evaluateAll((l) => l.filter((a) => a.scrollWidth > a.clientWidth + 1 || a.getBoundingClientRect().right > innerWidth).map((a) => a.innerText));
+  const short = async (who) => { for (const width of [320, 360, 390]) { await page.setViewportSize({ width, height: 700 }); const found = await cut(); check(`the top bar fits at ${width} pixels, ${who}`, !found.length, found.join("; ")); } };
+  await short("signed out");
+  await page.goto(`${site}/account`);
+  const form = page.locator("form").filter({ has: page.getByRole("heading", { name: "Create an account" }) });
+  await form.getByLabel("Name").fill(`maria${Date.now() % 1e6}`);
+  await form.getByLabel("Password").fill("a long password");
+  await form.getByRole("button").click();
+  await page.getByText("Everything is saved to your account.").waitFor({ timeout: 15000 });
+  await page.goto(`${site}/lessons/101/2-examples`);
+  await page.locator(".option").first().waitFor();
+  await page.context().setOffline(true);
+  await page.locator(".option").first().click();
+  await page.getByRole("button", { name: "Lock in my prediction" }).click();
+  check("a phone says that work isn't saved", await seen(page.locator(".top").getByText("Not saved", { exact: true })));
+  await short("not saved");
+  await shot("design-not-saved");
+  await page.context().setOffline(false);
+}
+
 // The journeys do not depend on each other, so they run at the same time.
-await Promise.all([exercises, sectionOne, projectsAndEvaluation, layout, reviews, oldProgress, accounts, twoEvaluations, evaluationsOnTwoDevices, submittedTwice, connectionLost, guestEvaluation, oldEvaluation, partlyWritten, trackOne, foundation, lessonOne, demos, wrongAnswerThenCode, weakExplanationThenTwoMisses, stuckProjectThenSetup, faults].map(async (journey) => {
-  try { await journey(await learner(journey === faults ? ["status of 400", "could not be read"] : [])); } catch (e) { check(`${journey.name} finished`, false, String(e)); }
+await Promise.all([exercises, sectionOne, projectsAndEvaluation, layout, reviews, oldProgress, accounts, twoEvaluations, evaluationsOnTwoDevices, submittedTwice, connectionLost, guestEvaluation, oldEvaluation, partlyWritten, trackOne, foundation, lessonOne, demos, wrongAnswerThenCode, weakExplanationThenTwoMisses, stuckProjectThenSetup, design, faults].map(async (journey) => {
+  try { await journey(await learner(journey === faults ? ["status of 400", "could not be read"] : journey === design ? ["status of 404"] : [])); } catch (e) { check(`${journey.name} finished`, false, String(e)); }
 }));
 check("no errors in the browser console", errors.length === 0, errors.join("\n"));
 await browser.close();

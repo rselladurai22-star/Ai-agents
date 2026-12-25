@@ -31,6 +31,7 @@ export function Overview({ base, lesson, after }: { /** The lessons after this o
           return (
             <li key={x.slug} className={d && d.done >= d.of ? "done" : d?.done ? "begun" : ""}>
               <Stop done={!!d && d.done >= d.of} />
+              {x.label.startsWith("Section") && <small>{x.label}</small>}
               <Link href={`${base}/${x.slug}`}>{x.title}</Link>
               <p>{x.summary}</p>
               <small>{x.minutes} min{d ? `, ${d.done} of ${d.of} done` : ""}</small>

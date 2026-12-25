@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { canRetry, codeHelp } from "@/lib/adapt";
 import { getProgress, record as save, saveAttempt, saveDraft, tooLong, useProgress, useToday } from "@/lib/progress";
@@ -26,6 +26,12 @@ export function CodeStep({ code, exam, review, other }: { code: Code; exam?: str
   const progress = useProgress(), today = useToday();
   const [busy, setBusy] = useState("");
   const [out, setOut] = useState<Output>({});
+  // The bench scrolls by itself beside a long task. Show the result there at once, with the buttons above it.
+  const actions = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = actions.current, bench = row?.parentElement;
+    if (bench && (out.tests || out.run || out.problem)) bench.scrollTop += row.getBoundingClientRect().top - bench.getBoundingClientRect().top - 12;
+  }, [out]);
   const draftKey = exam ? examDraft(exam, code.key) : review ? `${code.key}@${review.due}` : code.key;
   if (!progress) return <p className="note" id={code.id}>Loading the editor…</p>;
 
@@ -139,7 +145,7 @@ export function CodeStep({ code, exam, review, other }: { code: Code; exam?: str
         <Editor value={source} onChange={(v) => { if (v !== source) saveDraft(draftKey, v); }} onRun={() => go("run")} label={`Python code for ${code.title}. Press Escape, then Tab, to leave the editor.`} />
         <p className="note">To leave the editor with the keyboard, press Escape and then Tab.</p>
         {tooLong(source) && <p className="status bad">This code is longer than {MAX_CODE.toLocaleString("en")} characters. It stays in this browser, but the database can’t keep it until it is shorter.</p>}
-        <div className="actions">
+        <div className="actions" ref={actions}>
           <button onClick={() => go("run")} disabled={!!busy}>Run</button>
           {!exam && <button className="primary" onClick={() => go("check")} disabled={!!busy}>Check</button>}
           <button className="quiet" onClick={reset} disabled={!!busy}>Reset</button>
@@ -155,15 +161,8 @@ export function CodeStep({ code, exam, review, other }: { code: Code; exam?: str
           </>}
           {out.tests && <>
             <h4 className={passed === out.tests.length ? "good" : ""}>{passed} of {out.tests.length} tests passed</h4>
-            <ul className="tests">
-              {out.tests.map((t) => (
-                <li key={t.name} className={t.ok ? "good" : "bad"}>
-                  <span aria-hidden="true">{t.ok ? "✓" : "✗"}</span>
-                  <div><span className="sr">{t.ok ? "Passed: " : "Failed: "}</span><b>{t.label}</b>{t.message && <p>{t.message}</p>}
-                    {!t.ok && t.stdout && <details><summary>What your code printed</summary><pre tabIndex={0}>{t.stdout}</pre></details>}</div>
-                </li>
-              ))}
-            </ul>
+            {passed < out.tests.length && <Tests tests={out.tests.filter((t) => !t.ok)} />}
+            {passed > 0 && (passed === out.tests.length ? <Tests tests={out.tests} /> : <details><summary>Show the {passed === 1 ? "test" : `${passed} tests`} that passed</summary><Tests tests={out.tests.filter((t) => t.ok)} /></details>)}
           </>}
           {trace && <details open={!!out.run}><summary>{out.run ? "Conversation" : `Conversation in the failed test: ${firstFailure!.label}`}</summary><Guard message="The conversation can’t be drawn. Print the messages to see what was sent."><Conversation trace={trace} /></Guard></details>}
         </div>
@@ -171,3 +170,15 @@ export function CodeStep({ code, exam, review, other }: { code: Code; exam?: str
     </div>
   );
 }
+
+const Tests = ({ tests }: { tests: TestResult[] }) => (
+  <ul className="tests">
+    {tests.map((t) => (
+      <li key={t.name} className={t.ok ? "good" : "bad"}>
+        <span aria-hidden="true">{t.ok ? "✓" : "✗"}</span>
+        <div><span className="sr">{t.ok ? "Passed: " : "Failed: "}</span><b>{t.label}</b>{t.message && <p>{t.message}</p>}
+          {!t.ok && t.stdout && <details><summary>What your code printed</summary><pre tabIndex={0}>{t.stdout}</pre></details>}</div>
+      </li>
+    ))}
+  </ul>
+);

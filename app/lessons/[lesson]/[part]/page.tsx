@@ -45,7 +45,7 @@ export default async function PartPage({ params }: Props) {
   const part = lesson.parts[i], next = lesson.parts[i + 1];
   return (
     <>
-      <p className="which"><span>{lessonName(lesson.number)}: {lesson.title}</span><span>{part.minutes} min</span></p>
+      <p className="which"><span>{lessonName(lesson.number)}: {lesson.title}</span>{part.label.startsWith("Section") && <span>{part.label}</span>}<span>{part.minutes} min</span></p>
       <h1>{part.title}</h1>
       <p className="lead">{part.summary}</p>
       <PartView steps={part.steps} />

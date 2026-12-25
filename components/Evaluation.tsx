@@ -231,7 +231,7 @@ export function Evaluation({ lesson, outline, evaluation, base, after, lengths }
           <li>To pass you need 80% overall, and at least 60% in every part{outline.practise.privacy && ", with every privacy test passing"}.</li>
           <li>You mark the two explanations yourself against a list of points. Be strict: nobody else sees them.</li>
         </ul>
-        <button className={passed || other || mine.length ? "" : "primary"} disabled={!!other || mine.length > 0 || starting} onClick={() => start()}>{starting ? "Checking your other devices…" : last ? "Start the other version" : "Start the evaluation"}</button>
+        <p className="actions"><button className={passed || other || mine.length ? "" : "primary"} disabled={!!other || mine.length > 0 || starting} onClick={() => start()}>{starting ? "Checking your other devices…" : last ? "Start the other version" : "Start the evaluation"}</button></p>
       </>
     );
   }
@@ -275,7 +275,7 @@ export function Evaluation({ lesson, outline, evaluation, base, after, lengths }
       </div>
       <LeftOut {...notSubmitted(exam)} />
       <div aria-live="polite">{checking || noConnection}</div>
-      <button className="primary" disabled={busy} onClick={finish}>See my result</button>
+      <p className="actions"><button className="primary" disabled={busy} onClick={finish}>See my result</button></p>
     </>
   );
 
@@ -310,9 +310,9 @@ export function Evaluation({ lesson, outline, evaluation, base, after, lengths }
         {testing && !problem && <p className="note">Running the hidden tests…</p>}
         {problem && <p className="status bad">{problem} Your answers are saved. {expired ? "This page keeps trying to submit them." : "Submit again."}</p>}
       </div>
-      <button className="primary" disabled={busy || expired} onClick={() => {
+      <p className="actions"><button className="primary" disabled={busy || expired} onClick={() => {
         if (confirm(blank ? `${blank} ${blank === 1 ? "question is" : "questions are"} still blank. Submit anyway?` : "Submit your evaluation? You can't change it afterwards.")) { setProblem(""); submit(); }
-      }}>Submit</button>
+      }}>Submit</button></p>
     </>
   );
 }

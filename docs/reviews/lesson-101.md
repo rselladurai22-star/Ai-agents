@@ -1,12 +1,12 @@
 # F1 review: Understanding AI
 
-**Verdict: PASS.** 2026-12-23, after the sixth retest in round 4, on commit 6cd5b9d. Open now: 0 critical, 0 major and 2 minor defects, BA-R9-1 and QA-R9-1, described under [Sixth retest](#round-4-sixth-retest). All 67 earlier defects are fixed. No right solution that was tried is refused. Not tested: Safari itself, real phones, a screen reader, a PostgreSQL server, and the public site on Render. F1 is lesson 101 in the code.
+**Verdict: PASS.** 2026-12-25, after round 4 on the new design, on commit 31be693. Open now: 0 critical, 0 major and 11 minor defects, all of them new and described under [Review of the new design](#round-4-review-of-the-new-design). All 69 earlier defects are fixed. The user's complaint about readability is answered. Not tested: Safari itself, real phones, a screen reader, a PostgreSQL server, and the public site on Render. F1 is lesson 101 in the code.
 
-**After the verdict:** the author added the tests that the QA lead proposed for BA-R9-1 and QA-R9-1, and the mistakes to `mutants.json`. The automatic checks pass, and the wrong versions now fail. The reviewers haven't retested these two fixes.
+**After the review of the new design:** the author fixed all 11 minor defects and added the journey `design` to the browser check. With the five faults of QA-D7 in a copy, 8 of its checks fail. The reviewers haven't retested these fixes.
 
 ## Summary of the audit (rounds 1 to 3)
 
-This describes commit 3a85081. The status of each defect below is that of the sixth retest.
+This describes commit 3a85081. The status of each defect below is that of the latest review.
 
 - **What fails:** a learner who asks for small steps in Project B or C gets stuck at step 2 (QA-R3-1). The tests of the evaluation and of all three projects accept wrong programs (QA-1, QA-4). One answer key in the extra practice isn't generally true (BA-1). One task refuses a right solution (QA-11).
 - **What works:** all 66 steps of F1 can be completed, the evaluation can be passed, and reviews are due the next day. The content adds up to 625 minutes, about the 10 hours that were agreed. Nobody has timed a beginner.
@@ -56,7 +56,7 @@ For QA-15 and the part of QA-16 that needs changed code, I searched the checks a
 
 #### QA-4: Projects A, B and C pass without some of what they ask for
 
-**Severity:** major. **Status:** fixed. All the versions below now fail. Similar gaps were found later: QA-R4-1, QA-R5-1, BA-R5-1, BA-R5-2, QA-R5-3, QA-R6-1, QA-R6-2, BA-R6-1, AR-R6-1, BA-R7-1, BA-R7-3, QA-R7-1, QA-R8-1, BA-R8-1 and AR-R8-1 (fixed), and BA-R9-1 and QA-R9-1 (open, minor).
+**Severity:** major. **Status:** fixed. All the versions below now fail. Similar gaps were found later: QA-R4-1, QA-R5-1, BA-R5-1, BA-R5-2, QA-R5-3, QA-R6-1, QA-R6-2, BA-R6-1, AR-R6-1, BA-R7-1, BA-R7-3, QA-R7-1, QA-R8-1, BA-R8-1, AR-R8-1, BA-R9-1 and QA-R9-1 (all fixed).
 
 - **Where:** content/lessons/101/exercises/project-a, project-b and project-c (tests.py, mutants.json)
 - **Steps:** B and C: let the last of equally good lines win (`<=`), and always add the repair when a person is asked. A, one at a time: `score` ignores which topic it was, `draft` ignores `tries`, `handle` ignores `rules`.
@@ -1223,7 +1223,7 @@ R9 in a number means that the defect was found in this retest.
 
 #### BA-R9-1: Projects B and C pass when `why` lists all the measurements for a close call or for the model's decision (also found by PO, AR, QA)
 
-**Severity:** minor. **Status:** fixed after the verdict, not retested by the reviewers.
+**Severity:** minor. **Status:** fixed after that verdict, and confirmed in the [review of the new design](#round-4-review-of-the-new-design).
 
 - **Where:** content/lessons/101/exercises/project-b and project-c: tests.py (test_other_why, test_why, test_mixed_reasons) and mutants.json
 - **Steps:** In `decide` of the solution, give the close call the reason `" or ".join(limits) + " is close to the line"`, and the model's decision the reason `" or ".join(limits) + " decided"`. Press Check.
@@ -1235,7 +1235,7 @@ R9 in a number means that the defect was found in this retest.
 
 #### QA-R9-1: Project A accepts a wrong number that comes from a fact on another topic, or that lies between two numbers of the fact
 
-**Severity:** minor. **Status:** fixed after the verdict, not retested by the reviewers.
+**Severity:** minor. **Status:** fixed after that verdict, and confirmed in the [review of the new design](#round-4-review-of-the-new-design).
 
 - **Where:** content/lessons/101/exercises/project-a: tests.py (test_invented) and mutants.json
 - **Steps:** In `draft` of the solution, replace the check with `if numbers_in(text) <= numbers_in(fact) | numbers_in(str(FACTS)):`. Press Check.
@@ -1289,3 +1289,190 @@ The 64 defects that were closed earlier weren't repeated one by one. The checks 
 ### What is left to do
 
 Fix both minor defects, or write here why not. Each fix is a few lines in the tests and was tried in both directions. Run check:content afterwards.
+
+## Round 4, review of the new design
+
+2026-12-25, on commit 31be693, a new design for the whole site. The user had said: "UI UX is not good. Content is not readable. Need advanced UI UX like top saas". The lesson's content didn't change. **Verdict: PASS.** No critical or major defect is open.
+
+- **Is the complaint answered? Yes.** I looked at ten pages in screenshots: all five widths in at least one theme, and 1440 and 390 pixels most closely. Text is large, with short lines. Headings, spacing and the main button are clear, and the pages share one style. No page scrolls sideways, in 100 combinations of page, width and theme. All four reviewers came to the same judgement.
+- **What still doesn't fit:** the top bar on phones (PO-D-1), the evaluation page (PO-D-2, QA-D4) and the marks in the steps menu (QA-D1, QA-D2). Start with these.
+- **Fixed:** BA-R9-1 and QA-R9-1.
+- **New:** 11 minor defects, merged from 23 findings. I reproduced all of them. None is in the lesson's content.
+
+### Decisions of the lead
+
+- **PO-D-1, major to minor.** The product owner called it major, the other three minor. The words are cut but can be guessed, every link works, and no work is lost: in my run, the work came through when the connection was back. In the review of Lesson 1, a missing or wrong saving status was also judged minor (AR-6 there). It is the most important of the eleven, because the warning "not synced" can disappear completely.
+- **The steps menu is two defects.** The product owner and the architect reported one. A step that is missing from the list (QA-D1) and a wrong mark (QA-D2) have different causes.
+- **QA-D4, a smaller claim.** The focused Run button is about three quarters covered in my run, and not almost completely.
+- **Rejected:** nothing.
+- **Seen, but not a defect of this change:** between 721 and about 1,050 pixels, the table on Progress is wider than its frame and scrolls inside it. At 768 pixels, "Next review" and "More practice" are out of sight at first. The old design had the same minimum width. Showing the cards up to a larger width would help.
+
+### New defects
+
+#### PO-D-1: On phones the top bar cuts off its own words, and the warning that work isn't saved (also BA-D1-3, AR-R10-1, QA-D5)
+
+**Severity:** minor. **Status:** fixed after the verdict, not retested by the reviewers.
+
+- **Where:** app/globals.css, `.top nav a`; components/Frame.tsx
+- **Steps:** (1) Open any page at 320 pixels without an account. (2) At 390 pixels, sign in as maria.schneider, open Section 1, lose the connection and press "Lock in my prediction".
+- **Expected:** "Today", "Progress" and "Sign in" can be read, and so can the warning. The old bar wrapped onto a second line.
+- **Actual:** (1) "Tod…", "Progre…", "Sign …" on every page. (2) "To…", "Prog…", "maria.schneider: n…". Nothing else on the page says that the work isn't in the database. A guest sees "Not saved to the …". At 360 pixels, the name maria.lopez2 is enough to cut all three. At 320 pixels, the number of due reviews is cut off too.
+- **Evidence:** visible and needed width as a guest at 320: Today 61 of 63, Progress 80 of 82, Sign in 66 of 68. In case 2: 50 of 63, 64 of 82, 163 of 222.
+- **Cause:** all the links shrink together and hide what doesn't fit.
+- **Proposed fix:** don't let Today and Progress shrink, and use less padding below 360 pixels. On phones, show a short status that always fits, such as "Not saved", in place of the name. Check at 320, 360 and 390 pixels that nothing is cut, as a guest, signed in and offline.
+
+#### PO-D-2: In the evaluation, the main buttons stand outside the text column, and the boxes are wider than their headings (also BA-D1-2, QA-D6)
+
+**Severity:** minor. **Status:** fixed after the verdict, not retested by the reviewers.
+
+- **Where:** app/globals.css (`.lesson main > *`, `.exam > *`, `.step`); components/Evaluation.tsx
+- **Steps:** Open /lessons/101/evaluation at 1440 pixels. Start, submit, and press "See my result".
+- **Expected:** Buttons, headings and boxes share the edges of the text column, as in the sections.
+- **Actual:** The text starts at 508 pixels. "Start the evaluation", "Submit", "See my result" and "Start the other version" start at 336, near the menu. The boxes under "Explain" and "Questions" go from 452 to 1284, and their headings from 508 to 1228. On the start page the grey menu ends before the bottom of the window.
+- **Cause:** `margin-inline: auto` doesn't centre an inline-block button. `.step` has the same weight as `.exam > *` and comes later, so its 52rem wins.
+- **Proposed fix:** Put each button into `<p className="actions">`. Add `.exam > .step { max-width: 45rem }`, and a minimum height for `.lesson`.
+
+#### QA-D1: The steps menu leaves out every written answer, so it doesn't match the count (also in PO-D-3 and AR-R10-2)
+
+**Severity:** minor. **Status:** fixed after the verdict, not retested by the reviewers.
+
+- **Where:** lib/outline.ts (`label`); components/LessonNav.tsx (`steps.filter((s) => s.label)`)
+- **Steps:** In Section 1, answer only "In your own words" (s1-e) and save the marks. Look at the menu, and scroll to this step.
+- **Expected:** Every step that counts is in the menu, gets its tick, and is marked while the learner is there.
+- **Actual:** The count says 1/7, but there are 0 ticks, because the step isn't listed. While the learner is there, no step is marked. Also missing: s2-e to s6-e, practice-12, debug-6, projects-1 and projects-3. Projects says 0/4 and lists 3 steps.
+- **Cause:** Written questions have no title, so their label is empty, and the menu drops them.
+- **Proposed fix:** Give every step without a title a label from its text, as for a quiz. Check that each step that counts is in the menu.
+
+#### QA-D2: A click in the steps menu can mark the step after the chosen one (also BA-D1-4, and in PO-D-3 and AR-R10-2)
+
+**Severity:** minor. **Status:** fixed after the verdict, not retested by the reviewers.
+
+- **Where:** components/LessonNav.tsx, `useStepInView`
+- **Steps:** At 1440x900, open /lessons/101/2-examples and click "Three ways to learn" in the menu.
+- **Expected:** This step is marked.
+- **Actual:** The page goes to the right place, 16 pixels below the bar, but the menu marks the next step, "A shop trains a program with…". I clicked every entry in all nine parts: the "Go deeper" step is wrong in all six sections, and so are the three questions about the cause in the Debug lab (two of them at a height of 1200). The one for the third ticket marks nothing.
+- **Cause:** The mark goes to the last step above a third of the window. After a short step, the next one is already above that line. The browser check clicks only the fourth entry, a long step.
+- **Proposed fix:** Use a line just below the bar in place of a third of the window, or keep the clicked step marked until the learner scrolls. Let the check click every entry.
+
+#### QA-D3: In high contrast, Today doesn't show which length of time is chosen (also BA-D1-5, PO-D-4, AR-R10-4)
+
+**Severity:** minor. **Status:** fixed after the verdict, not retested by the reviewers.
+
+- **Where:** app/globals.css, `.lengths label:has(:checked)`, `.lengths input` and the forced-colors rule
+- **Steps:** Turn on forced colours and open /today.
+- **Expected:** The chosen one of "30 minutes", "1 hour" and "2 hours" can be seen.
+- **Actual:** All three look the same, with a light and with a dark system. Text and border have the same colour in all three.
+- **Cause:** The radio button is invisible, and the choice is shown only by a background colour, which this mode replaces. The old design showed the radio buttons.
+- **Proposed fix:** In the forced-colors rule add `.lengths label:has(:checked) { forced-color-adjust: none; background: Highlight; color: HighlightText; }`.
+
+#### QA-D4: The clock of the evaluation covers headings and focused buttons
+
+**Severity:** minor. **Status:** fixed after the verdict, not retested by the reviewers.
+
+- **Where:** app/globals.css, `.clock` and `scroll-padding-top`
+- **Steps:** Start the evaluation. (1) At 1440x900, scroll to "Questions (15%)". (2) At 320x640, go backwards with Shift+Tab to the Run button of a task.
+- **Expected:** The text being read and the focused control can be seen.
+- **Actual:** (1) Only "s (15%)" of the heading can be read. (2) About three quarters of the focused Run button is behind the clock.
+- **Cause:** The clock floats over the text column, and the scroll padding counts only the top bar. The old clock floated too.
+- **Proposed fix:** Put the clock where there is no text: in the top bar, or in a strip of its own on phones. Add its height to the scroll padding on this page.
+
+#### PO-D-5: After Check in a long task, the failed tests are out of sight
+
+**Severity:** minor. **Status:** fixed after the verdict, not retested by the reviewers.
+
+- **Where:** components/CodeStep.tsx (list of tests); app/globals.css, `.bench`
+- **Steps:** At 1440x900, open Project B, paste the solution with `<= margin` in place of `< margin - 1e-9`, scroll into the requirements and press Check.
+- **Expected:** The learner sees at once what failed, or that there is more below.
+- **Actual:** "23 of 29 tests passed" is on screen, and that part works at all four window sizes tried. But the first failed test is 528 pixels below the edge of the panel, after the passed ones. At 1366x650 the panel ends right below the count, and nothing shows that it can be scrolled.
+- **Cause:** The editor keeps nearly the full height above the results, and the tests are listed in the order of the file.
+- **Proposed fix:** List failed tests first and fold the passed ones. After Check, scroll the panel to the count.
+
+#### BA-D1-1: The lesson speaks of "Section 4", but no page shows section numbers any more (also PO-D-6)
+
+**Severity:** minor. **Status:** fixed after the verdict, not retested by the reviewers.
+
+- **Where:** app/globals.css (`.parts`); components/Overview.tsx; components/LessonNav.tsx; app/lessons/[lesson]/[part]/page.tsx
+- **Steps:** Open Project A: "This puts Sections 1, 2, 4 and 6 together." Look for Section 4 in the menu, on the overview, and at the top of the section.
+- **Expected:** The number is shown where the learner chooses a section. The old overview was a numbered list.
+- **Actual:** Only titles are shown. The overview has just "Start with Section 1" and "Start Section 1".
+- **Cause:** Stops on a line replaced the list numbers. The label "Section 4" is in the data, but isn't shown.
+- **Proposed fix:** Show `part.label` above the title of a section and on the overview.
+
+#### AR-R10-3: The page for a wrong address ignores the chosen theme
+
+**Severity:** minor. **Status:** fixed after the verdict, not retested by the reviewers.
+
+- **Where:** app/ (no not-found.tsx)
+- **Steps:** With a light system, choose dark. Open /lessons/999 or /nope/xyz. Then the other way round.
+- **Expected:** The whole page has the chosen theme.
+- **Actual:** A dark bar over a white page, and a light bar over a black page. The page says only "404 This page could not be found." and has no link of its own.
+- **Cause:** It is the framework's default page, whose colours follow the system.
+- **Proposed fix:** Add app/not-found.tsx in the site's design, with a link to Today, and add it to the theme check.
+
+#### AR-R10-5: The colour for the browser's own bar doesn't follow the theme button
+
+**Severity:** minor. **Status:** fixed after the verdict, not retested by the reviewers.
+
+- **Where:** app/layout.tsx (`themeColor`); components/ThemeButton.tsx; lib/theme.ts
+- **Steps:** With a light system, choose dark. Look at the `theme-color` elements.
+- **Expected:** The active one is #0f1116.
+- **Actual:** It stays #ffffff, and the other way round #0f1116. Read from the page, not seen on a real phone.
+- **Cause:** Both elements depend only on the system's setting.
+- **Proposed fix:** Set both to the chosen colour, in the button and in the start script.
+
+#### QA-D7: Most new parts of the design can break without a failing check
+
+**Severity:** minor. **Status:** fixed after the verdict, not retested by the reviewers.
+
+- **Where:** scripts/check-browser.mjs, `layout`
+- **Steps:** In a copy: remove the ticks, never fill the stops, drop the labels of the cards on Progress, set each progress bar to 0% and make the editor no longer sticky. Build it, and run the journeys `layout` and `reviews`.
+- **Expected:** At least one check fails for each.
+- **Actual:** I built this copy with all five faults and ran both journeys: 67 and 14 checks ok, "All browser checks passed".
+- **Cause:** The new checks cover contrast, whether the theme is kept, and one link of the menu.
+- **Proposed fix:** Add a check for each of the five, and one for the background in the first frame.
+
+### The 2 defects that were open
+
+| Defect | Evidence that it is fixed |
+|---|---|
+| BA-R9-1 | Lead, in the test harness. The wrong reason for a close call, for the model, for both, and one text for all outcomes: 28 of 29 each, in B and in C. test_other_model_why fails. The solution, reasons with only the name, and reasons in capitals: 29 of 29 |
+| QA-R9-1 | Lead, in the test harness. Numbers of other facts, numbers between two numbers of the fact, and only the last number: 21 of 22 each. test_invented fails. The solution and three other right versions: 22 of 22 |
+
+The 67 defects that were closed earlier weren't repeated one by one. The checks below cover them in part, and no file in content/ changed.
+
+### What was run for the new design
+
+| Check | By | Result |
+|---|---|---|
+| Unit tests and types | Lead | 136 of 136, no type errors |
+| check:content | Lead | 130 exercises, 657 deliberate mistakes, 220 right answers in other words, 0 problems |
+| Full browser check, Chromium | Product owner | 304 ok, "All browser checks passed". I read the log |
+| The same check | QA | 9 failures at a load of 16. The 10 journeys concerned were repeated one at a time, and all passed. I read both logs |
+| Main path in Firefox and WebKit | Business analyst, product owner, QA | All checks passed, 59 and 58. The architect ran Firefox. I read the logs |
+| Ten pages at 1440, 1024, 768, 390 and 320 pixels, light and dark | Lead | No sideways scrolling |
+| Every link of the steps menu, nine parts, two window heights | Lead | All land right. Marks: QA-D2 |
+| Tab and Shift+Tab, three pages at 1440, 720 (200% zoom) and 390 | Lead | Nothing hidden by the bar |
+| 20 learners at once, 100 saves | Architect | 0 failures |
+| Server killed while saving | Architect | None of 441 confirmed saves was lost |
+
+### Areas for the new design
+
+| Area | Status | Evidence |
+|---|---|---|
+| Readability, hierarchy, spacing | PASS | Lead and all reviewers, from screenshots |
+| Navigation | PASS, 3 minor defects | BA-D1-1, QA-D1, QA-D2 |
+| Consistency | PASS, 2 minor defects | PO-D-2, AR-R10-3 |
+| Phones | PASS, 1 minor defect | PO-D-1. The cards on Progress are readable at 390 and 320 pixels |
+| Theme button | PASS, 2 minor defects | Lead: kept after a reload, one colour in the first 40 frames, follows the system without a choice. AR-R10-3, AR-R10-5 |
+| Sticky header | PASS | Lead: links land 16 pixels below it, and it hides no focused element. The clock does: QA-D4 |
+| Results beside a long task | PASS, 1 minor defect | PO-D-5 |
+| Accessibility | PASS, 2 minor defects | QA-D3, QA-D4. axe-core (product owner) found no contrast or name problems. Reduced motion turns transitions off (architect, QA). Screen reader: NOT TESTED |
+| Compatibility | PASS | Chromium, Firefox and WebKit. Safari and real phones: NOT TESTED |
+| API, security, load, recovery | PASS | Architect. The server's code is unchanged. PostgreSQL: NOT TESTED |
+| Facts and answer keys | PASS | Business analyst and product owner read the lesson. I read most of Sections 1 to 3 and only parts of the rest. No content changed |
+| False test coverage | FAIL, minor | QA-D7 |
+| Deployment | NOT TESTED | The existing build starts. Render was left alone |
+
+### What is left to do
+
+Fix the 11 minor defects, or write here why not. Begin with PO-D-1, because it hides a warning, and then PO-D-2, QA-D4, QA-D1 and QA-D2. Add the checks of QA-D7 in the same change, so that the fixes stay.
