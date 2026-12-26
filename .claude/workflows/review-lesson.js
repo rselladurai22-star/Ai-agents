@@ -11,10 +11,12 @@ export const meta = {
   ],
 }
 
-// args: { mode: "audit" | "retest", lesson: 1 (0 is the foundation lesson, and 101 onwards are F1 onwards of the foundation track), scratch: "/abs/dir", date: "2027-01-31", base?: "commit before the fixes", note?: "anything about this machine, such as where a browser driver is" }
-const { mode, lesson, scratch, date, base, note } = args
-if (!['audit', 'retest'].includes(mode) || !Number.isInteger(lesson) || !scratch || !date) throw new Error('args needs mode (audit or retest), lesson, scratch and date')
-const nn = String(lesson).padStart(2, '0'), report = `docs/reviews/lesson-${nn}.md`, called = lesson > 100 ? `lesson F${lesson - 100} (number ${lesson} in the code)` : `Lesson ${lesson}`
+// args: { mode: "audit" | "retest", lessons: [102, 103] or lesson: 1 (0 is the foundation lesson, and 101 onwards are F1 onwards of the foundation track), scratch: "/abs/dir", date: "2027-01-31", base?: "commit before the fixes", note?: "anything about this machine, such as where a browser driver is" }
+const { mode, lesson, scratch, date, base, note } = args, lessons = args.lessons ?? [lesson]
+if (!['audit', 'retest'].includes(mode) || !lessons.length || !lessons.every(Number.isInteger) || !scratch || !date) throw new Error('args needs mode (audit or retest), lesson, scratch and date')
+const nn = (n) => String(n).padStart(2, '0'), report = lessons.map((n) => `docs/reviews/lesson-${nn(n)}.md`).join(', ')
+const called = lessons.map((n) => (n > 100 ? `lesson F${n - 100} (number ${n} in the code)` : `Lesson ${n}`)).join(', ')
+const several = lessons.length > 1 ? `Each lesson counts for itself: give every one of them the same full attention, name the lesson at the start of each finding's title and location, and let the evidence for an area say what you did in each. ` : ''
 
 // Every area has one owner. Those that nobody tested are handed out again in round 3.
 const TEAM = [
@@ -38,6 +40,7 @@ const CHALLENGE = object({ votes: list(VOTE) })
 const SETTLE = object({ votes: list(VOTE), findings: list(FINDING), coverage: list(COVERAGE) })
 const VERDICT = object({
   verdict: { type: 'string', enum: ['PASS', 'FAIL', 'BLOCKED'] }, summary: text,
+  lessons: list(object({ lesson: { type: 'integer' }, verdict: { type: 'string', enum: ['PASS', 'FAIL', 'BLOCKED'] } })),
   defects: list(object({ id: text, title: text, severity: SEVERITY, location: text, steps: text, expected: text, actual: text, fix: text, status: { type: 'string', enum: ['open', 'fixed'] } })),
   rejected: list(object({ id: text, reason: text })),
 })
@@ -46,11 +49,11 @@ const RETEST = object({ checks: list(object({ id: text, status: STATUS, evidence
 const brief = (r) => `You are one of a team reviewing ${called} of the course website in this repository. First read .claude/agents/review-${r.role}.md and take that role.
 
 Ground rules
-- Change nothing in the repository, and run no git command that writes. ${r === LEAD ? `The one file you write is ${report}.` : ''} Keep scripts, copies and output in ${scratch}/${r.id} (create it). To break code on purpose, copy the needed files there first, without node_modules (link to it) or .data.
+- Change nothing in the repository, and run no git command that writes. ${r === LEAD ? `You write only the report of each lesson: ${report}. Each report stands alone, with its own verdict.` : ''} Keep scripts, copies and output in ${scratch}/${r.id} (create it). To break code on purpose, copy the needed files there first, without node_modules (link to it) or .data.
 - The site is already built. Start your own copy with its own database: DATA_DIR=${scratch}/${r.id}/data npx next start -p ${r.port}. Stop it when you finish, by its process id. Never touch the other reviewers' servers or files, and never run "next build" or "next dev" in the repository.
 - npm run check:engines runs the main path in Firefox or WebKit (see README). Set SITE to your own copy and DRIVER_PORT to ${r.port + 100}. ${note ?? ''}
 - Playwright and Chromium are installed: require("playwright") works from any directory. Don't install another. Other tools may be installed in your own folder only. Test only localhost. Send nothing about the project to outside services.
-- Lesson content is in content/lessons/${nn}/ and content/support/. Read all of it, whatever your role. README.md explains the rest.
+- Lesson content is in ${lessons.map((n) => `content/lessons/${nn(n)}/`).join(', ')} and content/support/. Read all of it, whatever your role. ${several}README.md explains the rest, docs/AUTHORING.md how a lesson has to be, and docs/BRIEFS.md what each one covers.
 - Keep any single command under two minutes, and scripts to about one.
 - Report only what you ran or read yourself, with evidence: the exact text, a command's output, a stored row or a screenshot path. Never guess. Report defects, not matters of taste. An empty list is a fine answer.
 - Known limits listed in README.md are accepted decisions, not defects.
