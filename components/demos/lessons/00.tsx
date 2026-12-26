@@ -1,9 +1,6 @@
-"use client";
 import { useId, useState } from "react";
-import { Bars, Slider } from "@/components/demo-parts";
-import { F1_DEMOS } from "@/components/DemosF1";
-import * as d from "@/lib/demos";
-import type { Demo } from "@/lib/types";
+import { Bars, Slider } from "../parts";
+import * as d from "@/lib/demos/00";
 
 function Learning() {
   const [w, setW] = useState(1), [rate, setRate] = useState(0.05), [steps, setSteps] = useState(0);
@@ -115,8 +112,4 @@ function Window() {
   );
 }
 
-const DEMOS: Record<Demo, () => React.ReactNode> = { learning: Learning, tokens: Tokens, "next-word": NextWord, temperature: Temperature, attention: Attention, window: Window, ...F1_DEMOS };
-export function DemoView({ demo }: { demo: Demo }) {
-  const View = DEMOS[demo];
-  return <div className="demo"><View /></div>;
-}
+export const DEMOS = { learning: Learning, tokens: Tokens, "next-word": NextWord, temperature: Temperature, attention: Attention, window: Window };

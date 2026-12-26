@@ -3,13 +3,20 @@ import { join } from "node:path";
 import { marked } from "marked";
 import { parse } from "yaml";
 import type { SkillOutline, SkillStep } from "./learning.ts";
+import { questionsIn, saltFor } from "./order.ts";
 import { lessonOutline } from "./outline.ts";
 import { type LessonOutline, courseOrder } from "./status.ts";
 import type { Choice, Code, Demo, Dimension, Explain, Extra, Lesson, Part, Practise, SkillContent, Step } from "./types.ts";
 
 // Course files are written and reviewed by us, so their HTML is trusted.
 const root = join(process.cwd(), "content");
-const yaml = (path: string) => parse(readFileSync(join(root, path), "utf8"));
+// Hundreds of pages are built from the same files, so each is read once. While someone is writing, it is read again.
+const keep = process.env.NODE_ENV !== "development";
+const once = <K, V>(make: (key: K) => V) => {
+  const made = new Map<K, V>();
+  return (key: K): V => { if (!keep || !made.has(key)) made.set(key, make(key)); return made.get(key)!; };
+};
+const yaml = once((path: string) => parse(readFileSync(join(root, path), "utf8")));
 const block = (s: string) =>
   (marked.parse(s, { async: false }) as string)
     // Wide code scrolls sideways, so a keyboard has to be able to reach it.
@@ -51,12 +58,11 @@ function dimensionOf(step: any, part: any): Dimension | undefined {
   return step.dimension ?? part.dimension ?? (step.kind === "code" ? "implementation" : "understanding");
 }
 
-/** The numbers of the lessons that are ready, in the order of the course. */
-const readyLessons = () => readdirSync(join(root, "lessons")).map(Number).sort(courseOrder);
-/** The lessons after this one that are ready. */
-export const lessonsAfter = (number: number): LessonOutline[] => readyLessons().filter((n) => courseOrder(n, number) > 0).map((n) => lessonOutline(getLesson(n)!));
+/** The numbers of the lessons that are ready, in the order of the course. A folder without lesson.yaml is still being written. */
+const readyLessons = () => readdirSync(join(root, "lessons")).filter((f) => existsSync(join(root, "lessons", f, "lesson.yaml"))).map(Number).sort(courseOrder);
 
-export function getLesson(number: number): Lesson | null {
+export const getLesson = once(readLesson);
+function readLesson(number: number): Lesson | null {
   const dir = folder(number);
   if (!Number.isInteger(number) || !existsSync(join(root, dir, "lesson.yaml"))) return null;
   const code = (c: any) => readCode(number, c);
@@ -68,7 +74,7 @@ export function getLesson(number: number): Lesson | null {
     const anchor = s.id ?? `${slug}-${i}`;
     const base = { phase: s.phase, after: s.after && keyFor(number, s.after), title: s.title, key: keyFor(number, anchor), anchor, skills: s.skills ?? (part.skill ? [part.skill] : []), dimension: dimensionOf(s, part) };
     if (s.kind === "read") return { ...base, kind: "read", body: block(s.body), deeper: !!s.deeper };
-    if (s.kind === "try") return { ...base, kind: "try", body: block(s.body), demo: s.demo as Demo };
+    if (s.kind === "try") return { ...base, kind: "try", body: block(s.body), demo: `${folder(number).split("/")[1]}/${s.demo}` as Demo };
     if (s.kind === "code") return { ...base, kind: "code", ...code(s) };
     if (s.kind === "explain") return { ...base, kind: "explain", ...explain(s) };
     return { ...base, kind: s.kind, ...choice(s) };
@@ -85,7 +91,7 @@ export function getLesson(number: number): Lesson | null {
   });
   const ev = yaml(`${dir}/evaluation.yaml`);
   const practise = (list: Record<string, string>): Partial<Practise> => Object.fromEntries(Object.entries(list).map(([part, skill]) => [part, keyFor(number, skill)]));
-  return {
+  const lesson: Lesson = {
     number: info.number, title: info.title, intro: info.intro, outcome: info.outcome, skills: info.skills, parts, extra,
     evaluation: {
       minutes: ev.minutes,
@@ -95,7 +101,15 @@ export function getLesson(number: number): Lesson | null {
       })),
     },
   };
+  const salt = saltFor([lesson.parts, lesson.extra, lesson.evaluation, reviewItems(number)].map(questionsIn));
+  if (salt) for (const q of questionsIn(lesson)) q.salt = salt;
+  salts.set(number, salt);
+  return lesson;
 }
+/** How the options of each lesson that was read are mixed. */
+const salts = new Map<number, string | undefined>();
+const reviewItems = (number: number): SkillContent["items"][] => yaml(`${folder(number)}/reviews.yaml`).map((k: any) =>
+  k.items.map((i: any) => (i.level === "code" ? { kind: "code", ...readCode(number, i) } : { kind: "choice", id: i.id, ...choice(i), salt: salts.get(number) })));
 
 export const getLessons = (): Lesson[] =>
   readyLessons().map(getLesson).filter((l) => l !== null);
@@ -103,10 +117,10 @@ export const getOutlines = (): LessonOutline[] => getLessons().map(lessonOutline
 
 /** Skills with their review questions, as shown on the review page. */
 export const getReviewContent = (): SkillContent[] =>
-  getLessons().flatMap((l) => yaml(`${folder(l.number)}/reviews.yaml`).map((k: any): SkillContent => ({
+  getLessons().flatMap((l) => { const items = reviewItems(l.number); return yaml(`${folder(l.number)}/reviews.yaml`).map((k: any, i: number): SkillContent => ({
     id: keyFor(l.number, k.id), name: k.name, reminder: block(k.reminder), href: `/lessons/${l.number}/${k.part}`,
-    items: k.items.map((i: any) => (i.level === "code" ? { kind: "code", ...readCode(l.number, i) } : { kind: "choice", id: i.id, ...choice(i) })),
-  })));
+    items: items[i],
+  })); });
 
 /** What the learning rules need, without the text of the lessons. */
 export const getSkills = (): SkillOutline[] =>

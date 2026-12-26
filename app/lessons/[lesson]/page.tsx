@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Overview } from "@/components/Overview";
-import { getLesson, getLessons, lessonsAfter } from "@/lib/course";
+import { getLesson, getLessons } from "@/lib/course";
 import { lessonOutline } from "@/lib/outline";
 import { lessonName } from "@/lib/status";
 
@@ -25,7 +25,7 @@ export default async function LessonPage({ params }: Props) {
       <ul className="facts"><li>About {hours} hours, in sessions of any length</li><li>{lesson.parts.length} parts</li>{projects && <li>{projects} projects</li>}</ul>
       {lesson.intro && <p>{lesson.intro}</p>}
       <p>Every answer, run and check is saved as you go. <Link href="/account">Create an account</Link> to carry on from another device.</p>
-      <Overview base={`/lessons/${number}`} lesson={lessonOutline(lesson)} after={lessonsAfter(lesson.number)} />
+      <Overview base={`/lessons/${number}`} lesson={lessonOutline(lesson)} />
       <h2>By the end you can</h2>
       <ul className="can">{lesson.skills.map((s) => <li key={s}>{s}</li>)}</ul>
     </>

@@ -1,0 +1,32 @@
+/* How far along: the number always stands beside it. */
+.meter { display: block; height: 6px; border-radius: 9px; background: var(--line); overflow: hidden; } .meter i { display: block; height: 100%; border-radius: 9px; background: var(--press); } .meter.full i { background: var(--good); }
+
+/* A lesson: its line on the left, reading in the middle, tasks with code over the whole width */
+.lesson { display: grid; grid-template-columns: 18.5rem minmax(0, 1fr); min-height: calc(100vh - var(--bar)); }
+.lesson main { min-width: 0; padding: clamp(1.75rem, 4vw, 3.5rem) var(--gutter) 6rem; }
+.lesson main > *, .exam > * { max-width: 45rem; margin-inline: auto; }
+.lesson main > .code-step, .lesson main > .phase:has(+ .code-step), .lesson main > .exam, .exam > .code-step, .exam > h2:has(+ .code-step) { max-width: 80rem; }
+.lesson-nav { background: var(--soft); border-right: 1px solid var(--line); }
+.lesson-nav > ul { list-style: none; margin: 0; padding: 1.5rem 1rem 2rem; position: sticky; top: var(--bar); max-height: calc(100vh - var(--bar)); overflow-y: auto; }
+.lesson-nav li { position: relative; margin: 0; }
+.lesson-nav > ul > li:not(:last-child)::before { content: ""; position: absolute; left: 1.2rem; top: 1.2rem; bottom: -1.2rem; width: 4px; background: var(--line); } .lesson-nav > ul > li.done:not(:last-child)::before { background: var(--press); }
+.lesson-nav a { position: relative; display: flex; gap: .75rem; padding: .5rem .7rem; border-radius: var(--round-s); color: var(--muted); text-decoration: none; font-size: 1rem; font-weight: 550; line-height: 1.35; }
+.lesson-nav a span { flex: 1; } .lesson-nav a:hover { background: var(--hover); color: var(--ink); }
+.lesson-nav a[aria-current] { background: var(--card); color: var(--ink); font-weight: 700; box-shadow: var(--shadow); }
+.lesson-nav small { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 450; }
+.stop { flex: none; width: 1.15rem; height: 1.15rem; margin-top: .1rem; border-radius: 50%; border: 3px solid var(--edge); background: var(--card); color: var(--on-press); display: grid; place-items: center; font-style: normal; }
+.begun .stop, a[aria-current] .stop { border-color: var(--press); } .done .stop { border-color: var(--press); background: var(--press); } .stop svg { width: .75rem; height: .75rem; }
+.steps-here { list-style: none; margin: .25rem 0 .6rem 2.3rem; padding: 0; }
+.lesson-nav .steps-here a { padding: .3rem .6rem; font-size: .925rem; font-weight: 450; gap: .5rem; } .steps-here span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .steps-here a[data-here] { color: var(--ink); font-weight: 650; }
+.steps-here svg { flex: none; width: .9rem; height: .9rem; color: var(--good); margin-top: .2rem; }
+.which { display: flex; flex-wrap: wrap; gap: .2rem .8rem; color: var(--muted); font-size: 1rem; font-weight: 550; margin-bottom: .8rem; } .which a { color: inherit; }
+.facts { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; } .facts li { margin: 0; background: var(--soft); border-radius: var(--pill); padding: .3rem .9rem; font-weight: 550; font-size: 1rem; }
+.can { list-style: none; padding: 0; } .can li { position: relative; padding-left: 2rem; margin-bottom: .7rem; } .can li::before { content: ""; position: absolute; left: .25rem; top: .4rem; width: .45rem; height: .8rem; border: solid var(--good); border-width: 0 3px 3px 0; rotate: 42deg; }
+
+/* The parts of a lesson, as stops */
+.parts { list-style: none; padding: 0; }
+.parts li { position: relative; margin: 0; padding: 1rem 1rem 1rem 3.2rem; border-radius: var(--round-l); } .parts li:hover { background: var(--soft); }
+.parts li:not(:last-child)::before { content: ""; position: absolute; left: 1.4rem; top: 2rem; bottom: -1.5rem; width: 6px; background: var(--line); } .parts li.done:not(:last-child)::before { background: var(--press); }
+.parts .stop { position: absolute; left: .95rem; top: 1.1rem; width: 1.3rem; height: 1.3rem; border-width: 4px; margin: 0; }
+.parts a { color: inherit; font-size: 1.15rem; font-weight: 700; text-decoration: none; } .parts a::after { content: ""; position: absolute; inset: 0; border-radius: var(--round-l); } .parts li:hover a { color: var(--code); } .parts a:focus-visible { outline: 0; } .parts a:focus-visible::after { outline: 3px solid var(--code); }
+.parts small:first-of-type:not(:last-child) { display: block; font-weight: 550; } .parts p { margin: .15rem 0 .25rem; color: var(--muted); }

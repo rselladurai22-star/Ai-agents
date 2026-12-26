@@ -3,6 +3,8 @@ node_modules/
 next-env.d.ts
 *.tsbuildinfo
 public/python/
+public/reviews/
+lib/generated/
 __pycache__/
 .env*
 # Learners' accounts and work

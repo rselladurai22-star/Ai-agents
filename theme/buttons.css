@@ -1,0 +1,7 @@
+/* Buttons, and links that look like them */
+button, .button { display: inline-block; font-family: inherit; font-weight: 650; font-size: 1rem; line-height: 1.2; padding: .8rem 1.25rem; border-radius: var(--round-s); border: 1px solid var(--edge); background: var(--card); color: var(--ink); cursor: pointer; text-decoration: none; transition: background .12s; }
+button:hover:not(:disabled), .button:hover { background: var(--hover); }
+.primary { background: var(--press); border-color: var(--press); color: var(--on-press); }
+button.primary:hover:not(:disabled), .button.primary:hover { background: var(--press-hover); }
+button:disabled { cursor: not-allowed; background: var(--soft); border-color: var(--line); color: var(--muted); }
+.quiet { border-color: var(--line); font-weight: 550; }

@@ -1,7 +1,6 @@
 import { useId, useState } from "react";
-import { Bars, Slider } from "@/components/demo-parts";
-import * as d from "@/lib/demos-f1";
-import type { F1Demo } from "@/lib/types";
+import { Bars, Slider } from "../parts";
+import * as d from "@/lib/demos/101";
 
 function Rules() {
   const id = useId(), [text, setText] = useState("How much is it?");
@@ -126,4 +125,4 @@ function Ways() {
   );
 }
 
-export const F1_DEMOS: Record<F1Demo, () => React.ReactNode> = { rules: Rules, line: Line, cells: Cells, pictures: Pictures, steps: Steps, ways: Ways };
+export const DEMOS = { rules: Rules, line: Line, cells: Cells, pictures: Pictures, steps: Steps, ways: Ways };

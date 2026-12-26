@@ -1,6 +1,7 @@
 // Drives the built site in Chromium. Needs Playwright, and the site running:
 //   npm run build && npm start      then      npm run check:browser
-import { mkdirSync, readFileSync, readdirSync } from "node:fs";
+// JOURNEYS=reviews,design does only these, and LESSONS=102,103 works only through these lessons.
+import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 const YAML = createRequire(import.meta.url)("yaml");
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -11,8 +12,11 @@ const folder = (lesson) => `content/lessons/${String(lesson).padStart(2, "0")}`;
 /** Options are shown in a mixed order, and keep their number from the file. */
 const option = (i) => `.option:has(input[value="${i}"])`;
 const file = (id, name, lesson = 1) => readFileSync(`${folder(lesson)}/exercises/${id}/${name}.py`, "utf8");
-const lessons = [101, 0, 1]; // in the order of the course
+/** The lessons that are ready, in the order of the course: the foundation track, the tour, then Lesson 1 onwards. */
+const place = (n) => (n > 100 ? n - 1000 : n);
+const lessons = readdirSync("content/lessons").filter((f) => existsSync(`content/lessons/${f}/lesson.yaml`)).map(Number).sort((a, b) => place(a) - place(b));
 const lessonName = (n) => (n > 100 ? `F${n - 100}` : n ? `Lesson ${n}` : "Short tour");
+const toWork = lessons.filter((n) => !process.env.LESSONS || process.env.LESSONS.split(",").map(Number).includes(n));
 /** The steps that a learner has to finish. */
 const work = (steps) => steps.filter((s) => !["read", "try"].includes(s.kind) && !s.optional);
 let failures = 0;
@@ -54,22 +58,24 @@ async function learner(alsoExpected = []) {
 async function exercises({ page, shot, saved, open, type, press }) {
   // 1. Every exercise in the Python that learners use
   await page.goto(site);
-  const jobs = lessons.flatMap((lesson) => readdirSync(`${folder(lesson)}/exercises`).flatMap((id) =>
+  const jobs = toWork.flatMap((lesson) => readdirSync(`${folder(lesson)}/exercises`).flatMap((id) =>
     ["solution", "starter"].map((n) => ({ id: `${lesson}/${id}/${n}`, code: file(id, n, lesson), tests: file(id, "tests", lesson) }))));
   const ids = jobs.filter((j) => j.id.endsWith("/starter")).map((j) => j.id.slice(0, -"/starter".length));
   const outcome = await page.evaluate(async (jobs) => {
-    const w = new Worker("/py-worker.mjs", { type: "module" });
     const out = {};
-    for (const j of jobs) out[j.id] = await new Promise((r) => {
-      const on = ({ data }) => { if (data.id === j.id) { w.removeEventListener("message", on); r(data.result.results.map((t) => t.ok)); } };
-      w.addEventListener("message", on);
-      w.postMessage(j);
-    });
-    w.terminate();
+    await Promise.all([0, 1, 2].map(async (n) => {
+      const w = new Worker("/py-worker.mjs", { type: "module" });
+      for (const j of jobs.filter((_, i) => i % 3 === n)) out[j.id] = await new Promise((r) => {
+        const on = ({ data }) => { if (data.id === j.id) { w.removeEventListener("message", on); r(data.result?.results.map((t) => t.ok) ?? [data.problem]); } };
+        w.addEventListener("message", on);
+        w.postMessage(j);
+      });
+      w.terminate();
+    }));
     return out;
   }, jobs);
-  check(`${ids.length} solutions pass in the browser`, ids.every((id) => outcome[`${id}/solution`].every(Boolean)));
-  check(`${ids.length} starters fail in the browser`, ids.every((id) => !outcome[`${id}/starter`].every(Boolean)));
+  check(`${ids.length} solutions pass in the browser`, ids.every((id) => outcome[`${id}/solution`].every((ok) => ok === true)), ids.filter((id) => !outcome[`${id}/solution`].every((ok) => ok === true)).join(" "));
+  check(`${ids.length} starters fail in the browser`, ids.every((id) => !outcome[`${id}/starter`].every(Boolean)), ids.filter((id) => outcome[`${id}/starter`].every(Boolean)).join(" "));
 }
 
 async function sectionOne({ page, shot, saved, open, type, press }) {
@@ -188,6 +194,22 @@ async function projectsAndEvaluation({ page, shot, saved, open, type, press }) {
   check("a worse attempt doesn't take a pass away", await seen(page.getByRole("heading", { name: "Passed", exact: true })) && await seen(page.getByText("Your latest attempt scored")));
 }
 
+/** Text on the page that is hard to read against what lies behind it. */
+const paleText = (page) => page.evaluate(() => {
+  const at = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  const rgba = (c) => { at.clearRect(0, 0, 1, 1); at.fillStyle = c; at.fillRect(0, 0, 1, 1); return [...at.getImageData(0, 0, 1, 1).data]; };
+  const light = (c) => { const [r, g, b] = c.map((v) => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const found = new Set();
+  for (const e of document.querySelectorAll("body *")) {
+    if (e.closest("svg, script") || !e.checkVisibility() || ![...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())) continue;
+    const layers = []; for (let x = e; x; x = x.parentElement) layers.unshift(rgba(getComputedStyle(x).backgroundColor));
+    const over = (a, b) => [0, 1, 2].map((i) => (b[i] * b[3] + a[i] * (255 - b[3])) / 255);
+    const back = layers.reduce(over, [255, 255, 255]), [hi, lo] = [light(back), light(over(back, rgba(getComputedStyle(e).color)))].sort((a, b) => b - a);
+    if ((hi + 0.05) / (lo + 0.05) < 4.5) found.add(`${((hi + 0.05) / (lo + 0.05)).toFixed(1)} ${e.className || e.tagName}: ${e.textContent.trim().slice(0, 30)}`);
+  }
+  return [...found].slice(0, 8).join("; ");
+});
+
 async function layout({ page, shot, saved, open, type, press }) {
   // 7. Phone width
   await page.setViewportSize({ width: 390, height: 844 });
@@ -253,32 +275,18 @@ async function layout({ page, shot, saved, open, type, press }) {
   await page.goto(site);
   await shot("phone-home");
   const links = await page.locator(".home a").evaluateAll((l) => l.map((a) => a.getAttribute("href")));
-  check("home leads to F1, to Lesson 1, and to the lessons in their order", links.join() === "/lessons/101,/lessons/1,/lessons/101,/lessons/0,/lessons/1", links.join());
+  check("home leads to F1, to Lesson 1, and to the lessons in their order", links.join() === [101, 1, ...lessons].map((n) => `/lessons/${n}`).join(), links.join());
   const starts = await page.locator(".stages ol").evaluateAll((l) => l.map((o) => [o.closest("section").querySelector("h3").innerText, o.start, o.className]));
   check("the stages are numbered from Lesson 1", starts[0][1] === 1 && starts[0][2] === "track" && starts[1][1] === 0 && starts[2][0].startsWith("Stage 1:") && starts[2][1] === 1 && starts[3][0].startsWith("Stage 2:"), JSON.stringify(starts.slice(0, 4)));
   await page.setViewportSize({ width: 1360, height: 900 });
   // Both themes: all text can be read easily, and a choice is kept
-  const pale = () => page.evaluate(() => {
-    const at = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-    const rgba = (c) => { at.clearRect(0, 0, 1, 1); at.fillStyle = c; at.fillRect(0, 0, 1, 1); return [...at.getImageData(0, 0, 1, 1).data]; };
-    const light = (c) => { const [r, g, b] = c.map((v) => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-    const found = new Set();
-    for (const e of document.querySelectorAll("body *")) {
-      if (e.closest("svg, script") || !e.checkVisibility() || ![...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())) continue;
-      const layers = []; for (let x = e; x; x = x.parentElement) layers.unshift(rgba(getComputedStyle(x).backgroundColor));
-      const over = (a, b) => [0, 1, 2].map((i) => (b[i] * b[3] + a[i] * (255 - b[3])) / 255);
-      const back = layers.reduce(over, [255, 255, 255]), [hi, lo] = [light(back), light(over(back, rgba(getComputedStyle(e).color)))].sort((a, b) => b - a);
-      if ((hi + 0.05) / (lo + 0.05) < 4.5) found.add(`${((hi + 0.05) / (lo + 0.05)).toFixed(1)} ${e.className || e.tagName}: ${e.textContent.trim().slice(0, 30)}`);
-    }
-    return [...found].slice(0, 8).join("; ");
-  });
   for (const theme of ["light", "dark"]) {
     if (theme === "dark") await page.getByRole("button", { name: "Change between light and dark" }).click();
     for (const path of ["/", "/today", "/progress", "/account", "/lessons/101", "/lessons/101/2-examples", "/lessons/101/projects", "/lessons/1/1-cannot-know"]) {
       await page.goto(site + path);
       if (/examples|projects/.test(path)) await page.locator(".cm-content").first().waitFor();
       if (path.endsWith("examples") && theme === "light") { await page.locator(".step .option").first().click(); await page.getByRole("button", { name: "Lock in my prediction" }).click().catch(() => {}); }
-      const found = await pale();
+      const found = await paleText(page);
       check(`text has enough contrast, ${theme}: ${path}`, !found, found);
       check(`the theme is kept, ${theme}: ${path}`, await page.evaluate(() => getComputedStyle(document.body).backgroundColor) === (theme === "dark" ? "rgb(15, 17, 22)" : "rgb(255, 255, 255)"));
     }
@@ -295,7 +303,7 @@ async function layout({ page, shot, saved, open, type, press }) {
   const done = (lesson) => [
     ...work(lessonFile("lesson", lesson).parts.flatMap((n) => lessonFile(n, lesson).steps)).map((s) => ({ id: `all-${lesson}-${s.id}`, at: 1, day: "2027-03-01", type: s.kind === "code" ? "check" : "answer", key: `${lesson}:${s.id}`, ok: true })),
     { id: `all-${lesson}`, at: 2, day: "2027-03-01", type: "eval", score: { ...score, lesson } }];
-  await seed(page, [...done(0), ...done(1)]);
+  await seed(page, lessons.filter((n) => n < 100).flatMap(done));
   await page.goto(`${site}/today`);
   check("Today names F1 to someone who finished the later lessons", await seen(page.locator("#work").getByRole("link", { name: "Look at F1" })), await page.locator("#main").innerText());
   await open("", 0);
@@ -1193,12 +1201,9 @@ async function oldEvaluation({ page, open, saved }) {
   check("the panel says that the other clock is running", await seen(page.getByText(/evaluation is still open, and its clock is running/)));
 }
 
-const trackOne = (tools) => wholeLesson(tools, 101);
-const foundation = (tools) => wholeLesson(tools, 0);
-const lessonOne = (tools) => wholeLesson(tools, 1);
 async function wholeLesson({ page, open, type, press, shot }, lesson) {
   // 11. All of a lesson, from the first page to the next day's reviews, then again from the database alone
-  const name = lessonName(lesson), first = lesson === lessons[0], next = lessons[lessons.indexOf(lesson) + 1], skills = lessonFile("reviews", lesson).length;
+  const name = lessonName(lesson), first = lesson === lessons[0], next = lessons.find((n) => place(n) > place(lesson) && !(n === 0 && lesson > 100)), skills = lessonFile("reviews", lesson).length;
   const parts = lessonFile("lesson", lesson).parts;
   const answer = async (step) => {
     const box = page.locator(`[id="${step.id}"]`);
@@ -1281,6 +1286,43 @@ async function wholeLesson({ page, open, type, press, shot }, lesson) {
   await page.locator("#s1-build").getByText("Earlier attempts").click();
   check(`${name}: earlier attempts can be opened`, await seen(page.locator("#s1-build .attempts").getByText(/\d+ of \d+ tests passed/)));
   if (lesson === 1) await shot("attempts");
+}
+
+/** Every page of a lesson on a small phone and in both themes: it fits, it can be read, and its things to try are there. */
+async function pagesOf({ page, open, shot }, lesson) {
+  const parts = ["", ...lessonFile("lesson", lesson).parts, ...lessonFile("extra", lesson).map((x) => `extra-${x.skill}`), "evaluation"], wrong = [];
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const part of parts) {
+    const steps = part && !/^extra-|^evaluation$/.test(part) ? lessonFile(part, lesson).steps : [], tries = steps.filter((s) => s.kind === "try").length;
+    await page.goto(site);
+    await page.evaluate(() => localStorage.setItem("theme", "light"));
+    await open(part, lesson);
+    await page.waitForFunction((n) => document.querySelectorAll(".demo").length === n && [...document.querySelectorAll(".demo")].every((d) => d.innerText.trim().length > 20), tries, { timeout: 8000 }).catch(() => wrong.push(`${part}: not all ${tries} things to try are there`));
+    if (steps.some((s) => s.kind === "code")) await page.locator(".cm-content").first().waitFor();
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    if (wide > 0) wrong.push(`${part}: ${wide}px too wide`);
+    const raw = await page.evaluate(() => { const copy = document.querySelector("#main").cloneNode(true); copy.querySelectorAll("pre, code, .editor").forEach((e) => e.remove()); return /\*\*\w|\]\(http|\bundefined\b|\[object Object\]/.exec(copy.textContent)?.[0]; });
+    if (raw) wrong.push(`${part}: shows ${raw}`);
+    for (const theme of ["light", "dark"]) {
+      await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
+      const pale = await paleText(page);
+      if (pale) wrong.push(`${part}, ${theme}: ${pale}`);
+    }
+  }
+  check(`${lessonName(lesson)}: all ${parts.length} pages fit a small phone and can be read in both themes`, !wrong.length, wrong.join("\n     "));
+}
+
+/** The questions of a review come in a file of their own, which can fail to arrive. */
+async function reviewQuestionsLost({ page }) {
+  await page.clock.setSystemTime(new Date("2027-03-02T09:00:00"));
+  await seed(page, work(lessonFile("1-cannot-know").steps).map((s) => ({ id: `lost-${s.id}`, at: 1, day: "2027-03-01", type: s.kind === "code" ? "check" : "answer", key: `1:${s.id}`, ok: true })));
+  await page.context().route("**/reviews/*.json", (r) => r.abort());
+  await page.goto(`${site}/review`);
+  check("a review whose questions don't arrive says so", await seen(page.getByText("The question can’t be loaded.")));
+  await page.context().unroute("**/reviews/*.json");
+  await page.getByRole("button", { name: "Try again" }).click();
+  check("trying again brings the question", await seen(page.locator(".option").first()));
 }
 
 async function demos({ page, open, shot }) {
@@ -1634,9 +1676,18 @@ async function design({ page, shot, open, type, press }) {
   await page.context().setOffline(false);
 }
 
-// The journeys do not depend on each other, so they run at the same time.
-await Promise.all([exercises, sectionOne, projectsAndEvaluation, layout, reviews, oldProgress, accounts, twoEvaluations, evaluationsOnTwoDevices, submittedTwice, connectionLost, guestEvaluation, oldEvaluation, partlyWritten, trackOne, foundation, lessonOne, demos, wrongAnswerThenCode, weakExplanationThenTwoMisses, stuckProjectThenSetup, design, faults].map(async (journey) => {
-  try { await journey(await learner(journey === faults ? ["status of 400", "could not be read"] : journey === design ? ["status of 404"] : [])); } catch (e) { check(`${journey.name} finished`, false, String(e)); }
+// The journeys do not depend on each other, so several run at the same time.
+const journeys = [exercises, sectionOne, projectsAndEvaluation, layout, reviews, oldProgress, accounts, twoEvaluations, evaluationsOnTwoDevices, submittedTwice, connectionLost, guestEvaluation, oldEvaluation, partlyWritten, demos, wrongAnswerThenCode, weakExplanationThenTwoMisses, stuckProjectThenSetup, design, faults, reviewQuestionsLost]
+  .map((run) => ({ name: run.name, run }));
+const queue = [...toWork.map((n) => ({ name: "lessons", run: (tools) => wholeLesson(tools, n) })), ...journeys, ...toWork.map((n) => ({ name: "pages", run: (tools) => pagesOf(tools, n) }))].filter((j) => !process.env.JOURNEYS || process.env.JOURNEYS.split(",").includes(j.name));
+if (!queue.length) check("there is something to check", false, "No journey or lesson has this name.");
+const refused = { faults: ["status of 400", "could not be read"], design: ["status of 404"] };
+await Promise.all(Array.from({ length: Number(process.env.AT_ONCE ?? 12) }, async () => {
+  for (let j; (j = queue.shift());) {
+    const tools = await learner(refused[j.name]);
+    try { await j.run(tools); } catch (e) { check(`${j.name} finished`, false, String(e)); }
+    await tools.page.context().close();
+  }
 }));
 check("no errors in the browser console", errors.length === 0, errors.join("\n"));
 await browser.close();

@@ -1,0 +1,27 @@
+/* Narrow screens, high contrast and less motion. Last, because it changes what stands above. */
+@media (forced-colors: active) { .cells button[aria-pressed="true"], .bars td span, .meter i, .done .stop { forced-color-adjust: none; background: Highlight; } .pictures rect { forced-color-adjust: none; fill: Canvas; stroke: CanvasText; } .pictures rect.lit { fill: Highlight; } .lengths label:has(:checked) { forced-color-adjust: none; background: Highlight; color: HighlightText; } }
+
+@media (min-width: 1101px) and (min-height: 600px) {
+  .bench { position: sticky; top: calc(var(--bar) + var(--clock) + .75rem); align-self: start; max-height: calc(100vh - var(--bar) - var(--clock) - 1.5rem); overflow: auto; } .code-step { background: linear-gradient(var(--soft) 0 0) right / 58.4% no-repeat var(--card); }
+  .bench .cm-editor { max-height: max(18rem, calc(100vh - 24rem)); }
+}
+@media (max-width: 1100px) { .code-step { grid-template-columns: minmax(0, 1fr); } .bench { border-radius: 0 0 calc(var(--round-xl) - 1px) calc(var(--round-xl) - 1px); } .lesson { grid-template-columns: 15.5rem minmax(0, 1fr); } }
+@media (max-width: 900px) { .hero, .band, .today { grid-template-columns: minmax(0, 1fr); } .hero { padding-bottom: 3rem; } }
+@media (max-width: 800px) {
+  .lesson { display: block; }
+  .lesson-nav { padding: 0; border: 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
+  .lesson-nav > ul { display: flex; gap: .2rem; padding: .5rem .6rem; position: static; width: max-content; overflow: visible; } .lesson-nav > ul > li::before, .steps-here { display: none; } .lesson-nav a { white-space: nowrap; }
+}
+@media (max-width: 1060px) {
+  /* The table of skills becomes one card for each skill. */
+  .progress { min-width: 0; } .progress thead { display: none; } .progress { display: block; } .progress tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 0 3rem; } .progress tr { display: grid; align-content: start; padding: 1rem 0; border-bottom: 1px solid var(--line); } .progress tr:last-child { border: 0; }
+  .progress th, .progress td { border: 0; padding: .2rem 0; } .progress tbody th { font-size: 1.1rem; max-width: none; } .progress td { display: flex; justify-content: space-between; gap: 1rem; } .progress td::before { content: attr(data-l); color: var(--muted); } .progress td .meter { display: none; } .page .progress td { text-align: right; }
+}
+@media (max-width: 600px) {
+  .route text { font-size: 21px; } .top { gap: .4rem; } .brand span, .long { display: none; } .short { display: inline; } .top nav a { padding: .5rem .55rem; }
+  .step .prose { font-size: 1.0625rem; } .phase { margin-top: 3.5rem; }
+  .demo svg text { font-size: 17px; } .bars small { display: block; } .bars tr { display: grid; grid-template-columns: 1fr auto; } .bars th { width: auto; } .bars td:nth-child(2) { grid-area: 2 / 1 / 3 / 3; padding: 0 0 .4rem; } .bars th, .bars td:last-child { width: auto; padding-bottom: .1rem; } table { min-width: 0; }
+}
+@media (max-width: 370px) { .top { padding: 0 .6rem; gap: 0; } .top nav { gap: 0; } .top nav a { padding: .5rem .35rem; font-size: .95rem; } .theme { padding: .4rem; } .count { margin-left: .2rem; padding: .05rem .4rem; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.demo table, .brief table { min-width: 0; }

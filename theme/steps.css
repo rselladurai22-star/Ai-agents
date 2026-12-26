@@ -1,0 +1,30 @@
+/* Steps. Reading has no box around it. What the learner does has one. */
+.phase { display: flex; align-items: center; gap: .6rem; font-size: 1rem; font-weight: 650; letter-spacing: 0; color: var(--code); margin: 4.5rem 0 .7rem; } .phase::before { content: ""; width: 1.6rem; height: 6px; border-radius: 9px; background: var(--press); }
+.lead + .phase { margin-top: 3rem; }
+.panel, .step, .code-step { border: 1px solid var(--line); border-radius: var(--round-xl); background: var(--card); margin-bottom: 1.5rem; }
+.panel, .step { padding: clamp(1.1rem, 3vw, 2rem); max-width: 52rem; } .step { box-shadow: var(--shadow); }
+.step.read { border: 0; box-shadow: none; background: none; padding: 0; margin-bottom: 2.5rem; }
+.step > h3, .brief > h3 { font-size: clamp(1.45rem, 1.25rem + .8vw, 1.8rem); line-height: 1.15; letter-spacing: -.022em; margin-bottom: 1rem; }
+.panel h2 { margin-top: 0; }
+.panel > :last-child, .prose > :last-child { margin-bottom: 0; }
+.prose { overflow-wrap: anywhere; } .step .prose { font-size: 1.125rem; line-height: 1.7; } .step .prose p, .step .prose li { text-wrap: pretty; }
+.prose h3 { font-size: 1.25rem; margin-top: 2.2rem; } .prose > h3:first-child { margin-top: 0; }
+.prose ul, .prose ol { padding-left: 1.4rem; } .prose li { margin-bottom: .55rem; padding-left: .2rem; } .prose li::marker { color: var(--code); font-weight: 650; }
+code { font-family: var(--mono); font-size: .88em; background: var(--soft); border-radius: 5px; padding: .12em .35em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+pre { font: .95rem/1.65 var(--mono); background: var(--soft); border-radius: var(--round-m); padding: 1.1rem 1.25rem; margin: 0 0 1.25rem; overflow: auto; max-height: 34rem; }
+pre code { background: none; padding: 0; font-size: 1em; }
+blockquote { overflow-wrap: anywhere; margin: 0 0 1.25rem; padding: 1rem 1.25rem; background: var(--soft); border-radius: var(--round-m); } blockquote > :last-child { margin: 0; }
+.scroll { position: relative; overflow-x: auto; margin-bottom: 1.25rem; }
+table { border-collapse: collapse; width: 100%; font-size: 1rem; line-height: 1.5; min-width: 30rem; overflow-wrap: normal; }
+th, td { text-align: left; vertical-align: top; padding: .75rem 1.1rem .75rem 0; border-bottom: 1px solid var(--line); } th { font-weight: 650; } thead th { color: var(--muted); font-size: .925rem; }
+details { margin-bottom: .9rem; } summary { cursor: pointer; color: var(--code); font-weight: 650; margin-bottom: .4rem; }
+.deeper { border: 1px solid var(--line); border-radius: var(--round-l); padding: 1rem 1.25rem .6rem; margin-bottom: 1.5rem; } .deeper .prose { padding: .5rem 0 .8rem; line-height: 1.7; }
+
+fieldset { border: 0; padding: 0; margin: 0 0 1.25rem; min-width: 0; } legend { padding: 0; margin-bottom: 1.1rem; width: 100%; }
+.option { display: flex; gap: .85rem; align-items: flex-start; border: 1px solid var(--line); border-radius: var(--round-m); padding: .9rem 1.1rem; margin-bottom: .6rem; cursor: pointer; background: var(--card); font-size: 1.0625rem; line-height: 1.5; transition: border-color .12s, background .12s; }
+.option:hover:not(:has(:disabled)) { border-color: var(--press); }
+.option input { margin: .2rem 0 0; flex: none; accent-color: var(--press); width: 1.2rem; height: 1.2rem; }
+.option:has(:checked) { border-color: var(--press); background: var(--code-soft); box-shadow: inset 0 0 0 1px var(--press); }
+.option.right { border-color: var(--good); background: var(--good-soft); box-shadow: inset 0 0 0 1px var(--good); } .option.wrong { border-color: var(--bad); background: var(--bad-soft); box-shadow: inset 0 0 0 1px var(--bad); }
+.option em { font-style: normal; font-weight: 650; font-size: .925rem; }
+.why { background: var(--soft); } .why .option { background: var(--card); }

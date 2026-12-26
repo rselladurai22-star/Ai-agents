@@ -4,13 +4,14 @@ import importlib
 import io
 import json
 import math
+import os
 import re
 import sys
 import traceback
 import types
 
-SUPPORT = ["sim_model", "shop", "clinic", "parcels", "hotel", "library", "garage", "checks", "deliveries", "tiny_text", "words_map", "tickets", "feedback", "replies",
-           "gym", "mangoes", "lines", "strokes", "bistro", "approaches", "front_desk", "pumps", "trucks"]
+# Every file beside this one can be imported by exercises. A new one needs no registration.
+SUPPORT = [f[:-3] for f in sorted(os.listdir(os.path.dirname(os.path.abspath(__file__)))) if f.endswith(".py") and f != "harness.py"]
 LIMIT = 20000
 
 
@@ -71,8 +72,8 @@ def run_code(source):
 
 
 def _trace():
-    module = sys.modules.get("sim_model")
-    return module.TRACE[-20:] if module else []
+    """What was sent to a simulated model, for the "Conversation" view. Any support file with a list called TRACE has one."""
+    return [e for name in SUPPORT if name in sys.modules for e in getattr(sys.modules[name], "TRACE", [])][-20:]
 
 
 def run_tests(source, tests):

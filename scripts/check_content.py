@@ -1,8 +1,12 @@
 """Checks every exercise: the solution must pass, the starter must fail, and
 every listed mistake (mutants.json) must be caught by the tests, and every
-right answer written another way (accepted.json) must pass."""
+right answer written another way (accepted.json) must pass.
+
+Give the numbers of lessons to check only those: check_content.py 102 103"""
 import collections
 import json
+import multiprocessing
+import os
 import pathlib
 import re
 import subprocess
@@ -15,13 +19,21 @@ import harness  # noqa: E402
 import sim_model  # noqa: E402
 import time  # noqa: E402
 
-problems = count = mutants = helped = accepted = 0
+only = {n.zfill(2) for n in sys.argv[1:]}
+folders = [f for f in sorted(root.glob("lessons/*")) if not only or f.name in only]
+if missing := only - {f.name for f in folders}:
+    sys.exit(f"There is no lesson {', '.join(sorted(missing))}.")
+totals = collections.Counter()
 
 
 def bad(where, why):
-    global problems
-    problems += 1
+    totals["problems"] += 1
     print(f"FAIL {where}: {why}")
+
+
+def files(name):
+    """The files with this name in the lessons to check."""
+    return [path for f in folders for path in sorted(f.glob(name))]
 
 
 def results(code, tests):
@@ -40,11 +52,14 @@ def fill(guided, solution):
     return "".join(a + b for a, b in zip(parts, [*found.groups(), ""]))
 
 
+# The site's own YAML package, so nothing extra has to be installed.
+_yaml = json.loads(subprocess.run(
+    ["node", "-e", "const y = require('yaml'), f = require('fs'); console.log(JSON.stringify(Object.fromEntries(process.argv.slice(1).map((p) => [p, y.parse(f.readFileSync(p, 'utf8'))]))))",
+     *map(str, files("*.yaml"))], cwd=root.parent, capture_output=True, text=True, check=True).stdout)
+
+
 def read_yaml(path):
-    """Uses the site's own YAML package, so nothing extra has to be installed."""
-    text = subprocess.run(["node", "-p", "JSON.stringify(require('yaml').parse(require('fs').readFileSync(process.argv[1], 'utf8')))", str(path)],
-                          cwd=root.parent, capture_output=True, text=True, check=True).stdout
-    return json.loads(text)
+    return _yaml[str(path)]
 
 
 # The simulated model reads the learner's text with patterns. A badly written one takes minutes on a long, repetitive text.
@@ -55,9 +70,11 @@ for piece in ("tell the customer ", "Say it already just all ", "if a a a a ", "
     if time.perf_counter() - began > 1:
         bad("sim_model", f"takes {time.perf_counter() - began:.0f} seconds to read {piece!r} 3000 times")
 
-for folder in sorted(root.glob("lessons/*/exercises/*")):
-    count += 1
-    where = folder.name
+def check_exercise(folder):
+    """Everything about one coding task. Runs in its own process, and returns what it counted."""
+    totals.clear()
+    totals["exercises"] += 1
+    where = f"{folder.parent.parent.name}/{folder.name}"
     starter, solution, tests = ((folder / f"{n}.py").read_text() for n in ("starter", "solution", "tests"))
     done = results(solution, tests)
     if not done:
@@ -81,7 +98,7 @@ for folder in sorted(root.glob("lessons/*/exercises/*")):
         bad(where, f"running the solution raises {run['error']}")
     guided = folder / "guided.py"
     if guided.exists():
-        helped += 1
+        totals["helped"] += 1
         code = guided.read_text()
         if "___" not in code:
             bad(where, "the partly written version has no blanks")
@@ -95,7 +112,7 @@ for folder in sorted(root.glob("lessons/*/exercises/*")):
                 bad(where, f"with its blanks filled, the partly written version fails {r['name']}: {r['message']}")
     path = folder / "accepted.json"
     for m in json.loads(path.read_text()) if path.exists() else []:
-        accepted += 1
+        totals["accepted"] += 1
         if solution.count(m["find"]) < 1:
             bad(where, f"accepted answer '{m['name']}' does not match the solution")
         for r in results(solution.replace(m["find"], m["replace"]), tests):
@@ -104,7 +121,7 @@ for folder in sorted(root.glob("lessons/*/exercises/*")):
     # Small steps: someone who has done the first n of them must pass the tests of these n.
     path = folder / "steps.json"
     if path.exists():
-        page = next(s for s in read_yaml(folder.parent.parent / "projects.yaml")["steps"] if s.get("id") == where)
+        page = next(s for s in read_yaml(folder.parent.parent / "projects.yaml")["steps"] if s.get("id") == folder.name)
         undo = json.loads(path.read_text())
         for n in range(1, len(page["milestones"])):
             code = solution
@@ -122,7 +139,7 @@ for folder in sorted(root.glob("lessons/*/exercises/*")):
                 bad(where, f"small step {n + 1} is done before anyone has worked on it")
     path = folder / "mutants.json"
     for m in json.loads(path.read_text()) if path.exists() else []:
-        mutants += 1
+        totals["mutants"] += 1
         if solution.count(m["find"]) < 1:
             bad(where, f"mutant '{m['name']}' does not match the solution")
             continue
@@ -132,12 +149,18 @@ for folder in sorted(root.glob("lessons/*/exercises/*")):
         for r in got:
             if re.match(r"(KeyError|JSONDecodeError|IndexError)\b", r["message"] or "") and "line" not in r["message"].split(":")[0]:
                 bad(where, f"{r['name']} gives a learner no help with '{m['name']}': {r['message']}")
+    return dict(totals)
 
-reviews = extras = 0
-for path in sorted(root.glob("lessons/*/reviews.yaml")):
+
+exercises = files("exercises/*")
+with multiprocessing.Pool(min(os.cpu_count() or 1, 4)) as pool:
+    for part in pool.imap_unordered(check_exercise, exercises):
+        totals.update(part)
+
+for path in files("reviews.yaml"):
     for skill in read_yaml(path):
         items = skill["items"]
-        reviews += len(items)
+        totals["reviews"] += len(items)
         levels = collections.Counter(i["level"] for i in items)
         for level, least in {"recall": 8, "diagnose": 2, "code": 1, "design": 4}.items():
             if levels[level] < least:
@@ -160,7 +183,7 @@ def questions(value):
         yield value
 
 
-for lesson in sorted(root.glob("lessons/*")):
+for lesson in folders:
     groups = {f.name: list(questions(read_yaml(f))) for f in lesson.glob("*.yaml")}
     groups["all"] = [q for g in groups.values() for q in g]
     for level in ("recall", "diagnose", "design"):
@@ -177,12 +200,12 @@ for lesson in sorted(root.glob("lessons/*")):
             if len(group) >= 8 and not low <= ranks[rank] / len(group) <= high:
                 bad(f"{lesson.name}/{name}", f"the right option is the {rank} in {ranks[rank]} of {len(group)} questions")
 
-for path in sorted(root.glob("lessons/*/extra.yaml")):
+for path in files("extra.yaml"):
     skills = [k["id"] for k in read_yaml(path.parent / "reviews.yaml")]
     if [k["skill"] for k in read_yaml(path)] != skills:
         bad(path.parent.name, "extra.yaml must cover the same skills as reviews.yaml, in the same order")
     for k in read_yaml(path):
-        extras += len(k["again"]) + len(k["understand"])
+        totals["extras"] += len(k["again"]) + len(k["understand"])
         if any(skills.index(n) >= skills.index(k["skill"]) for n in k["needs"]):
             bad(k["skill"], "can only need earlier skills")
         if [s["kind"] for s in k["again"]].count("quiz") < 2 or k["again"][0]["kind"] != "read":
@@ -199,7 +222,7 @@ for name, learned, unseen in (("replies", "SENT", "NEWER"), ("tickets", "PRACTIC
     for text in lists[0] & lists[1]:
         bad(name, f"{text!r} is in the list to learn from and in the list to test with")
 
-for path in sorted(root.glob("lessons/*/evaluation.yaml")):
+for path in files("evaluation.yaml"):
     skills, evaluation = [k["id"] for k in read_yaml(path.parent / "reviews.yaml")], read_yaml(path)
     if sorted(evaluation["practise"]) != ["build", "debug", "explain", *(["privacy"] if "privacy" in evaluation["practise"] else [])] or not set(evaluation["practise"].values()) <= set(skills):
         bad(path.parent.name, "the evaluation must name a skill to practise for each part and for privacy")
@@ -210,7 +233,7 @@ for path in sorted(root.glob("lessons/*/evaluation.yaml")):
         if not all(q.get("topic") and q.get("skill") in skills for q in version["quiz"]):
             bad(f"{path.parent.name}/{version['id']}", "each question needs a topic and a skill")
 
-for path in sorted(root.glob("lessons/*/*.yaml")):
+for path in files("*.yaml"):
     part = read_yaml(path)
     if isinstance(part, dict) and "steps" in part:
         for i, step in enumerate(part["steps"]):
@@ -219,7 +242,7 @@ for path in sorted(root.glob("lessons/*/*.yaml")):
             if "after" in step and step["after"] not in [x.get("id") for x in part["steps"][:i] if x["kind"] == "code"]:
                 bad(step["id"], "must come after a task on the same page")
 
-for path in sorted(root.glob("lessons/*/projects.yaml")):
+for path in files("projects.yaml"):
     projects = {s["id"]: s for s in read_yaml(path)["steps"] if s["kind"] == "code"}
     for name, project in projects.items():
         if "milestones" in project:
@@ -231,5 +254,5 @@ for path in sorted(root.glob("lessons/*/projects.yaml")):
             if same[0] != same[1]:
                 bad(name, "a replacement project must ask for the same things")
 
-print(f"{count} exercises, {mutants} deliberate mistakes, {accepted} right answers in other words, {helped} partly written versions, {reviews} review items, {extras} extra steps, {problems} problems")
-sys.exit(bool(problems))
+print("{exercises} exercises, {mutants} deliberate mistakes, {accepted} right answers in other words, {helped} partly written versions, {reviews} review items, {extras} extra steps, {problems} problems".format_map(totals))
+sys.exit(bool(totals["problems"]))

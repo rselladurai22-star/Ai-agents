@@ -14,10 +14,12 @@ export type Code = {
 };
 export type Choice = { body: string; options: string[]; answer: number; why?: string;
   /** In an evaluation: which skill the question tests, and what it is about. */
-  skill?: string; topic?: string };
+  skill?: string; topic?: string;
+  /** See lib/order.ts. */
+  salt?: string };
 export type Explain = { body: string; model: string; rubric: string[] };
-export type Demo = "learning" | "tokens" | "next-word" | "temperature" | "attention" | "window" | F1Demo;
-export type F1Demo = "rules" | "line" | "cells" | "pictures" | "steps" | "ways";
+/** The lesson's folder and the name of something to try, such as "101/line". See components/demos/. */
+export type Demo = `${string}/${string}`;
 export type Dimension = "understanding" | "implementation" | "debugging" | "transfer";
 export type Step = { phase?: string;
   /** The key of a task to finish first, because this question gives its answer away. */

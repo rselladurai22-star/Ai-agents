@@ -3,7 +3,7 @@ import { Fragment, useEffect } from "react";
 import type { Step } from "@/lib/types";
 import { useProgress } from "@/lib/progress";
 import { CodeStep } from "./CodeStep";
-import { DemoView } from "./Demos";
+import { DemoView } from "./demos/DemoView";
 import { Html } from "./Html";
 import { ChoiceStep, ExplainStep } from "./Steps";
 

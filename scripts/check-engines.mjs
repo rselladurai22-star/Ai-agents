@@ -3,10 +3,10 @@
 //   ENGINE=firefox DRIVER=/path/to/geckodriver npm run check:engines
 //   ENGINE=webkit DRIVER=/usr/bin/WebKitWebDriver xvfb-run -a npm run check:engines
 import { spawn } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 
 const site = process.env.SITE ?? "http://localhost:3000", shots = process.env.SHOTS, engine = process.env.ENGINE ?? "firefox";
-const port = Number(process.env.DRIVER_PORT ?? 4460), lessons = [101, 0, 1], home = (lesson) => `content/lessons/${String(lesson).padStart(2, "0")}`, folder = (lesson) => `${home(lesson)}/exercises`;
+const port = Number(process.env.DRIVER_PORT ?? 4460), lessons = readdirSync("content/lessons").filter((f) => existsSync(`content/lessons/${f}/lesson.yaml`)).map(Number).filter((n) => !process.env.LESSONS || process.env.LESSONS.split(",").map(Number).includes(n)), home = (lesson) => `content/lessons/${String(lesson).padStart(2, "0")}`, folder = (lesson) => `${home(lesson)}/exercises`;
 const file = (id, name, lesson = 1) => readFileSync(`${folder(lesson)}/${id}/${name}.py`, "utf8");
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 let failures = 0;

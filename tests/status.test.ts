@@ -1,12 +1,13 @@
 // Which lesson Today carries on with. The rules are in lib/status.ts.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { getOutlines, getSkills, getStages, lessonsAfter } from "../lib/course.ts";
+import { getOutlines, getSkills, getStages } from "../lib/course.ts";
 import { type LearningEvent, type NewEvent, replay } from "../lib/learning.ts";
 import { courseOrder, currentLesson, lessonName, lessonStatus, nextUnfinished, practiseAfter, skipped } from "../lib/status.ts";
 import type { EvalScore } from "../lib/types.ts";
 
-const lessons = getOutlines(), skills = getSkills();
+// The rules are tried on three lessons, so that they can be checked by hand whatever else is ready.
+const ready = getOutlines(), lessons = ready.filter((l) => [101, 0, 1].includes(l.number)), skills = getSkills();
 const state = (...events: NewEvent[]) => replay(events.map((e, i): LearningEvent => ({ id: String(i), at: i, day: "2027-03-01", ...e })), skills);
 const step = (key: string): NewEvent => ({ type: "answer", key, ok: true, picked: 0 });
 const score = (lesson: number, passed: boolean): NewEvent => ({ type: "eval", score: { lesson, version: "A", at: 0, build: 1, debug: 1, explain: 1, quiz: 1, access: true, total: 1, passed, failed: [] } satisfies EvalScore });
@@ -17,13 +18,12 @@ test("someone new begins with F1", () => assert.equal(current(state()), 101));
 test("the order of the course: the foundation track, the short tour, then Lesson 1", () => {
   assert.deepEqual([1, 0, 102, 101, 2].sort(courseOrder), [101, 102, 0, 1, 2]);
   assert.deepEqual(lessons.map((l) => l.number), [101, 0, 1]);
-  assert.deepEqual([101, 0, 1].map((n) => lessonsAfter(n).map((l) => l.number)), [[0, 1], [1], []]);
   assert.deepEqual([101, 118, 0, 1].map(lessonName), ["F1", "F18", "Short tour", "Lesson 1"]);
 });
 test("the course list and the lesson folders agree", () => {
   const listed = getStages().flatMap((s) => s.lessons);
   assert.equal(new Set(listed.map((l) => l.number)).size, listed.length);
-  for (const l of lessons) assert.equal(listed.find((x) => x.number === l.number)?.title, l.title);
+  for (const l of ready) assert.equal(listed.find((x) => x.number === l.number)?.title, l.title);
   assert.deepEqual(listed.map((l) => l.number), listed.map((l) => l.number).sort(courseOrder));
 });
 test("an unfinished lesson that was started comes first", () => {
@@ -51,9 +51,14 @@ test("code that was only typed or run counts by its time", () => {
   assert.equal(current({ ...state(), draftAt: { "1:s1-build": 9, "0:s1-build": 10 } }), 0);
   assert.equal(current({ ...state(), draftAt: { "1:s1-build": 10, "0:s1-build": 9 } }), 1);
 });
+test("the tour is not for someone who works through the foundation track", () => {
+  const f1 = lessons[0], f2 = { ...f1, number: 102, parts: f1.parts.map((p) => ({ ...p, steps: p.steps.map((s) => ({ ...s, key: s.key.replace("101:", "102:") })) })) }, both = [f1, f2, ...lessons.slice(1)];
+  assert.equal(currentLesson(state(...all(101)), both)?.number, 102);
+  assert.equal(nextUnfinished(state(...all(101)), both, 101)?.number, 102);
+  assert.equal(nextUnfinished(state(...all(101)), both, 102)?.number, 1);
+});
 test("after a finished lesson, the next one", () => {
-  assert.equal(current(state(...all(101))), 0);
-  assert.equal(current(state(...all(101), ...all(0))), 1);
+  assert.equal(current(state(...all(101))), 1);
   assert.equal(current(state(...all(0))), 1);
   assert.equal(current(state(...all(0), ...all(1))), undefined);
 });
@@ -62,12 +67,12 @@ test("untouched foundation lessons aren't suggested to someone who began later",
   assert.equal(current(state(step("0:s1-p"), ...all(1))), 0);
 });
 test("the button after a finished lesson leads to the next one with work left", () => {
-  const next = (from: number, ...done: number[]) => nextUnfinished(state(...done.flatMap(all)), lessonsAfter(from))?.number;
-  assert.deepEqual([next(101, 101), next(101, 0, 101), next(101, 0, 1, 101), next(0, 0), next(1, 1)], [0, 1, undefined, 1, undefined]);
+  const next = (from: number, ...done: number[]) => nextUnfinished(state(...done.flatMap(all)), lessons, from)?.number;
+  assert.deepEqual([next(101, 101), next(101, 0, 101), next(101, 0, 1, 101), next(0, 0), next(1, 1)], [1, 1, undefined, 1, undefined]);
 });
 test("a lesson that was skipped is named once everything else is finished", () => {
   const left = (...done: number[]) => skipped(state(...done.flatMap(all)), lessons)?.number;
-  assert.deepEqual([left(1), left(0, 1), left(101, 1), left(101, 0, 1)], [101, 101, 0, undefined]);
+  assert.deepEqual([left(1), left(0, 1), left(101, 1), left(101, 0, 1)], [101, 101, undefined, undefined]);
 });
 test("an evaluation, one that is open, or saved code is a start as well", () => {
   assert.equal(current(state(score(1, false))), 1);

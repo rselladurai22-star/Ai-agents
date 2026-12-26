@@ -2,9 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Evaluation } from "@/components/Evaluation";
 import { LessonAdvice } from "@/components/AdviceList";
-import { Arrow } from "@/components/icons";
+import { Arrow } from "@/components/look/icons";
 import { PartView } from "@/components/PartView";
-import { getLesson, getLessons, lessonsAfter } from "@/lib/course";
+import { getLesson, getLessons } from "@/lib/course";
 import { lessonOutline } from "@/lib/outline";
 import { lessonName } from "@/lib/status";
 
@@ -26,7 +26,7 @@ export default async function PartPage({ params }: Props) {
   if (!lesson) notFound();
   const base = `/lessons/${number}`;
   const which = <p className="which">{lessonName(lesson.number)}: {lesson.title}</p>;
-  if (slug === "evaluation") return <>{which}<h1>Lesson evaluation</h1><Evaluation key={lesson.number} lesson={lesson.number} outline={lessonOutline(lesson)} evaluation={lesson.evaluation} base={base} after={lessonsAfter(lesson.number)} lengths={Object.fromEntries(getLessons().map((l) => [l.number, l.evaluation.minutes]))} /></>;
+  if (slug === "evaluation") return <>{which}<h1>Lesson evaluation</h1><Evaluation key={lesson.number} lesson={lesson.number} outline={lessonOutline(lesson)} evaluation={lesson.evaluation} base={base} /></>;
   const extra = lesson.extra.find((x) => x.slug === slug);
   if (extra) return (
     <>

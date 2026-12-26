@@ -5,9 +5,9 @@ export const Stop = ({ done }: { done?: boolean }) => <i className="stop" aria-h
 /** The same line as in the course: two stops and the way between them. */
 export const Mark = () => (
   <svg viewBox="0 0 32 32" aria-hidden="true">
-    <rect width="32" height="32" rx="8" fill="#0a5cff" />
-    <path d="M9 23V17a4 4 0 0 1 4-4h6a4 4 0 0 0 4-4" fill="none" stroke="#fff" strokeWidth="3.2" />
-    <circle cx="9" cy="23" r="3.4" fill="#0a5cff" stroke="#fff" strokeWidth="2.4" /><circle cx="23" cy="9" r="3.4" fill="#fff" />
+    <rect width="32" height="32" rx="8" fill="var(--brand)" />
+    <path d="M9 23V17a4 4 0 0 1 4-4h6a4 4 0 0 0 4-4" fill="none" stroke="var(--on-brand)" strokeWidth="3.2" />
+    <circle cx="9" cy="23" r="3.4" fill="var(--brand)" stroke="var(--on-brand)" strokeWidth="2.4" /><circle cx="23" cy="9" r="3.4" fill="var(--on-brand)" />
   </svg>
 );
 export const Meter = ({ done, of }: { done: number; of: number }) => <span className={`meter ${of && done >= of ? "full" : ""}`} aria-hidden="true"><i style={{ width: `${of ? (done / of) * 100 : 0}%` }} /></span>;

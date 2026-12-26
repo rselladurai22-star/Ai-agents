@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { LESSONS } from "@/lib/generated/lessons";
 import { passedEvaluation } from "@/lib/learning";
 import { getProgress, getSkills, answerExam, examNow, record, saveAttempt, startExam, submitExam, useProgress } from "@/lib/progress";
 import { SetupError, runTests } from "@/lib/runner";
@@ -21,7 +22,7 @@ const PARTS = [
 ] as const;
 const STAGES = { marks: "waiting for your marks", over: "over. Open it to submit what you have and to see your result", running: "still open, and its clock is running" };
 
-export function Evaluation({ lesson, outline, evaluation, base, after, lengths }: { /** The length of each lesson's evaluation. */ lengths: Record<number, number>; /** The lessons after this one that are ready. */ after: LessonOutline[]; lesson: number; outline: LessonOutline; evaluation: Lesson["evaluation"]; base: string }) {
+export function Evaluation({ lesson, outline, evaluation, base }: { lesson: number; outline: LessonOutline; evaluation: Lesson["evaluation"]; base: string }) {
   const p = useProgress();
   // Two can be open when they were started on two devices. Stay with the one on this page, and take the oldest first otherwise.
   const [shown, setShown] = useState("");
@@ -210,7 +211,7 @@ export function Evaluation({ lesson, outline, evaluation, base, after, lengths }
             {last.cause === false && <p>You didn’t name the right cause of the bug. That is 30% of “Diagnose”. The <Link href={`${base}/debug`}>debug lab</Link> has three more to find.</p>}
             {!!last.missed?.length && <><p>Questions you missed were about:</p><ul>{last.missed.map((m) => <li key={m.topic}>{m.topic}: {link(m.skill)}</li>)}</ul></>}
             {last.failed.length > 0 && <><p>Tests that failed:</p><ul>{last.failed.map((f, i) => <li key={i}>{f}</li>)}</ul></>}
-            {passed && <p><GoOn after={after} /></p>}
+            {passed && <p><GoOn from={lesson} /></p>}
           </section>
         )}
         {lastExam && <LeftOut {...notSubmitted(lastExam, last?.at)} />}
@@ -221,7 +222,7 @@ export function Evaluation({ lesson, outline, evaluation, base, after, lengths }
           <p className="actions">{blocked === "expired" && <Link className="button primary" href="/account">Sign in</Link>}<button onClick={() => start(true)}>Start anyway</button></p>
         </div>}
         {other && <div className="panel">
-          <p><b>The {lessonName(other.lesson)} evaluation is {STAGES[examStage(other, lengths[other.lesson], Date.now())]}.</b> Finish it first. Only one evaluation can be open at a time, so that no answers get lost.</p>
+          <p><b>The {lessonName(other.lesson)} evaluation is {STAGES[examStage(other, LESSONS.find((l) => l.number === other.lesson)!.evalMinutes, Date.now())]}.</b> Finish it first. Only one evaluation can be open at a time, so that no answers get lost.</p>
           <Link className="button primary" href={`/lessons/${other.lesson}/evaluation`}>Go to that evaluation</Link>
         </div>}
         <ul>

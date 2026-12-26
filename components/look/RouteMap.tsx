@@ -1,5 +1,5 @@
-/** One colour for each stage, on the map and in the list of lessons. */
-export const STAGE_COLOURS = ["#0a5cff", "#e0358b", "#e6261f", "#ff7a00", "#f2b200", "#00a05a", "#00a3b4", "#7a4dff"];
+/** The colour of a stage, on the map and in the list of lessons. After the eighth they begin again. */
+export const stageColour = (i: number) => ({ "--stage": `var(--stage-${(i % 8) + 1})` }) as React.CSSProperties;
 const LEFT = 48, RIGHT = 552, TOP = 38, ROW = 64;
 
 /** The whole course as one line. Each row is a stage and each stop is a lesson. */
@@ -12,7 +12,7 @@ export function RouteMap({ stages }: { stages: { title: string; lessons: { numbe
           const y = TOP + i * ROW, right = i % 2 === 0, from = right ? LEFT : RIGHT, to = right ? RIGHT : LEFT, last = i === stages.length - 1;
           const gap = (to - from) / (s.lessons.length + 1);
           return (
-            <g key={s.title} style={{ "--stage": STAGE_COLOURS[i % STAGE_COLOURS.length] } as React.CSSProperties}>
+            <g key={s.title} style={stageColour(i)}>
               <path d={`M${from} ${y}H${to}${last ? "" : `a${ROW / 2} ${ROW / 2} 0 0 ${right ? 1 : 0} 0 ${ROW}`}`} />
               <text x={LEFT + 4} y={y - 18}>{s.title}</text>
               {s.lessons.map((l, n) => <circle key={l.number} cx={from + gap * (n + 1)} cy={y} r={l.ready ? 9 : 5} className={l.ready ? "ready" : undefined} />)}

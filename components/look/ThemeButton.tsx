@@ -1,20 +1,21 @@
 "use client";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { PAPER } from "@/lib/theme";
+import type { Paper } from "@/lib/theme";
 
 /** The browser's own bar follows the system, so a chosen theme has to be told to it. */
-function paintBar() {
+function paintBar(paper: Paper) {
   const theme = document.documentElement.dataset.theme;
-  if (theme === "light" || theme === "dark") document.querySelectorAll<HTMLMetaElement>("meta[name=theme-color]").forEach((m) => { m.content = PAPER[theme]; });
+  if (theme === "light" || theme === "dark") document.querySelectorAll<HTMLMetaElement>("meta[name=theme-color]").forEach((m) => { m.content = paper[theme]; });
 }
 
-export function ThemeButton() {
-  useEffect(paintBar, [usePathname()]);
+export function ThemeButton({ paper }: { paper: Paper }) {
+  const path = usePathname();
+  useEffect(() => paintBar(paper), [path, paper]);
   function change() {
     const root = document.documentElement, dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
     root.dataset.theme = dark ? "light" : "dark";
-    paintBar();
+    paintBar(paper);
     try { localStorage.setItem("theme", root.dataset.theme); } catch { /* It then holds until the page is closed. */ }
   }
   return (

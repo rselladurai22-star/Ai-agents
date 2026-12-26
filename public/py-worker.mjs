@@ -4,10 +4,9 @@ import { loadPyodide } from "/python/pyodide.mjs";
 
 const ready = (async () => {
   const py = await loadPyodide({ indexURL: "/python/" });
-  const names = await (await fetch("/python/support/files.json", { cache: "no-cache" })).json();
+  const support = await (await fetch("/python/support.json", { cache: "no-cache" })).json();
   py.FS.mkdirTree("/course");
-  for (const name of names)
-    py.FS.writeFile(`/course/${name}`, await (await fetch(`/python/support/${name}`, { cache: "no-cache" })).text());
+  for (const [name, source] of Object.entries(support)) py.FS.writeFile(`/course/${name}`, source);
   py.runPython("import sys; sys.path.insert(0, '/course'); import harness");
   return py;
 })();

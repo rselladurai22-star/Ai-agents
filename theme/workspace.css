@@ -1,0 +1,25 @@
+/* The workspace: the task on the left, the editor on the right, which stays in view */
+.code-step { display: grid; grid-template-columns: minmax(20rem, 5fr) minmax(0, 7fr); box-shadow: var(--shadow); }
+.brief, .bench { min-width: 0; padding: clamp(1.1rem, 2.4vw, 2rem); }
+.brief .prose { margin-bottom: 1.1rem; } .bench { background: var(--soft); border-radius: 0 calc(var(--round-xl) - 1px) calc(var(--round-xl) - 1px) 0; }
+.help { background: var(--hint-soft); } .help:not(:has(ol)) { background: none; padding: 0; } .help ol { padding-left: 1.2rem; margin-bottom: .8rem; overflow-wrap: anywhere; }
+.help button { background: transparent; border-color: var(--hint-edge); }
+.editor .cm-editor { border: 1px solid var(--editor-edge); border-radius: var(--round-m); background: var(--editor); color: var(--editor-ink); font-size: .95rem; max-height: 38rem; }
+.editor .cm-editor.cm-focused { outline: 3px solid var(--code); outline-offset: 2px; }
+.editor .cm-scroller { font-family: var(--mono); line-height: 1.6; border-radius: var(--round-m); color-scheme: dark; }
+.editor .cm-content { padding: .9rem 0; }
+.editor .cm-gutters { background: var(--editor); color: var(--editor-muted); border: 0; padding-left: .3rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: .9rem 0; }
+.output pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--card); border: 1px solid var(--line); }
+.tests { list-style: none; padding: 0; } .tests li { display: flex; gap: .7rem; padding: .7rem 0; border-bottom: 1px solid var(--line); margin: 0; } .tests li:last-child { border: 0; }
+.tests b { font-weight: 500; color: var(--ink); } .tests p { margin: .2rem 0 0; font-size: 1rem; overflow-wrap: anywhere; } .tests li > div { min-width: 0; } .tests.panel { padding: .5rem 1.75rem; }
+
+/* The conversation: your code on the left, the model on the right. */
+.lanes { font-size: 1rem; }
+.lane-head { display: flex; justify-content: space-between; font-weight: 650; margin-bottom: .5rem; }
+.lane-head span:first-child { color: var(--code); } .lane-head span:last-child { color: var(--model); }
+.lanes ol { list-style: none; padding: 0; margin: 0 0 1rem; } .lanes li { margin: 0; display: grid; }
+.msg { width: 84%; padding: .8rem 1rem; border-radius: var(--round-l); margin-bottom: .6rem; overflow-wrap: anywhere; }
+.msg p { margin: 0 0 .4rem; } .msg p:last-child { margin: 0; } .msg code { display: block; background: var(--glass); margin-top: .25rem; padding: .35rem .5rem; }
+.sent { background: var(--code-soft); border-bottom-left-radius: 3px; } .got { background: var(--model-soft); border-bottom-right-radius: 3px; justify-self: end; }
+.chip { font: .85rem var(--mono); border: 1px solid currentColor; border-radius: var(--pill); padding: .05rem .5rem; }

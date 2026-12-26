@@ -1,0 +1,23 @@
+/* Home */
+.home { max-width: 82rem; margin: 0 auto; padding: 0 var(--gutter) 5rem; }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 2rem clamp(2rem, 5vw, 5rem); align-items: center; padding: clamp(2rem, 5vw, 4.5rem) 0; }
+.hero h1 { font-size: clamp(2.4rem, 1.4rem + 3.6vw, 4.1rem); line-height: 1.02; }
+.hero .actions { margin: 1.75rem 0; } .hero .button { padding: .95rem 1.4rem; }
+.route { margin: 0; } .route svg { display: block; width: 100%; height: auto; }
+.route path { fill: none; stroke: var(--stage); stroke-width: 9; } .route text { fill: var(--ink); font: 650 15px var(--sans); }
+.route circle { fill: var(--paper); stroke: var(--stage); stroke-width: 2.5; } .route .ready { fill: var(--paper); stroke: var(--ink); stroke-width: 5; }
+.route figcaption { color: var(--muted); font-size: .925rem; margin-top: .6rem; }
+.band { background: var(--soft); border-radius: var(--round-2xl); padding: clamp(1.5rem, 4vw, 3.5rem); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 2rem clamp(2rem, 5vw, 4rem); align-items: center; }
+.band h2 { margin-top: 0; font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.3rem); }
+.band .demo { margin: 0; background: var(--card); box-shadow: var(--shadow); padding: clamp(1rem, 2.5vw, 1.75rem); }
+.how { list-style: none; padding: 0; margin: 1.5rem 0 0; } .how li { position: relative; padding: 0 0 1.1rem 2rem; margin: 0; } .how li:last-child { padding: 0 0 0 2rem; } .how b { display: block; }
+.how li::before { content: ""; position: absolute; left: .45rem; top: .8rem; bottom: -.8rem; width: 5px; background: var(--press); } .how li:last-child::before { display: none; }
+.how li::after { content: ""; position: absolute; left: 0; top: .3rem; width: 1.15rem; height: 1.15rem; border-radius: 50%; background: var(--card); border: 4px solid var(--ink); }
+.stages { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); gap: 1.25rem; margin-top: 1.75rem; }
+.stages section { border: 1px solid var(--line); border-radius: var(--round-xl); padding: 1.4rem 1.5rem; background: var(--card); }
+.stages h3 { display: flex; align-items: baseline; gap: .6rem; } .stages h3::before { content: ""; flex: none; width: 1.6rem; height: 7px; border-radius: 9px; background: var(--stage); transform: translateY(-.2rem); }
+.stages ol { padding-left: 2.1rem; margin: 0; color: var(--muted); font-size: 1rem; } .stages li::marker { font-variant-numeric: tabular-nums; } .stages li a { font-weight: 650; }
+.ready-tag { display: inline-block; margin-left: .5rem; font-size: .8rem; font-weight: 650; color: var(--good); background: var(--good-soft); border-radius: var(--pill); padding: .05rem .55rem; }
+
+@counter-style track { system: numeric; symbols: "0" "1" "2" "3" "4" "5" "6" "7" "8" "9"; prefix: "F"; suffix: ". "; }
+.track { list-style: track; }

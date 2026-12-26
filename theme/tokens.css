@@ -1,0 +1,42 @@
+/*
+ * Every value that makes up the look: colours, letters, corners and sizes. Nothing else on the site holds one.
+ * The first colour is for the light theme and the second for the dark one. See README.md in this folder.
+ */
+:root {
+  color-scheme: light dark;
+
+  /* Letters, and what they stand on */
+  --ink: light-dark(#14161c, #eef0f5); --muted: light-dark(#5a6070, #a4abbb);
+  --paper: light-dark(#ffffff, #0f1116); --card: light-dark(#fff, #171a21); --soft: light-dark(#f4f5f8, #1d212a); --hover: light-dark(#eceef3, #272c37);
+  --line: light-dark(#e2e5ec, #2b303c); --edge: light-dark(#868d9d, #6d7587);
+  --shadow: 0 1px 2px light-dark(#14161c12, #0006), 0 8px 24px -12px light-dark(#14161c24, #0009);
+
+  /* Two colours carry meaning everywhere: this one is your code, and what to press next ... */
+  --code: light-dark(#0a50dc, #8fb4ff); --code-soft: light-dark(#eaf1ff, #17264a);
+  --press: light-dark(#0a5cff, #2b67f0); --press-hover: light-dark(#0847cc, #1f56d4); --on-press: #fff;
+  /* ... and this one is the model. */
+  --model: light-dark(#8a2f6b, #f0a3d3); --model-soft: light-dark(#fbeef6, #3a1b30); --glass: light-dark(#ffffffb3, #0005);
+
+  /* Right, wrong, and help */
+  --good: light-dark(#0c7040, #5fd39a); --good-soft: light-dark(#e6f6ee, #12301f);
+  --bad: light-dark(#b3261e, #ff9d94); --bad-soft: light-dark(#fdeeec, #3b1a18);
+  --hint-soft: light-dark(#fff6dc, #33290f); --hint-edge: light-dark(#c39a28, #a5842f);
+
+  /* The sign in the top bar, and the stages of the course on the map */
+  --brand: #0a5cff; --on-brand: #fff;
+  --stage-1: #0a5cff; --stage-2: #e0358b; --stage-3: #e6261f; --stage-4: #ff7a00; --stage-5: #f2b200; --stage-6: #00a05a; --stage-7: #00a3b4; --stage-8: #7a4dff;
+  --stage: var(--press);
+
+  /* The code editor. It is dark in both themes. */
+  --editor: #14171e; --editor-ink: #e6e9f0; --editor-muted: #8d95a8; --editor-edge: light-dark(#14171e, var(--line));
+  --editor-cursor: #fff; --editor-chosen: #2f4a86; --editor-row: #ffffff0a; --editor-row-number: #ffffff14;
+  --syntax-comment: #a4abbb; --syntax-keyword: #d3a6ff; --syntax-constant: #8fb4ff; --syntax-number: #7fdcb0; --syntax-text: #ffb38a;
+  --syntax-escape: #ff9d7a; --syntax-name: #8fc7ff; --syntax-local: #c3b5ff; --syntax-type: #7fdcb0; --syntax-class: #74d6e4; --syntax-invalid: #ff9d94;
+
+  /* Letters and sizes. The fonts themselves are loaded in index.css. */
+  --sans: "Figtree Variable", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --bar: 3.75rem; --clock: 0rem; --gutter: clamp(1rem, 4vw, 2.5rem);
+  --round-xs: 8px; --round-s: 10px; --round-m: 12px; --round-l: 14px; --round-xl: 16px; --round-2xl: 24px; --pill: 99px;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }

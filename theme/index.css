@@ -1,0 +1,15 @@
+/* The whole look. The order matters: later files may change what earlier ones say. */
+@import "@fontsource-variable/figtree/wght.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "./tokens.css";
+@import "./base.css";
+@import "./bar.css";
+@import "./home.css";
+@import "./pages.css";
+@import "./lesson.css";
+@import "./steps.css";
+@import "./buttons.css";
+@import "./workspace.css";
+@import "./evaluation.css";
+@import "./demos.css";
+@import "./screens.css";

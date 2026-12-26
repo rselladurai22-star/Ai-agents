@@ -37,18 +37,21 @@ export function lastWork(p: Work, lesson: LessonOutline): number {
 }
 /**
  * The lesson to carry on with: the unfinished one that was worked on last, or else the next one that is new.
- * The foundation lessons are for people who are new to AI. Whoever began with a later lesson isn't sent back to them.
+ * The foundation lessons are for people who are new to AI. Whoever began with a later lesson isn't sent back to them,
+ * and whoever began the track doesn't need the tour.
  */
 export function currentLesson(p: Work, lessons: LessonOutline[]): LessonOutline | undefined {
   const open = lessons.filter((l) => nextPart(p, l) || !passedEvaluation(p, l.number));
   const started = open.filter((l) => lastWork(p, l) >= 0).sort((a, b) => lastWork(p, b) - lastWork(p, a));
   const laterBegun = (l: LessonOutline) => lessons.some((x) => courseOrder(x.number, l.number) > 0 && lastWork(p, x) >= 0);
-  return started[0] ?? open.find((l) => place(l.number) > 0 || !laterBegun(l));
+  return started[0] ?? open.find((l) => place(l.number) > 0 || (!laterBegun(l) && !(l.number === 0 && onTrack(p, lessons))));
 }
-/** The first of these lessons that still has work in it. */
-export const nextUnfinished = (p: Pick<Learning, "steps" | "evals">, lessons: LessonOutline[]) => lessons.find((l) => nextPart(p, l) || !passedEvaluation(p, l.number));
+/** The first lesson after this one that still has work in it. The tour is the foundation track in short, so nobody goes from one to the other. */
+export const nextUnfinished = (p: Pick<Learning, "steps" | "evals">, lessons: LessonOutline[], after: number) =>
+  lessons.find((l) => courseOrder(l.number, after) > 0 && !(after > TRACK && l.number === 0) && (nextPart(p, l) || !passedEvaluation(p, l.number)));
+const onTrack = (p: Work, lessons: LessonOutline[]) => lessons.some((x) => x.number > TRACK && lastWork(p, x) >= 0);
 /** A lesson that isn't suggested, because later ones were begun first, and that nobody has opened yet. */
-export const skipped = (p: Work, lessons: LessonOutline[]) => lessons.find((l) => lastWork(p, l) < 0 && !passedEvaluation(p, l.number));
+export const skipped = (p: Work, lessons: LessonOutline[]) => lessons.find((l) => !(l.number === 0 && onTrack(p, lessons)) && lastWork(p, l) < 0 && !passedEvaluation(p, l.number));
 /** The skills to practise after an evaluation. A version can test other skills than the rest do. */
 export const practiseAfter = (lesson: Pick<LessonOutline, "practise" | "practiseIn">, version: string): Practise => ({ ...lesson.practise, ...lesson.practiseIn[version] });
 

@@ -4,15 +4,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "prepare:python": "node scripts/copy-python.mjs",
-    "dev": "npm run prepare:python && next dev",
-    "build": "npm run prepare:python && next build",
+    "prepare:site": "node scripts/copy-python.mjs && node scripts/build-index.ts",
+    "dev": "npm run prepare:site && next dev",
+    "build": "npm run prepare:site && next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "node scripts/build-index.ts && tsc --noEmit",
     "check:content": "python3 scripts/check_content.py",
     "check:browser": "node scripts/check-browser.mjs",
     "check:engines": "node scripts/check-engines.mjs",
-    "test": "node --test tests/*.test.ts",
+    "test": "node --test \"tests/**/*.test.ts\"",
     "reset-password": "node scripts/reset-password.ts"
   },
   "dependencies": {

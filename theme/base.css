@@ -1,0 +1,19 @@
+* { box-sizing: border-box; }
+html { scroll-padding-top: calc(var(--bar) + var(--clock) + 1rem); }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1.0625rem/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: var(--code); text-underline-offset: .2em; text-decoration-thickness: 1px; }
+:focus-visible { outline: 3px solid var(--code); outline-offset: 2px; }
+h1, h2, h3, h4 { line-height: 1.2; font-weight: 700; text-wrap: balance; letter-spacing: -.015em; margin: 0 0 .75rem; }
+h1 { font-size: clamp(2rem, 1.5rem + 2vw, 2.9rem); font-weight: 800; line-height: 1.08; letter-spacing: -.03em; }
+h2 { font-size: 1.6rem; margin-top: 3.5rem; }
+h3 { font-size: 1.25rem; }
+h4 { font-size: 1.05rem; margin-top: 1rem; }
+b, strong { font-weight: 650; }
+p, ul, ol { margin: 0 0 1.1rem; }
+li { margin-bottom: .4rem; }
+small, .note { color: var(--muted); font-size: .925rem; }
+.lead { font-size: clamp(1.15rem, 1.05rem + .4vw, 1.3rem); line-height: 1.5; color: var(--muted); max-width: 42rem; text-wrap: pretty; }
+.good { color: var(--good); } .bad { color: var(--bad); }
+.status { font-weight: 650; }
+.skip { position: absolute; left: -999px; } .skip:focus { left: 1rem; top: 1rem; background: var(--card); padding: .5rem; z-index: 30; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

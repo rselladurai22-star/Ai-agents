@@ -1,18 +1,20 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { LESSONS } from "@/lib/generated/lessons";
+import { SKILLS } from "@/lib/generated/skills";
 import { advise } from "@/lib/adapt";
 import { when } from "@/lib/dates";
-import { type DueReview, type SkillOutline, planReviews } from "@/lib/learning";
+import { type DueReview, planReviews } from "@/lib/learning";
 import { setMinutes, useProgress, useToday } from "@/lib/progress";
 import { examStage } from "@/lib/stored";
-import { type LessonOutline, currentLesson, lessonName, lessonNamed, nextPart, partDone, skipped } from "@/lib/status";
-import { Meter } from "./icons";
+import { currentLesson, lessonName, lessonNamed, nextPart, partDone, skipped } from "@/lib/status";
+import { Meter } from "./look/icons";
 import { AdviceList } from "./AdviceList";
 
 const LENGTHS = [30, 60, 120];
 
-export function Today({ skills, lessons }: { skills: SkillOutline[]; lessons: LessonOutline[] }) {
+export function Today() {
   const p = useProgress(), today = useToday();
   // The time of an open evaluation can run out while this page is shown.
   const [, tick] = useState(0), open = !!p?.exams.length;
@@ -23,17 +25,17 @@ export function Today({ skills, lessons }: { skills: SkillOutline[]; lessons: Le
   }, [open]);
   if (!p) return <p className="note">Loading your plan…</p>;
 
-  const { now, later, doneToday } = planReviews(p, skills, today, p.minutes);
+  const { now, later, doneToday } = planReviews(p, SKILLS, today, p.minutes);
   const reviewMinutes = now.reduce((sum, r) => sum + r.minutes, 0);
-  const upcoming = skills.filter((k) => p.reviews[k.id]?.due > today).sort((a, b) => p.reviews[a.id].due.localeCompare(p.reviews[b.id].due));
+  const upcoming = SKILLS.filter((k) => p.reviews[k.id]?.due > today).sort((a, b) => p.reviews[a.id].due.localeCompare(p.reviews[b.id].due));
 
-  const lesson = currentLesson(p, lessons);
-  const part = lesson && nextPart(p, lesson), unopened = lesson ? undefined : skipped(p, lessons);
+  const lesson = currentLesson(p, LESSONS);
+  const part = lesson && nextPart(p, lesson), unopened = lesson ? undefined : skipped(p, LESSONS);
   const done = part && partDone(p, part);
   const left = Math.max(0, p.minutes - reviewMinutes);
 
-  const advice = advise(p, skills, lessons, today);
-  const exam = p.exams.find((e) => lessons.some((l) => l.number === e.lesson)), stage = exam && examStage(exam, lessons.find((l) => l.number === exam.lesson)!.evalMinutes, Date.now());
+  const advice = advise(p, SKILLS, LESSONS, today);
+  const exam = p.exams.find((e) => LESSONS.some((l) => l.number === e.lesson)), stage = exam && examStage(exam, LESSONS.find((l) => l.number === exam.lesson)!.evalMinutes, Date.now());
   const busy = !!exam || now.length > 0 || advice.length > 0;
 
   return (

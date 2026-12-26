@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { when } from "@/lib/dates";
-import { type SkillOutline, hasNewQuestions, nextItem, planReviews } from "@/lib/learning";
+import { SKILLS } from "@/lib/generated/skills";
+import { hasNewQuestions, nextItem, planReviews } from "@/lib/learning";
 import { getProgress, record, useProgress, useToday } from "@/lib/progress";
 import type { SkillContent } from "@/lib/types";
 import { CodeStep } from "./CodeStep";
@@ -11,25 +12,49 @@ import { Options } from "./Steps";
 
 type Question = { skill: string; item: string; due: string };
 
-export function ReviewSession({ skills, content }: { skills: SkillOutline[]; content: SkillContent[] }) {
+/** The questions of a skill. They are loaded when the first one is due, and kept until the page is closed. */
+const loaded = new Map<string, SkillContent>();
+const load = async (skill: string) => {
+  if (loaded.has(skill)) return;
+  const answer = await fetch(`/reviews/${skill.replace(":", "-")}.json`);
+  if (!answer.ok) throw new Error(`status ${answer.status}`);
+  loaded.set(skill, await answer.json());
+};
+function useQuestions(skill: string | undefined, soon: string[]) {
+  const [found, setFound] = useState<{ skill?: string; failed?: boolean }>({}), [again, setAgain] = useState(0);
+  useEffect(() => {
+    if (!skill || loaded.has(skill)) return;
+    let gone = false;
+    load(skill).then(() => { if (!gone) setFound({ skill }); }, () => { if (!gone) setFound({ skill, failed: true }); });
+    return () => { gone = true; };
+  }, [skill, again]);
+  // The others of today as well, so that a lost connection doesn't stop someone in the middle.
+  const rest = soon.join(" ");
+  useEffect(() => { for (const other of rest.split(" ").filter(Boolean)) load(other).catch(() => { /* Tried again when it is its turn. */ }); }, [rest]);
+  const content = skill ? loaded.get(skill) : undefined;
+  return { content, failed: !content && found.failed && found.skill === skill, retry: () => { setFound({}); setAgain((n) => n + 1); } };
+}
+
+export function ReviewSession() {
   const p = useProgress(), today = useToday();
   const [everything] = useState(() => typeof location !== "undefined" && location.search === "?all");
   // The question stays on screen after it is answered, although the schedule has moved on.
   const [answered, setAnswered] = useState<Question & { ok: boolean; picked?: number }>();
   const [picked, setPicked] = useState<number>();
   const finishedItems = useRef(new Set<string>());
-  if (!p) return <p className="note">Loading…</p>;
 
-  const plan = planReviews(p, skills, today, p.minutes);
+  const plan = p ? planReviews(p, SKILLS, today, p.minutes) : { now: [], later: [] };
   const due = everything ? [...plan.now, ...plan.later] : plan.now;
-  const finished = skills.flatMap((k) => (p.reviews[k.id]?.results ?? []).filter((r) => r.day === today).map((r) => ({ skill: k, ...r })));
+  const finished = SKILLS.flatMap((k) => (p?.reviews[k.id]?.results ?? []).filter((r) => r.day === today).map((r) => ({ skill: k, ...r })));
 
   // Mixing skills is harder than doing one at a time, and it lasts longer.
-  const last = answered?.skill ?? p.lastReviewed;
+  const last = answered?.skill ?? p?.lastReviewed;
   const next = due.find((d) => d.skill.id !== last) ?? due[0];
   const upNext = next && nextItem(next.review, next.skill.items);
   const question: Question | undefined = answered ?? (upNext && { skill: next.skill.id, item: upNext.id, due: next.review.due });
 
+  const { content: skill, failed, retry } = useQuestions(question?.skill, plan.now.map((d) => d.skill.id));
+  if (!p) return <p className="note">Loading…</p>;
   if (!question) return (
     <>
       <h1>{finished.length ? "Reviews done for today" : "Nothing to review right now"}</h1>
@@ -45,8 +70,10 @@ export function ReviewSession({ skills, content }: { skills: SkillOutline[]; con
     </>
   );
 
-  const skill = content.find((c) => c.id === question.skill)!;
-  const outline = skills.find((k) => k.id === question.skill)!;
+  if (!skill) return failed
+    ? <><h1>Review</h1><p>The question can’t be loaded. Check your connection. Your answers so far are safe.</p><p><button className="primary" onClick={retry}>Try again</button></p></>
+    : <p className="note">Loading…</p>;
+  const outline = SKILLS.find((k) => k.id === question.skill)!;
   const item = skill.items.find((i) => i.id === question.item)!;
   const id = `${question.skill}/${question.item}`;
   const reminded = !!p.helpAsked[id];

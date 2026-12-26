@@ -1,5 +1,5 @@
-import { DemoView } from "@/components/Demos";
-import { RouteMap, STAGE_COLOURS } from "@/components/RouteMap";
+import { DemoView } from "@/components/demos/DemoView";
+import { RouteMap, stageColour } from "@/components/look/RouteMap";
 import Link from "next/link";
 import { getLesson, getStages } from "@/lib/course";
 import { lessonName } from "@/lib/status";
@@ -29,15 +29,15 @@ export default function Home() {
             <li><b>Prove it, then remember it</b>Do it alone, and again days later.</li>
           </ol>
         </div>
-        <DemoView demo="line" />
+        <DemoView demo="101/line" />
       </section>
       <h2>The course</h2>
       <p>The lessons with a link are ready. The others are planned and will open one after the other.</p>
       <div className="stages">
         {stages.map((s, i) => (
-          <section key={s.title} style={{ "--stage": STAGE_COLOURS[i % STAGE_COLOURS.length] } as React.CSSProperties}>
+          <section key={s.title} style={stageColour(i)}>
             <h3>{i < before ? s.title : `Stage ${i - before + 1}: ${s.title}`}</h3>
-            {s.lessons[0].number === 0 && <p>A short tour of tokens, attention and context, until the foundation track covers them in depth.</p>}
+            {s.lessons[0].number === 0 && <p>The foundation track in short: tokens, attention and context, for those who want only an overview.</p>}
             <ol className={s.lessons[0].number > 100 ? "track" : undefined} start={s.lessons[0].number % 100}>
               {s.lessons.map(({ number, title }) => <li key={number}>{getLesson(number) ? <><Link href={`/lessons/${number}`} aria-label={`${lessonName(number)}: ${title}`}>{title}</Link><span className="ready-tag">Open</span></> : title}</li>)}
             </ol>

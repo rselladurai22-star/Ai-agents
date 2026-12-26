@@ -28,7 +28,9 @@ Then open http://localhost:3000. No API key is needed: the models in the lessons
 | `content/lessons/*/reviews.yaml` | Review questions for each skill, all in situations the lesson does not use |
 | `content/lessons/*/extra.yaml` | For each skill: a second explanation, new questions, and working code to read and change. Offered only when needed |
 | `content/lessons/*/exercises/` | One folder per coding task: `starter.py`, `solution.py`, `tests.py`, sometimes `guided.py` (the solution with `___` blanks), `mutants.json` (mistakes that the tests must catch) and `accepted.json` (right answers in other words, which must pass) |
-| `components/Demos*.tsx`, `lib/demos*.ts` | The things to try in the foundation lessons, and the numbers behind them |
+| `components/demos/lessons/`, `lib/demos/` | The things to try, one file for each lesson, and the numbers behind them |
+| `theme/` | The whole look. To change colours, fonts or corners, edit `theme/tokens.css` only. See [theme/README.md](theme/README.md) |
+| `docs/AUTHORING.md`, `docs/BRIEFS.md` | How a lesson is written, and what each one covers |
 | `content/support/` | The simulated model, the pretend business systems and the test harness |
 | `lib/learning.ts` | The rules for reviews and skill status |
 | `lib/adapt.ts` | The rules that choose what to suggest when something goes wrong |
@@ -36,6 +38,7 @@ Then open http://localhost:3000. No API key is needed: the models in the lessons
 | `lib/stored.ts`, `lib/valid.ts` | What the browser keeps, how two tabs are combined, and which data is accepted |
 | `lib/server/`, `app/api/` | The database, accounts and saving. The tables are in `lib/server/db.ts` |
 | `components/`, `lib/`, `app/` | The rest of the website |
+| `lib/generated/`, `public/reviews/`, `public/python/` | Written by `npm run dev` and `npm run build` from the content, and not kept in Git. Restart `npm run dev` after adding a lesson or a skill |
 
 **Step ids are permanent.** Learners' results are stored under a step's `id`. Never change or reuse one after release.
 
@@ -65,6 +68,8 @@ Simulates learners over several weeks and checks that the right review comes bac
 npm run check:content
 ```
 
+Add `-- 102 103` to check only these lessons.
+
 Runs every exercise with Python 3: solutions must pass, starters must fail, and each deliberate mistake in `mutants.json` must be caught, while right answers in other words must pass. The right option may not be the longest, the shortest or the one in between too often, in any file or review level. Options are shown in a mixed order (`lib/order.ts`), and a unit test checks that the right ones are spread evenly. Where a project has `steps.json`, a solution that is built up to each small step must pass the tests of the steps so far. Partly written versions must have blanks, and a replacement project must ask for the same things as the original.
 
 ```bash
@@ -73,7 +78,7 @@ npm run check:browser
 
 Works through all three lessons in a real browser. Three of the learners it plays each complete one whole lesson, pass its evaluation, return the next day for reviews, and get everything back from the database after the browser's copy is erased. Another gets stuck in every way the plan describes. It needs Playwright, and the built site running (`npm run build`, then `npm start`).
 
-`check:browser` is the full check, in Chromium. `check:engines` runs the main path in Firefox, and in WebKit, which is the engine of Safari but not Safari itself. It found a fault that stopped Firefox from saving, so run it after every change to saving or the editor. It needs a driver: `geckodriver` for Firefox, or the package `webkit2gtk-driver` on Debian or Ubuntu.
+`check:browser` is the full check, in Chromium. `JOURNEYS=pages LESSONS=102` in front of it does only a part. `check:engines` runs the main path in Firefox, and in WebKit, which is the engine of Safari but not Safari itself. It found a fault that stopped Firefox from saving, so run it after every change to saving or the editor. It needs a driver: `geckodriver` for Firefox, or the package `webkit2gtk-driver` on Debian or Ubuntu.
 
 ```bash
 ENGINE=firefox DRIVER=geckodriver npm run check:engines

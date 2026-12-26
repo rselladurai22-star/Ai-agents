@@ -1,12 +1,12 @@
 "use client";
 import Link from "next/link";
 import { GoOn } from "./GoOn";
-import { Meter, Stop } from "./icons";
+import { Meter, Stop } from "./look/icons";
 import { useProgress } from "@/lib/progress";
 import { passedEvaluation } from "@/lib/learning";
 import { type LessonOutline, lessonStatus, nextPart, partDone } from "@/lib/status";
 
-export function Overview({ base, lesson, after }: { /** The lessons after this one that are ready. */ after: LessonOutline[]; base: string; lesson: LessonOutline }) {
+export function Overview({ base, lesson }: { base: string; lesson: LessonOutline }) {
   const p = useProgress();
   const { parts, evalMinutes } = lesson;
   const next = p && nextPart(p, lesson);
@@ -20,7 +20,7 @@ export function Overview({ base, lesson, after }: { /** The lessons after this o
         <p><b>{status?.name ?? "…"}</b></p>
         <p>{status?.next}</p>
         {all && all.done > 0 && <div className="so-far"><Meter {...all} /><p className="note">{all.done} of {all.of} steps done</p></div>}
-        {finished ? <GoOn after={after} /> : <Link className="button primary" href={!p ? `${base}/${parts[0].slug}` : next ? `${base}/${next.slug}` : `${base}/evaluation`}>
+        {finished ? <GoOn from={lesson.number} /> : <Link className="button primary" href={!p ? `${base}/${parts[0].slug}` : next ? `${base}/${next.slug}` : `${base}/evaluation`}>
           {!p || status?.name === "Not started" ? "Start Section 1" : next ? `Continue: ${next.title}` : "Go to the evaluation"}
         </Link>}
       </div>

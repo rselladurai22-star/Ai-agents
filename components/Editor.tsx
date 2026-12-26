@@ -7,15 +7,15 @@ import { indentWithTab } from "@codemirror/commands";
 import { EditorState } from "@codemirror/state";
 import { keymap } from "@codemirror/view";
 
-/** The editor is dark in both themes. These are the default colours, each made light enough to read on it. */
-const ON_DARK: Record<string, string> = {
-  "#404740": "#a4abbb", "#708": "#d3a6ff", "#219": "#8fb4ff", "#164": "#7fdcb0", "#a11": "#ffb38a", "#e40": "#ff9d7a", "#00f": "#8fc7ff", "#30a": "#c3b5ff",
-  "#085": "#7fdcb0", "#167": "#74d6e4", "#256": "#74d6e4", "#00c": "#8fc7ff", "#940": "#a4abbb", "#f00": "#ff9d94",
+/** Which colour of theme/tokens.css stands for each default colour of the editor. */
+const SYNTAX: Record<string, string> = {
+  "#404740": "comment", "#708": "keyword", "#219": "constant", "#164": "number", "#a11": "text", "#e40": "escape", "#00f": "name", "#30a": "local",
+  "#085": "type", "#167": "class", "#256": "class", "#00c": "name", "#940": "comment", "#f00": "invalid",
 };
-const colours = HighlightStyle.define(defaultHighlightStyle.specs.map((s) => (s.color ? { ...s, color: ON_DARK[s.color as string] ?? "#e6e9f0" } : s)));
+const colours = HighlightStyle.define(defaultHighlightStyle.specs.map((s) => (s.color ? { ...s, color: SYNTAX[s.color as string] ? `var(--syntax-${SYNTAX[s.color as string]})` : "var(--editor-ink)" } : s)));
 const dark = EditorView.theme({
-  "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, ::selection": { background: "#2f4a86 !important" },
-  ".cm-cursor": { borderLeftColor: "#fff" }, ".cm-activeLine": { background: "#ffffff0a" }, ".cm-activeLineGutter": { background: "#ffffff14", color: "#e6e9f0" },
+  "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, ::selection": { background: "var(--editor-chosen) !important" },
+  ".cm-cursor": { borderLeftColor: "var(--editor-cursor)" }, ".cm-activeLine": { background: "var(--editor-row)" }, ".cm-activeLineGutter": { background: "var(--editor-row-number)", color: "var(--editor-ink)" },
 }, { dark: true });
 
 /** Nothing is closed for the learner. The editor can't tell a bracket or quote that needs a partner from one inside a text. */

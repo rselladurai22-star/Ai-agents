@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useProgress } from "@/lib/progress";
 import { type LessonOutline, partDone } from "@/lib/status";
-import { Stop, Tick } from "./icons";
+import { Stop, Tick } from "./look/icons";
 
 export function LessonNav({ base, lesson }: { base: string; lesson: LessonOutline }) {
   const path = usePathname();

@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { execFileSync } from "node:child_process";
-import * as d from "../lib/demos.ts";
-import * as f1 from "../lib/demos-f1.ts";
+import * as d from "../lib/demos/00.ts";
+import * as f1 from "../lib/demos/101.ts";
 
 const python = (name: string) => readFileSync(`content/support/${name}.py`, "utf8");
 const near = (a: number, b: number, by = 0.006) => assert.ok(Math.abs(a - b) <= by, `${a} is not close to ${b}`);
